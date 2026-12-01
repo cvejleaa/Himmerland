@@ -252,7 +252,7 @@ tr.me td{background:var(--green-3);font-weight:700}
   <div class="wrap">
     <div>
       <h1>🎲 Terningspil <span class="em">– online</span></h1>
-      <p class="sub" id="subline">Mexico og 10.000 med vennerne, i jeres eget tempo – og dagens sudoku.</p>
+      <p class="sub" id="subline">Mexico og 10.000 med vennerne, i jeres eget tempo – og dagens sudoku og Birdie.</p>
     </div>
     <div class="btnrow">
       <button class="btn" id="btnLogout" type="button" hidden>Log ud</button>
@@ -316,6 +316,12 @@ tr.me td{background:var(--green-3);font-weight:700}
       <h2>🧩 Dagens sudoku <span class="hint" id="sdLevel"></span></h2>
       <div id="sdTop"><p class="muted" style="margin:0">Henter…</p></div>
       <div class="row" style="margin-top:10px"><a class="btn primary" href="sudoku.html" id="sdLink">Spil dagens sudoku</a><a class="btn ghost" href="sudoku.html">Træning og statistik</a></div>
+    </section>
+
+    <section class="card" id="birdieCard">
+      <h2>⛳ Birdie <span class="hint">dagens bane – tre på stribe</span></h2>
+      <div id="bdTop"><p class="muted" style="margin:0">Henter…</p></div>
+      <div class="row" style="margin-top:10px"><a class="btn primary" href="birdie.html" id="bdLink">Spil dagens bane</a><a class="btn ghost" href="birdie.html">Baner og stjerner</a></div>
     </section>
 
     <section class="card">
@@ -396,13 +402,14 @@ tr.me td{background:var(--green-3);font-weight:700}
     </section>
   </div>
 
-  <p class="foot"><a href="mexico.html">Mexico</a> · <a href="10000.html">10.000</a> · <a href="sudoku.html">Sudoku</a> · <a href="index.html">Golf</a></p>
+  <p class="foot"><a href="mexico.html">Mexico</a> · <a href="10000.html">10.000</a> · <a href="sudoku.html">Sudoku</a> · <a href="birdie.html">Birdie</a> · <a href="index.html">Golf</a></p>
 </main>
 <div class="toast" id="toast"></div>
 
 <script src="firebase-config.js"></script>
 <script src="online.js"></script>
 <script src="sudoku.js"></script>
+<script src="birdie.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -646,6 +653,20 @@ function renderAll(){ renderGames(); renderWait(); renderStats(); renderHistory(
 /* ---------- Start ---------- */
 let unsubGames = null, unsubUsers = null, unsubSettings = null, unsubSudoku = null;
 // Dagens sudoku: de tre bedste i dag
+let unsubBirdie = null, birdieDay = null;
+// Birdie: dagens top 3
+function watchBirdie(){
+  if(unsubBirdie){ unsubBirdie(); unsubBirdie = null; }
+  if(!window.BirdieEngine){ $('birdieCard').hidden = true; return; }
+  const dato = BirdieEngine.todayKey(); birdieDay = dato;
+  unsubBirdie = Online.watchBirdieDay(dato, rows => {
+    const mine = rows.find(r => r.uid === myUid());
+    $('bdLink').textContent = mine ? 'Se dagens bane' : 'Spil dagens bane';
+    $('bdTop').innerHTML = rows.length
+      ? `<table><tbody>${rows.slice(0, 3).map(r => `<tr class="${r.uid === myUid() ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][r.plads - 1] || r.plads}</td><td>${esc(r.navn)}</td><td class="n">${fmt(r.score)}</td></tr>`).join('')}</tbody></table>${mine && mine.plads > 3 ? `<p class="muted" style="margin:6px 0 0">Du er nr. ${mine.plads} af ${rows.length}.</p>` : ''}`
+      : '<p class="muted" style="margin:0">Ingen har spillet dagens bane endnu – vær den første.</p>';
+  });
+}
 let sudokuDay = null;
 function watchSudoku(){
   if(unsubSudoku){ unsubSudoku(); unsubSudoku = null; }
@@ -677,8 +698,9 @@ async function main(){
     if(unsubUsers){ unsubUsers(); unsubUsers = null; }
     if(unsubSettings){ unsubSettings(); unsubSettings = null; }
     if(unsubSudoku){ unsubSudoku(); unsubSudoku = null; }
+    if(unsubBirdie){ unsubBirdie(); unsubBirdie = null; }
     if(!user) return;
-    if(NEXT && /^([a-z0-9]+\.html\?spil=[A-Za-z0-9_-]+|sudoku\.html(\?bane=[A-Z0-9-]{6,9})?)$/.test(NEXT)){ location.replace(NEXT); return; }
+    if(NEXT && /^([a-z0-9]+\.html\?spil=[A-Za-z0-9_-]+|sudoku\.html(\?bane=[A-Z0-9-]{6,9})?|birdie\.html)$/.test(NEXT)){ location.replace(NEXT); return; }
     $('meName').textContent = profile.navn;
     renderPush();
     if(Online.pushEnabled()) Online.enablePush().then(r => { if(!r.ok){ Online.forgetPush(); $('pushNote').textContent = ''; renderPush(); } }).catch(() => {});   // hold tokenet frisk i det stille
@@ -687,13 +709,14 @@ async function main(){
     unsubUsers = Online.watchUsers(list => { users = list; renderFriends(); renderSettings(); });
     unsubSettings = Online.watchSettings(s => { settings = s; renderSettings(); });
     watchSudoku();
+    watchBirdie();
     const kode = params.get('kode');
     if(kode){ $('joinCode').value = kode; $('joinForm').requestSubmit(); history.replaceState(null, '', 'spil.html'); }
     try{ Online.backend.push.onMessage(m => { const n = m && m.notification; if(n) toast(`${n.title}: ${n.body}`); }); }catch(e){}
   });
 }
 // Har lobbyen ligget åben hen over midnat, skiftes dagens sudoku-kort til den nye dag
-function sudokuNewDay(){ if(unsubSudoku && window.Sudoku && sudokuDay !== Sudoku.todayKey()) watchSudoku(); }
+function sudokuNewDay(){ if(unsubSudoku && window.Sudoku && sudokuDay !== Sudoku.todayKey()) watchSudoku(); if(unsubBirdie && window.BirdieEngine && birdieDay !== BirdieEngine.todayKey()) watchBirdie(); }
 document.addEventListener('visibilitychange', () => { if(!document.hidden) sudokuNewDay(); });
 setInterval(sudokuNewDay, 60000);
 main();

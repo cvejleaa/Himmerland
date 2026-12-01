@@ -4,7 +4,7 @@
    (window.__onlineBackend). Firebase indlæses først når Online.init() kaldes. */
 (function(){
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
-  const COL = {users: 'brugere', games: 'terningspil', settings: 'indstillinger', sudoku: 'sudokuResultater', baner: 'sudokuBaner', baneTider: 'sudokuBaneTider'};
+  const COL = {users: 'brugere', games: 'terningspil', settings: 'indstillinger', sudoku: 'sudokuResultater', baner: 'sudokuBaner', baneTider: 'sudokuBaneTider', birdie: 'birdieDag'};
   const SKIP_AFTER_MS = 3 * 24 * 3600 * 1000;   // efter 3 dage kan de andre springe turen over
 
   /* ---------- Firebase-backend ---------- */
@@ -316,6 +316,46 @@
         return Object.assign({}, u, {sudoku: merged});
       });
       return merged;
+    },
+
+    /* ---- Birdie (tre på stribe): dagens bane og fremskridt ---- */
+    // Dagens resultat: ét pr. spiller pr. dag (dato_uid), kan kun oprettes. Flest point vinder.
+    async birdieSubmit(r){
+      const uid = this.user.uid;
+      const data = {uid, navn: this.shortName(this.profile && this.profile.navn), dato: r.dato, score: r.score | 0, traek: r.traek | 0, tidspunkt: Date.now()};
+      return this.backend.db.txn(`${COL.birdie}/${r.dato}_${uid}`, cur => cur ? undefined : data);
+    },
+    birdieMine(dato){ return this.backend.db.get(`${COL.birdie}/${dato}_${this.user.uid}`); },
+    watchBirdieDay(dato, cb){
+      return this.backend.db.watchList(COL.birdie, 'dato', '==', dato, rows => {
+        const s = rows.slice().sort((a, b) => b.score - a.score || (a.tidspunkt || 0) - (b.tidspunkt || 0));
+        let plads = 0, prev = null; s.forEach((r, i) => { if(r.score !== prev) plads = i + 1; prev = r.score; r.plads = plads; });
+        cb(s);
+      });
+    },
+    // Fremskridt (stjerner og bedste point pr. bane, dagens point pr. dato) gemmes i profilen; største værdi vinder
+    birdieMerge(a, b){
+      const out = {stars: {}, best: {}, dage: {}};
+      for(const k of ['stars', 'best', 'dage']) for(const src of [a, b]) for(const [n, v] of Object.entries((src && src[k]) || {})) out[k][n] = Math.max(out[k][n] || 0, v);
+      return out;
+    },
+    async birdieSync(local){
+      let merged = this.birdieMerge({}, local);
+      await this.backend.db.txn(`${COL.users}/${this.user.uid}`, u => {
+        if(!u) return undefined;
+        merged = this.birdieMerge(u.birdie, local);
+        if(JSON.stringify(merged) === JSON.stringify(this.birdieMerge(u.birdie, {}))) return undefined;
+        return Object.assign({}, u, {birdie: merged});
+      });
+      return merged;
+    },
+    // Flest stjerner: læses fra profilerne
+    async birdieBoard(){
+      const us = await this.backend.db.list(COL.users);
+      return us.filter(u => u.birdie && u.birdie.stars).map(u => {
+        const st = u.birdie.stars; let baner = 0; while(st[baner + 1]) baner++;
+        return {uid: u.id, navn: u.navn || '?', stjerner: Object.values(st).reduce((a, b) => a + b, 0), baner};
+      }).filter(r => r.stjerner > 0).sort((a, b) => b.stjerner - a.stjerner || b.baner - a.baner);
     },
 
     /* ---- push ---- */
