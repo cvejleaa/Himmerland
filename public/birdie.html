@@ -237,7 +237,8 @@ body.jul .shout span{background:linear-gradient(135deg,#c62828,#7f1010)}
         <li><strong>Fem på række</strong> giver en <em>hole in one</em>. Byt den med en brik, og alle brikker i den farve forsvinder.</li>
         <li><strong>Byt to specialbrikker</strong> med hinanden for store effekter: kryds, kæmpekryds, dobbeltbombe – og to hole in one rydder hele brættet.</li>
         <li><strong>Mål:</strong> point, saml et antal brikker, ryd alt sand (lav rækker oven på det), ryd buskene (lav rækker ved siden af dem) eller få pokalerne ned i bunden. Du har et begrænset antal træk.</li>
-        <li><strong>Birdie-bonus:</strong> Når målet er nået, bliver de resterende træk til drives, der fyrer af og giver ekstra point – og flere stjerner.</li>
+        <li><strong>Pointbaner</strong> (🎯) spilles færdig: brug alle trækkene, og har du nok point til sidst, er banen klaret.</li>
+        <li><strong>Birdie-bonus:</strong> På baner med andre mål (sand, buske, pokaler, saml brikker) slutter banen, så snart målet er nået. Dine sparede træk forsvinder ikke – de bliver til drives, der fyrer af og giver ekstra point og flere stjerner.</li>
         <li><strong>Kædereaktioner</strong> giver mere og mere pr. brik: Par, Birdie, Eagle, Albatros.</li>
         <li><strong>Dagens bane:</strong> 25 træk, så mange point som muligt. Ét forsøg; samme bræt og samme nye brikker for alle, der laver de samme træk.</li>
       </ul>
@@ -379,6 +380,7 @@ const totalStars = () => Object.values(prog.stars).reduce((a, b) => a + b, 0);
 
 /* ---------- spil ---------- */
 let game = null;      // {kind: 'bane'|'dag', n, dato, st}
+let bonusSlow = false;
 let busy = false, sel = -1, cellPx = 40, els = new Map(), hintTimer = null, lastScore = 0;
 const KEY_CUR = 'birdie-bane-igang', KEY_DAY = d => 'birdie-dag-' + d;
 function saveGame(){ if(!game) return; if(game.kind === 'dag') LS.set(KEY_DAY(game.dato), game.st); else LS.set(KEY_CUR, {n: game.n, st: game.st}); }
@@ -542,7 +544,7 @@ async function playFrames(frames){
       continue;
     }
     if(f.spawned){ renderPieces(f, f.spawned); renderCells(f); await wait(REDUCED ? 60 : 250); continue; }
-    if(f.bonusMark){ renderPieces(f); await wait(REDUCED ? 30 : 130); continue; }
+    if(f.bonusMark){ renderPieces(f); $('hMovesN').textContent = Math.max(0, f.moves); await wait(REDUCED ? 30 : bonusSlow ? 320 : 130); continue; }
     if(f.shuffled){ shout('Blander…'); renderPieces(f); await wait(500); continue; }
     if(f.final){ renderHud(game.st); continue; }
     renderPieces(f); renderCells(f);
@@ -562,7 +564,14 @@ async function doSwap(a, b){
   if(wasDone && game.st.won && game.kind === 'bane'){
     // Birdie-bonus: vis udråb, inden de sidste træk fyrer af
     const idx = r.frames.findIndex(f => f.bonusMark);
-    if(idx > 0){ await playFrames(r.frames.slice(0, idx)); shout(skin === 'jul' ? 'Julebonus!' : 'Birdie-bonus!', 'gold'); await wait(700); await playFrames(r.frames.slice(idx)); }
+    if(idx > 0){
+      await playFrames(r.frames.slice(0, idx));
+      // Tydeligt: målet er nået, og de resterende træk bliver til point – de forsvinder ikke
+      const n = game.st.bonusMoves || 0;
+      shout(`Mål nået! ${n} træk → ${skin === 'jul' ? 'Julebonus' : 'Birdie-bonus'}`, 'gold');
+      await wait(1500);
+      bonusSlow = true; await playFrames(r.frames.slice(idx)); bonusSlow = false;
+    }
     else await playFrames(r.frames);
   }else await playFrames(r.frames);
   if(game.st.done) finish(); else armHint();
@@ -638,7 +647,7 @@ function showEnd(){
     const s = E.stars(st), n = game.n;
     box.innerHTML = `<div class="big">${s === 3 ? (skin === 'jul' ? 'Julemirakel!' : 'Hole in one!') : s === 2 ? (skin === 'jul' ? 'Juleglæde!' : 'Birdie!') : 'Klaret!'}</div>
       <div class="stars">${[1, 2, 3].map(k => `<i class="${k <= s ? 'on' : ''}">⭐</i>`).join('')}</div>
-      <div class="score">${fmt(st.score)}</div><div class="muted">Bane ${n}${prog.best[n] && prog.best[n] > st.score ? ` · din bedste: ${fmt(prog.best[n])}` : ''}</div>
+      <div class="score">${fmt(st.score)}</div>${st.bonusMoves ? `<div class="muted">heraf ${skin === 'jul' ? 'julebonus' : 'Birdie-bonus'} for ${st.bonusMoves} sparede træk: <b>+${fmt(st.score - st.scoreBeforeBonus)}</b></div>` : ''}<div class="muted">Bane ${n}${prog.best[n] && prog.best[n] > st.score ? ` · din bedste: ${fmt(prog.best[n])}` : ''}</div>
       <div class="row"><button class="btn" type="button" id="endRetry">↺ Igen</button><button class="btn primary" type="button" id="endNext">Bane ${n + 1} →</button></div>
       <div class="row" style="margin-top:6px"><button class="btn ghost" type="button" id="endHome">Oversigt</button></div>`;
   }else{

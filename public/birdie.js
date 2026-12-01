@@ -285,8 +285,11 @@
     });
   }
   const goalsDone = st => goalStatus(st).every(x => x.done);
+  // Pointbaner spilles færdig (alle træk); baner med andre mål slutter, når målet er nået,
+  // og de resterende træk bliver til Birdie-bonus
+  const scoreOnly = st => (st.def.goals || []).every(g => g.type === 'score');
   function finishTurn(st, frames){
-    if(goalsDone(st) && !st.def.endless){ st.won = true; bonus(st, frames); st.done = true; return; }
+    if(goalsDone(st) && !st.def.endless && !scoreOnly(st)){ st.won = true; st.bonusMoves = st.moves; st.scoreBeforeBonus = st.score; bonus(st, frames); st.done = true; return; }
     if(st.moves <= 0){ st.done = true; st.won = !!st.def.endless || goalsDone(st); if(st.def.endless) st.won = true; return; }
     if(!findMove(st)){ shuffle(st); frames.push(snapshot(st, {shuffled: true})); }
   }
@@ -361,22 +364,22 @@
      De 30 første er håndlavede og kalibreret med computerspilleren (antal træk og stjerner).
      Fra bane 31 laves de af generatoren med stigende sværhedsgrad. */
   const LEVELS = [
-    {"navn":"Første tee","moves":15,"colors":5,"goals":[{"type":"score","n":15500}],"stars":[15500,26800,32300]},
+    {"navn":"Første tee","moves":15,"colors":5,"goals":[{"type":"score","n":15500}],"stars":[15500,34600,46100]},
     {"navn":"Find boldene","moves":13,"colors":5,"goals":[{"type":"collect","c":0,"n":18}],"stars":[14600,21500,25100]},
-    {"navn":"Den runde green","moves":15,"colors":5,"layout":["..####..",".######.","########","########","########","########",".######.","..####.."],"goals":[{"type":"score","n":14000}],"stars":[14000,25600,29000]},
+    {"navn":"Den runde green","moves":15,"colors":5,"layout":["..####..",".######.","########","########","########","########",".######.","..####.."],"goals":[{"type":"score","n":14000}],"stars":[14000,30100,33800]},
     {"navn":"Bunkeren","moves":18,"colors":5,"layout":["########","########","##ssss##","##ssss##","##ssss##","##ssss##","########","########"],"goals":[{"type":"sand"}],"stars":[17900,26800,34400]},
     {"navn":"Flag og tees","moves":13,"colors":5,"layout":["######..","######..","########","########","########","########","..######","..######"],"goals":[{"type":"collect","c":1,"n":20},{"type":"collect","c":2,"n":20}],"stars":[8200,16300,20800]},
     {"navn":"Buskadset","moves":12,"colors":5,"layout":["########","########","########","##bbbb##","########","########","########","########"],"goals":[{"type":"bush"}],"stars":[10300,11700,15800]},
     {"navn":"Pokalen","moves":31,"colors":5,"goals":[{"type":"cup","n":1,"max":1}],"stars":[31600,44300,55800]},
     {"navn":"Dyb bunker","moves":24,"colors":5,"layout":["########","#ssssss#","#sSSSSs#","#sS##Ss#","#sS##Ss#","#sSSSSs#","#ssssss#","########"],"goals":[{"type":"sand"}],"stars":[26300,52700,59900]},
-    {"navn":"Dogleg","moves":18,"colors":6,"layout":["#####...","#####...","#####...","########","########","...#####","...#####","...#####"],"goals":[{"type":"score","n":8500}],"stars":[8500,11600,14900]},
+    {"navn":"Dogleg","moves":18,"colors":6,"layout":["#####...","#####...","#####...","########","########","...#####","...#####","...#####"],"goals":[{"type":"score","n":8500}],"stars":[8500,11400,14100]},
     {"navn":"Hul 10","moves":14,"colors":5,"layout":["########","#b####b#","########","##ssss##","##ssss##","########","#b####b#","########"],"goals":[{"type":"sand"},{"type":"bush"}],"stars":[8800,23700,38300]},
-    {"navn":"Timeglasset","moves":18,"colors":5,"layout":["########",".######.","..####..","...##...","...##...","..####..",".######.","########"],"goals":[{"type":"score","n":10500}],"stars":[10500,14000,17600]},
+    {"navn":"Timeglasset","moves":18,"colors":5,"layout":["########",".######.","..####..","...##...","...##...","..####..",".######.","########"],"goals":[{"type":"score","n":10500}],"stars":[10500,13000,17900]},
     {"navn":"To pokaler","moves":12,"colors":5,"layout":["########","########","########","###..###","###..###","###..###","###..###","###..###"],"goals":[{"type":"cup","n":2,"max":2}],"stars":[8500,12700,16300]},
     {"navn":"Øgreenen","moves":31,"colors":5,"layout":[".######.","########","###..###","##....##","##....##","###..###","########",".######."],"goals":[{"type":"collect","c":3,"n":25},{"type":"collect","c":4,"n":25}],"stars":[12500,18500,23000]},
     {"navn":"Hækken","moves":13,"colors":5,"layout":["########","########","bbbbbbbb","########","########","bbbbbbbb","########","########"],"goals":[{"type":"bush"}],"stars":[11500,17600,29300]},
     {"navn":"Strandbunker","moves":16,"colors":5,"layout":["########","ssssssss","########","########","########","########","ssssssss","########"],"goals":[{"type":"sand"}],"stars":[19100,41800,52300]},
-    {"navn":"Krydset","moves":20,"colors":6,"layout":["...##...","...##...","...##...","########","########","...##...","...##...","...##..."],"goals":[{"type":"score","n":6500}],"stars":[6500,7900,9900]},
+    {"navn":"Krydset","moves":20,"colors":6,"layout":["...##...","...##...","...##...","########","########","...##...","...##...","...##..."],"goals":[{"type":"score","n":6500}],"stars":[6500,7900,9400]},
     {"navn":"Pokal i buskene","moves":36,"colors":5,"layout":["########","########","########","b##bb##b","########","########","########","########"],"goals":[{"type":"cup","n":2,"max":1},{"type":"bush"}],"stars":[34800,63800,82300]},
     {"navn":"Dobbeltsand","moves":31,"colors":6,"layout":["########","#sSSSSs#","#ssssss#","########","########","#ssssss#","#sSSSSs#","########"],"goals":[{"type":"sand"}],"stars":[15200,28600,35300]},
     {"navn":"Skoven","moves":20,"colors":6,"layout":["#b####b#","##B##B##","########","B######B","B######B","########","##B##B##","#b####b#"],"goals":[{"type":"bush"}],"stars":[14600,16800,24300]},
@@ -488,6 +491,6 @@
     return {won: st.won, score: st.score, moves: st.movesUsed, stars: stars(st)};
   }
 
-  const api = {W, H, N, COLORS, CUP, R, C, I, create, trySwap, allMoves, findMove, goalStatus, goalsDone, stars, botMove, botPlay, evalState, clone, hashString, LEVELS, level, levelSeed, daily, todayKey};
+  const api = {W, H, N, COLORS, CUP, R, C, I, create, trySwap, allMoves, findMove, goalStatus, goalsDone, stars, botMove, botPlay, evalState, scoreOnly, clone, hashString, LEVELS, level, levelSeed, daily, todayKey};
   if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.BirdieEngine = api;
 })(typeof self !== 'undefined' ? self : this);
