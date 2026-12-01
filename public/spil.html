@@ -646,10 +646,12 @@ function renderAll(){ renderGames(); renderWait(); renderStats(); renderHistory(
 /* ---------- Start ---------- */
 let unsubGames = null, unsubUsers = null, unsubSettings = null, unsubSudoku = null;
 // Dagens sudoku: de tre bedste i dag
+let sudokuDay = null;
 function watchSudoku(){
   if(unsubSudoku){ unsubSudoku(); unsubSudoku = null; }
   if(!window.Sudoku){ $('sudokuCard').hidden = true; return; }
   const dato = Sudoku.todayKey(), lvl = Sudoku.dailyLevel(dato);
+  sudokuDay = dato;
   $('sdLevel').textContent = Sudoku.LEVEL_NAMES[lvl].toLowerCase() + ' i dag';
   const fmtT = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   unsubSudoku = Online.watchSudokuDay(dato, rows => {
@@ -690,6 +692,10 @@ async function main(){
     try{ Online.backend.push.onMessage(m => { const n = m && m.notification; if(n) toast(`${n.title}: ${n.body}`); }); }catch(e){}
   });
 }
+// Har lobbyen ligget åben hen over midnat, skiftes dagens sudoku-kort til den nye dag
+function sudokuNewDay(){ if(unsubSudoku && window.Sudoku && sudokuDay !== Sudoku.todayKey()) watchSudoku(); }
+document.addEventListener('visibilitychange', () => { if(!document.hidden) sudokuNewDay(); });
+setInterval(sudokuNewDay, 60000);
 main();
 </script>
 </body>

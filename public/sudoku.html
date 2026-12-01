@@ -407,7 +407,9 @@ function today(){ return S.todayKey(); }
 let me = null;            // {uid, navn} når man er logget ind
 let online = false;       // Firebase kørte op
 let myGames = [];         // løste opgaver (træning og dagens)
-let myCloudDay = null;    // dagens resultat i skyen (spillet på en anden telefon)
+let myCloudDay = null;    // dagens resultat i skyen (spillet på en anden telefon) – har sin dato i .dato
+// Kun et resultat fra i dag tæller: appen kan ligge åben i baggrunden hen over midnat (især på iPhone)
+const cloudToday = () => myCloudDay && myCloudDay.dato === today() ? myCloudDay : null;
 let game = null;          // den åbne opgave
 let sel = -1, notesMode = false, paused = false, runSince = null, hlDigit = 0;
 let hsTab = 'dag', viewDate = today(), dayRows = null, allRows = null, unsubDay = null;
@@ -479,7 +481,7 @@ function startDaily(){
   const key = today();
   const cur = LS.get(KEY_DAY(key), null);
   if(cur){ openGame(cur, false); return; }
-  if(myCloudDay){ toast('Du har allerede spillet dagens sudoku'); return; }
+  if(cloudToday()){ toast('Du har allerede spillet dagens sudoku'); return; }
   openGame(newGame('dag', S.daily(key)), true);
   save();
 }
@@ -1042,7 +1044,7 @@ function renderBane(){
   const todayDay = kode === S.dayCode(today());
   const cur = todayDay ? LS.get(KEY_DAY(today()), null) : null;
   $('btnBanePlay').textContent = todayDay ? (cur && cur.done ? 'Se dagens plade' : cur ? 'Fortsæt dagens' : 'Spil dagens sudoku') : mine.length ? 'Spil igen (omspil)' : 'Spil banen';
-  $('btnBanePlay').disabled = todayDay && !cur && !!myCloudDay;
+  $('btnBanePlay').disabled = todayDay && !cur && !!cloudToday();
 }
 // Egne baner: én række pr. kode med bedste resultat; feltet filtrerer listen
 function renderBaneList(){
@@ -1079,8 +1081,8 @@ function renderHome(){
   }else if(cur){
     $('dStatus').innerHTML = `I gang – <b>${fmtT(cur.elapsed / 1000)}</b>${cur.fejl ? `, ${cur.fejl} fejl` : ''}${cur.hints ? `, ${cur.hints} hints` : ''}`;
     btn.textContent = 'Fortsæt dagens'; btn.disabled = false;
-  }else if(myCloudDay){
-    $('dStatus').innerHTML = `Løst på <b>${fmtT(myCloudDay.total)}</b> <span class="muted">(på en anden telefon)</span>`;
+  }else if(cloudToday()){
+    $('dStatus').innerHTML = `Løst på <b>${fmtT(cloudToday().total)}</b> <span class="muted">(på en anden telefon)</span>`;
     btn.textContent = 'Allerede spillet'; btn.disabled = true;
   }else{
     $('dStatus').innerHTML = `<span class="muted">Ikke spillet endnu. Uret starter, når du trykker.</span>`;
@@ -1222,7 +1224,27 @@ addEventListener('keydown', e => {
   }
 });
 // Uret går kun, mens siden er synlig
-document.addEventListener('visibilitychange', () => { if(document.hidden && runSince) pause(); if(!document.hidden && $('play').hidden) renderHome(); });
+document.addEventListener('visibilitychange', () => { if(document.hidden && runSince) pause(); if(!document.hidden){ checkNewDay(); if($('play').hidden) renderHome(); } });
+// Ny dag, mens siden har ligget åben: glem gårsdagens status og hent dagens liste
+let shownDay = today();
+function fetchCloudDay(){
+  if(!me || !online) return;
+  const d = today();
+  Online.sudokuMine(d).then(r => { if(r && r.dato === d && d === today()){ myCloudDay = r; if(!game) renderHome(); } }).catch(() => {});
+}
+function checkNewDay(){
+  const t = today();
+  if(t === shownDay) return;
+  const followToday = viewDate === shownDay;
+  shownDay = t; myCloudDay = null; allRows = null;
+  if(followToday) viewDate = t;
+  fetchCloudDay();
+  watchDay();
+  if(!game) renderHome();
+}
+addEventListener('focus', checkNewDay);
+addEventListener('pageshow', checkNewDay);
+setInterval(checkNewDay, 60000);
 addEventListener('pagehide', () => { if(runSince) pause(); });
 
 /* ---------- Login og sky ---------- */
@@ -1245,7 +1267,7 @@ async function startOnline(){
       LS.set(KEY_GAMES(me.uid), myGames); if(anon.length) LS.del(KEY_GAMES(null));
       setTimeout(reclassifyOld, 300);
       Online.sudokuSync(myGames).then(m => { myGames = m; LS.set(KEY_GAMES(me.uid), m); renderStats(); }).catch(e => console.warn('sudoku-synk', e));
-      Online.sudokuMine(today()).then(r => { if(r){ myCloudDay = r; if(!game) renderHome(); } }).catch(() => {});
+      fetchCloudDay();
       submitPending();
       submitBanePending();
     }else loadMyGames();
