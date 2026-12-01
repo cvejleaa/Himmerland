@@ -1,16 +1,17 @@
-/* Service worker for terningspillene Mexico og 10.000 og for sudokuen.
+/* Service worker for terningspillene Mexico og 10.000, sudokuen og Birdie.
    Gemmer spilsiderne (og deres manifester og ikoner) på telefonen, så de kan
    åbnes uden net. Alt andet på sitet – golf-scorekortet og dets synk – rører den ikke.
    Strategi: net først (så en ny udgave slår igennem med det samme), ellers cachen. */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = 'terninger-' + VERSION;
 const ASSETS = [
-  'mexico.html', '10000.html', 'sudoku.html', 'sudoku.js',
+  'mexico.html', '10000.html', 'sudoku.html', 'sudoku.js', 'birdie.html', 'birdie.js',
   'online.js', 'firebase-config.js',            // så spilsiderne også indlæser rent uden net (online-tilstand kræver stadig net)
-  'mexico.webmanifest', '10000.webmanifest', 'sudoku.webmanifest',
+  'mexico.webmanifest', '10000.webmanifest', 'sudoku.webmanifest', 'birdie.webmanifest',
   'ikoner/mexico-192.png', 'ikoner/mexico-512.png', 'ikoner/mexico-180.png',
   'ikoner/10000-192.png', 'ikoner/10000-512.png', 'ikoner/10000-180.png',
   'ikoner/sudoku-192.png', 'ikoner/sudoku-512.png', 'ikoner/sudoku-180.png',
+  'ikoner/birdie-192.png', 'ikoner/birdie-512.png', 'ikoner/birdie-180.png',
 ];
 const NET_TIMEOUT = 4000;
 

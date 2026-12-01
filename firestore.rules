@@ -119,6 +119,20 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Birdie (tre på stribe): dagens bane, ét resultat pr. spiller pr. dag (dato_uid). Kun oprettelse.
+    match /birdieDag/{id} {
+      function b(){ return request.resource.data; }
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && b().uid == request.auth.uid
+        && b().dato is string && b().dato.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && id == b().dato + '_' + request.auth.uid
+        && b().navn is string && b().navn.size() >= 1 && b().navn.size() <= 20
+        && b().score is int && b().score >= 0 && b().score <= 10000000
+        && b().traek is int && b().traek >= 1 && b().traek <= 25;
+      allow update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

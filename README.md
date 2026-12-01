@@ -220,6 +220,24 @@ på tillid – reglerne forhindrer kun de grove fejl.
 
 Sudokuen virker også uden net (træning og dagens), og kan lægges på hjemmeskærmen som app (`sudoku.webmanifest`).
 
+## ⛳ Birdie – tre på stribe
+
+`/birdie.html` er et "tre på stribe"-spil med golftema (og et jule-tema, der kan vælges under Indstillinger).
+Byt to nabobrikker – stryg eller tryk-tryk – så tre eller flere ens på række forsvinder og nye falder ned.
+
+| Regel | Sådan er den bygget ind |
+|---|---|
+| Brikker | Bold, flag, tee, kølle, handske og scorekort (jul: kugle, nissehue, stjerne, grantræ, gave, pebernød) – forskellige farver *og* figurer. |
+| Specialbrikker | 4 på række → drive med striber, der rydder rækken/kolonnen. L eller T → bombe (3×3). 5 på række → hole in one, der fjerner alle brikker i den farve, den byttes med. To specials byttet sammen: kryds, kæmpekryds, dobbeltbombe – to hole in one rydder hele brættet. |
+| Kæder | Hvert led i en kædereaktion giver mere pr. brik og et udråb: Par, Birdie, Eagle, Albatros. |
+| Mål | Point, saml et antal af en brik, ryd sand (lav rækker oven på det), ryd buske (lav rækker ved siden af) eller få pokaler ned i bunden – med et begrænset antal træk. Når målet er nået, bliver resterende træk til drives (Birdie-bonus). 1–3 stjerner efter point. |
+| 30 baner + uendeligt mange | De 30 første er håndlavede og kalibreret med en "menneskelig" computerspiller (halvdelen af gangene det bedste træk, ellers et tilfældigt): antal træk sættes, så den vinder 97 % af bane 1 og ca. halvdelen af bane 30, og stjernegrænserne følger dens point. Fra bane 31 laver generatoren baner med stigende sværhedsgrad og afprøver dem på samme måde. |
+| Dagens bane | 25 træk, flest point vinder. Samme bræt og samme nye brikker for alle (frø ud fra datoen). Ét forsøg; spillet gemmes efter hvert træk. |
+| Ranglister og statistik | Dagens top (`birdieDag/{dato}_{uid}`, kun oprettelse, ét pr. dag) og flest stjerner (fra profilen `brugere/{uid}.birdie`). Statistik: baner klaret, stjerner, baner med 3 stjerner, dage spillet, bedste dagens. Uden login gemmes alt på telefonen og sendes ved login. |
+| Lyd og bevægelse | Lyd laves i browseren og kan slås fra. Med *reducer bevægelse* slås animationerne fra. |
+
+Motoren (`public/birdie.js`) er ren og deterministisk, så tilstanden kan gemmes som JSON midt i et spil; hvert træk giver en række billeder, som siden animerer.
+
 ## 📴 Terningspillene uden net
 
 Mexico, 10.000 og sudokuen kan spilles uden forbindelse. `public/sw.js` er en service worker, der ved første besøg gemmer
@@ -300,13 +318,14 @@ Har du ikke lyst til at lægge config'en i repoet, kan den i stedet indsættes d
 | `public/mexico.html` | Terningspillet Mexico – selvstændig side uden synk |
 | `public/10000.html` | Terningspillet 10.000 – selvstændig side uden synk |
 | `public/sudoku.html`, `public/sudoku.js` | Sudoku: side med træning, dagens udfordring og highscore – og motoren (generator, løser, sværhedsgrad) |
-| `public/sw.js`, `public/*.webmanifest`, `public/ikoner/` | Offline-cache og hjemmeskærms-apps for terningspillene og sudokuen |
+| `public/birdie.html`, `public/birdie.js` | Birdie (tre på stribe): side og spilmotor med baner, generator og dagens bane |
+| `public/sw.js`, `public/*.webmanifest`, `public/ikoner/` | Offline-cache og hjemmeskærms-apps for terningspillene, sudokuen og Birdie |
 | `public/spil.html`, `public/online.js` | Lobby og online-lag for terningspillene: login, spil i skyen, historik, statistik, push |
 | `functions/` | Cloud Function der sender "det er din tur"-beskeder |
 | `public/firebase-messaging-sw.js` | Service worker der viser push-beskeder |
 | `public/firebase-config.js` | Firebase web-config (pladsholdere indtil du udfylder dem) |
 | `firebase.json` | Firestore-regler + valgfri Firebase Hosting |
-| `firestore.rules` | Adgang til `spil` (golf), `brugere`, `terningspil` og `sudokuResultater` |
+| `firestore.rules` | Adgang til `spil` (golf), `brugere`, `terningspil`, sudoku-samlingerne og `birdieDag` |
 | `.firebaserc` | Standardprojekt til Firebase CLI |
 | `public/CNAME` | Domænet siden svarer på |
 | `.github/workflows/deploy.yml` | Udgiver siden ved hvert push |
