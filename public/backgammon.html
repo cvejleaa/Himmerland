@@ -21,7 +21,7 @@
   --toast-bg:#24180f; --toast-fg:#fff;
   --radius:14px; --shadow:0 1px 2px rgba(40,20,10,.06),0 6px 20px rgba(40,20,10,.08);
   /* brættet */
-  --woodA:#d9b27c; --woodB:#c49561; --grainA:#a8773f; --grainB:#ecd0a4; --well:rgba(120,72,28,.16); --wellLine:rgba(90,52,18,.35);
+  --woodA:#d9b27c; --woodB:#c49561; --grainA:#a8773f; --grainB:#ecd0a4; --well:rgba(120,72,28,.18); --edgeDark:rgba(70,36,8,.75); --edgeLight:rgba(255,236,200,.75); --triLine:rgba(70,36,8,.35); --btnP:#5b3416; --btnG:rgba(255,246,228,.7); --btnGInk:#3a210b;
   --ptA:#f1dcb6; --ptA2:#e3c08a; --ptB:#9c6731; --ptB2:#7a4b1f; --num:#6b4218;
   --hl:#ffd54a;
 }
@@ -31,7 +31,7 @@
     --ink:#efe6de; --muted:#a8998c; --line:#3a2e25; --card:#1d1611; --bg:#120d09;
     --gold:#d9b44a; --gold-bg:#2a2410; --danger:#f08a8a;
     --toast-bg:#efe6de; --toast-fg:#120d09; --shadow:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.3);
-    --woodA:#a97f4d; --woodB:#8c6337; --grainA:#6e4620; --grainB:#c09a68; --well:rgba(40,20,5,.22); --wellLine:rgba(30,15,5,.45);
+    --woodA:#a97f4d; --woodB:#8c6337; --grainA:#6e4620; --grainB:#c09a68; --well:rgba(40,20,5,.24); --edgeDark:rgba(25,12,2,.85); --edgeLight:rgba(235,205,160,.4); --triLine:rgba(25,12,2,.45); --btnP:#3a2008; --btnG:rgba(255,240,215,.35); --btnGInk:#1e1004;
     --ptA:#e0c799; --ptA2:#cfa970; --ptB:#7d4e22; --ptB2:#5e3815; --num:#3e250c;
   }
 }
@@ -40,7 +40,7 @@
   --ink:#efe6de; --muted:#a8998c; --line:#3a2e25; --card:#1d1611; --bg:#120d09;
   --gold:#d9b44a; --gold-bg:#2a2410; --danger:#f08a8a;
   --toast-bg:#efe6de; --toast-fg:#120d09; --shadow:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.3);
-  --woodA:#a97f4d; --woodB:#8c6337; --grainA:#6e4620; --grainB:#c09a68; --well:rgba(40,20,5,.22); --wellLine:rgba(30,15,5,.45);
+  --woodA:#a97f4d; --woodB:#8c6337; --grainA:#6e4620; --grainB:#c09a68; --well:rgba(40,20,5,.24); --edgeDark:rgba(25,12,2,.85); --edgeLight:rgba(235,205,160,.4); --triLine:rgba(25,12,2,.45); --btnP:#3a2008; --btnG:rgba(255,240,215,.35); --btnGInk:#1e1004;
     --ptA:#e0c799; --ptA2:#cfa970; --ptB:#7d4e22; --ptB2:#5e3815; --num:#3e250c;
 }
 *{box-sizing:border-box}
@@ -108,6 +108,7 @@ details.rules ul{padding-left:18px;margin:6px 0}
 .boardwrap{position:relative;width:100%;max-width:440px;margin:0 auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .boardwrap svg{display:block;width:100%;height:auto;touch-action:manipulation}
 .boardwrap [data-hit]{cursor:pointer}
+@media (max-width: 480px){ .boardwrap{margin-left:-14px;margin-right:-14px;width:calc(100% + 28px);max-width:none} }
 .msg{min-height:1.5em;text-align:center;font-weight:600;margin:8px 0 6px;font-size:.95rem}
 .msg small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
 .actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:52px}
@@ -230,7 +231,6 @@ details.rules ul{padding-left:18px;margin:6px 0}
     <div class="boardwrap" id="boardWrap"></div>
     <div class="players" id="plBot"></div>
     <div class="msg" id="msg"></div>
-    <div class="actions" id="actions"></div>
     <ul class="log" id="log"></ul>
     <div class="row" style="justify-content:center;margin-top:12px">
       <button class="btn ghost" type="button" id="btnResign">Opgiv matchen</button>
@@ -314,11 +314,11 @@ function bump(level, f){ const st = loadStats(); st[level] = st[level] || {match
    og trekanterne peger ind fra venstre og højre kant. Fremviserens hjemmefelt er nederst til højre
    (punkt 1 nederst), modstanderens nederst til venstre. Man flytter op ad venstre side, over toppen og
    ned ad højre side. De afbårne brikker ligger i bakken under brættet (modstanderens over). */
-const G = {F: 14, TH: 34, GAP: 6, R: 15, PW: 30, PL: 150, CG: 46, BH: 36};
+const G = {F: 24, TH: 34, GAP: 12, R: 15, PW: 30, PL: 150, CG: 46, BH: 36};
 G.IW = 2 * G.PL + G.CG; G.W = 2 * G.F + G.IW;
 G.XL = G.F; G.XR = G.F + G.IW; G.XC = G.F + G.IW / 2;
 G.TT = G.F; G.IT = G.TT + G.TH + G.GAP; G.BY0 = G.IT + 6 * G.PW; G.BY1 = G.BY0 + G.BH; G.IB = G.BY1 + 6 * G.PW;
-G.BT = G.IB + G.GAP; G.H = G.BT + G.TH + G.F; G.BM = (G.BY0 + G.BY1) / 2;
+G.BT = G.IB + G.GAP; G.H = G.BT + G.TH + 12; G.BM = (G.BY0 + G.BY1) / 2;
 const isRight = r => r <= 11;
 function rowY(r){
   if(r <= 5) return G.IB - (r + 0.5) * G.PW;
@@ -371,8 +371,35 @@ function woodDefs(){
     <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--woodA)"/><stop offset="1" stop-color="var(--woodB)"/></linearGradient>
     ${tri('tAL', 'var(--ptA2)', 'var(--ptA)', false)}${tri('tAR', 'var(--ptA2)', 'var(--ptA)', true)}${tri('tBL', 'var(--ptB2)', 'var(--ptB)', false)}${tri('tBR', 'var(--ptB2)', 'var(--ptB)', true)}
     <clipPath id="clipAll"><rect x="0" y="0" width="${G.W}" height="${G.H}" rx="16"/></clipPath>
+    <filter id="inset" x="-10%" y="-10%" width="120%" height="120%"><feFlood flood-color="#2a1404" flood-opacity=".6"/><feComposite in2="SourceAlpha" operator="out"/><feGaussianBlur stdDeviation="3.2"/><feOffset dx="0" dy="2.2"/><feComposite in2="SourceAlpha" operator="in"/></filter>
   </defs>
   <g clip-path="url(#clipAll)"><rect x="0" y="0" width="${G.W}" height="${G.H}" fill="url(#wood)"/>${lines}</g>`;
+}
+// Terningerne står lodret midt i halvdelen hos den, der slår
+function diceLayout(n, cy){
+  const size = n === 4 ? 26 : 34, gap = size + (n === 4 ? 6 : 12), y0 = cy - (n - 1) * gap / 2;
+  return {size, ys: Array.from({length: n}, (_, i) => y0 + i * gap), bottom: y0 + (n - 1) * gap + size / 2};
+}
+// Knapperne ligger på selve spillefladen, midt i din halvdel: Færdig bredt der, hvor terningerne lå,
+// Fortryd som en rund knap under terningerne, og Slå/Doble/Tag imod/Opgiv stablet i midten
+function boardButtons(){
+  const acts = ui.acts || []; if(!acts.length) return '';
+  const cy = (G.BY1 + G.IB) / 2;
+  const STY = {primary: ['var(--btnP)', '#fff', 'rgba(0,0,0,.35)'], gold: ['#c9961a', '#fff', 'rgba(0,0,0,.35)'], ghost: ['var(--btnG)', 'var(--btnGInk)', 'var(--edgeDark)']};
+  const btn = (a, x, y, w, hh, fs) => { const [bg, fg, st] = STY[a.kind] || STY.ghost;
+    return `<g data-act="${a.act}" style="cursor:pointer"><rect x="${x - w / 2}" y="${y - hh / 2 + 2}" width="${w}" height="${hh}" rx="${hh / 2}" fill="rgba(0,0,0,.3)"/>` +
+      `<rect x="${x - w / 2}" y="${y - hh / 2}" width="${w}" height="${hh}" rx="${hh / 2}" fill="${bg}" stroke="${st}" stroke-width="1.2"/>` +
+      `<text x="${x}" y="${y + fs * 0.36}" font-size="${fs}" font-weight="800" text-anchor="middle" fill="${fg}" font-family="system-ui,sans-serif" pointer-events="none">${esc(a.label)}</text></g>`; };
+  const undo = acts.find(a => a.act === 'undo'), done = acts.find(a => a.act === 'done');
+  if(undo){
+    let h = '', below;
+    if(done && !done.dis){ h += btn(done, G.XC, cy - 14, 150, 48, 18); below = cy + 10 + 24; }
+    else{ const g = S.m.game; below = diceLayout(g.dice[0] === g.dice[1] ? 4 : 2, cy).bottom + 6; }
+    if(!undo.dis) h += btn({act: 'undo', label: '↶', kind: 'ghost'}, G.XC, below + 20, 40, 40, 22);
+    return h;
+  }
+  const hh = 46, gap = 10, w = 168, n = acts.length, y0 = cy - ((n - 1) * (hh + gap)) / 2;
+  return acts.map((a, i) => btn(a, G.XC, y0 + i * (hh + gap), w, hh, 17)).join('');
 }
 function renderBoard(){
   const m = S.m, g = m.game, v = S.viewer;
@@ -381,9 +408,15 @@ function renderBoard(){
   const mover = g.turn;
   let h = `<svg viewBox="0 0 ${G.W} ${G.H}" xmlns="http://www.w3.org/2000/svg" id="bsvg" role="img" aria-label="Backgammonbræt">` + woodDefs();
   // fordybninger: bakkerne og de to halvdele
-  const well = (x, y, w, hh, rx) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${rx}" fill="var(--well)" stroke="var(--wellLine)" stroke-width="1.5"/>`;
-  h += well(G.XL, G.TT, G.IW, G.TH, 10) + well(G.XL, G.BT, G.IW, G.TH, 10);
-  h += well(G.XL - 4, G.IT - 4, G.IW + 8, 6 * G.PW + 8, 12) + well(G.XL - 4, G.BY1 - 4, G.IW + 8, 6 * G.PW + 8, 12);
+  // Tydelige afgrænsninger: kant om hele brættet, fuger mod panelerne foroven og forneden,
+  // og nedsænkede felter med mørk kant, lys kant udenom og skygge indad
+  const WELLS = [[G.XL, G.TT, G.IW, G.TH, 10], [G.XL, G.BT, G.IW, G.TH, 10], [G.XL - 4, G.IT - 4, G.IW + 8, 6 * G.PW + 8, 12], [G.XL - 4, G.BY1 - 4, G.IW + 8, 6 * G.PW + 8, 12]];
+  h += `<rect x="1" y="1" width="${G.W - 2}" height="${G.H - 2}" rx="15" fill="none" stroke="var(--edgeDark)" stroke-width="2"/><rect x="3" y="3" width="${G.W - 6}" height="${G.H - 6}" rx="13" fill="none" stroke="var(--edgeLight)" stroke-width="1"/>`;
+  [G.TT + G.TH + G.GAP / 2, G.BT - G.GAP / 2].forEach(y => { h += `<line x1="3" y1="${y - .6}" x2="${G.W - 3}" y2="${y - .6}" stroke="var(--edgeDark)" stroke-width="1.6"/><line x1="3" y1="${y + 1}" x2="${G.W - 3}" y2="${y + 1}" stroke="var(--edgeLight)" stroke-width="1"/>`; });
+  WELLS.forEach(([x, y, w, hh, rx]) => {
+    h += `<rect x="${x - 1.5}" y="${y - 1.5}" width="${w + 3}" height="${hh + 3}" rx="${rx + 1.5}" fill="none" stroke="var(--edgeLight)" stroke-width="1.2"/>`;
+    h += `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${rx}" fill="var(--well)" stroke="var(--edgeDark)" stroke-width="2"/>`;
+  });
   // hængsler på baren
   [G.XL + 60, G.XR - 60].forEach(x => { h += `<rect x="${x - 14}" y="${G.BM - 4}" width="28" height="8" rx="2" fill="#d4b04a" stroke="#8a6d1d" stroke-width=".8"/><line x1="${x}" y1="${G.BM - 4}" x2="${x}" y2="${G.BM + 4}" stroke="#8a6d1d" stroke-width=".8"/>`; });
   // trekanter og numre
@@ -391,9 +424,10 @@ function renderBoard(){
     const y = rowY(r), right = isRight(r), dark = r % 2 === 1;
     const fill = `url(#t${dark ? 'B' : 'A'}${right ? 'R' : 'L'})`;
     const base = right ? G.XR : G.XL, apex = right ? G.XR - G.PL + 4 : G.XL + G.PL - 4;
-    h += `<polygon points="${base},${y - G.PW / 2 + 1.5} ${base},${y + G.PW / 2 - 1.5} ${apex},${y}" fill="${fill}"/>`;
-    h += `<text x="${right ? G.W - G.F / 2 - 1 : G.F / 2 + 1}" y="${y + 3}" font-size="8" text-anchor="middle" fill="var(--num)" font-family="system-ui,sans-serif" font-weight="600">${r + 1}</text>`;
+    h += `<polygon points="${base},${y - G.PW / 2 + 1.5} ${base},${y + G.PW / 2 - 1.5} ${apex},${y}" fill="${fill}" stroke="var(--triLine)" stroke-width=".8" stroke-linejoin="round"/>`;
+    h += `<text x="${right ? G.W - (G.F - 3) / 2 : (G.F - 3) / 2}" y="${y + 3}" font-size="8.5" text-anchor="middle" fill="var(--num)" font-family="system-ui,sans-serif" font-weight="600">${r + 1}</text>`;
   }
+  WELLS.forEach(([x, y, w, hh, rx]) => { h += `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${rx}" fill="#000" filter="url(#inset)" pointer-events="none"/>`; });
   // markering af sidste træk fra modstanderen
   const lm = g.lastMove;
   const lastTo = new Set();
@@ -438,15 +472,15 @@ function renderBoard(){
     h += `<circle cx="${x}" cy="${y}" r="${G.R - 1}" fill="var(--hl)" opacity=".5" stroke="var(--hl)" stroke-width="2"/>`;
   }
   // terninger: i midten af den halvdel, der hører til den, der slår
-  if(g.dice && g.phase === 'move'){
+  const hideDice = (ui.acts || []).some(a => a.act === 'done' && !a.dis);
+  if(g.dice && g.phase === 'move' && !hideDice){
     const cy = mover === v ? (G.BY1 + G.IB) / 2 : (G.IT + G.BY0) / 2;
     const used = ui.made.map(x => x.die).slice();
     const list = g.dice[0] === g.dice[1] ? [g.dice[0], g.dice[0], g.dice[0], g.dice[0]] : g.dice.slice();
     const dims = list.map(d => { const i = used.indexOf(d); if(i >= 0){ used.splice(i, 1); return true; } return false; });
-    const size = list.length === 4 ? 26 : 34, gap = size + (list.length === 4 ? 6 : 12);
-    const y0 = cy - (list.length - 1) * gap / 2;
+    const L = diceLayout(list.length, cy);
     const cls = ui.rolled ? 'rolling' : '';
-    list.forEach((d, i) => { h += dieSvg(G.XC, y0 + i * gap, size, d, dims[i], cls); });
+    list.forEach((d, i) => { h += dieSvg(G.XC, L.ys[i], L.size, d, dims[i], cls); });
   }
   // fordoblingsterningen på baren: i midten, eller ude mod ejerens side
   if(m.cube){
@@ -460,8 +494,10 @@ function renderBoard(){
     h += `<rect data-hit="${r}" x="${isRight(r) ? G.XC : 0}" y="${y - G.PW / 2}" width="${G.XC}" height="${G.PW}" fill="transparent"/>`;
   }
   h += `<rect data-hit="bar" x="0" y="${G.BY0}" width="${G.W}" height="${G.BH}" fill="transparent"/>`;
-  h += `<rect data-hit="off" x="0" y="${G.BT - G.GAP}" width="${G.W}" height="${G.TH + G.GAP + G.F}" fill="transparent"/>`;
+  h += `<rect data-hit="off" x="0" y="${G.BT - G.GAP / 2}" width="${G.W}" height="${G.TH + G.GAP}" fill="transparent"/>`;
+
   h += `<rect data-hit="off" x="0" y="0" width="${G.W}" height="${G.TT + G.TH + G.GAP}" fill="transparent"/>`;
+  h += boardButtons();
   h += `<g id="animLayer"></g></svg>`;
   $('boardWrap').innerHTML = h;
   ui.rolled = false;
@@ -518,6 +554,8 @@ async function doPath(path){
 }
 function flushPending(){ if(ONLINE.pending && !ui.busy){ const d = ONLINE.pending; ONLINE.pending = null; onlineUpdate(d); } }
 function onBoardTap(e){
+  const act = e.target.closest('[data-act]');
+  if(act){ if(!act.hasAttribute('data-dis') && !ui.busy) doAct(act.dataset.act); return; }
   const t = e.target.closest('[data-hit]'); if(!t || ui.busy) return;
   if(!humanActs()) return;
   const g = S.m.game;
@@ -680,28 +718,30 @@ function render(){
   $('matchInfo').innerHTML = m.matchTo > 1 ? `Match til <b>${m.matchTo}</b> · spil ${m.gameNo}${m.crawford ? ' · <b>Crawford</b> – ingen dobling' : ''}${m.cube ? '' : ' · uden fordoblingsterning'}` : `Enkeltspil${S.mode === 'cpu' ? ' · ' + BG.LEVEL_NAMES[S.level] : ''}`;
   $('plTop').innerHTML = plHtml(1 - v);
   $('plBot').innerHTML = plHtml(v);
+  const info = turnInfo();
+  ui.acts = info.acts; ui.panelText = info.msg;
   if(g) renderBoard();
-  renderMsg();
+  $('msg').innerHTML = info.msg;
   renderLog();
   $('btnResign').hidden = m.winner >= 0 || (S.mode === 'online' && !humanActs());
   if(S.mode === 'online') renderOnlineBar();
   checkLast();
 }
-function renderMsg(){
-  const m = S.m, g = m.game, A = $('actions');
-  let msg = '', btns = '';
+function turnInfo(){
+  const m = S.m, g = m.game;
+  let msg = '', acts = [];
   if(m.winner >= 0){
     msg = `${esc(nameOf(m.winner))} vandt ${m.matchTo > 1 ? 'matchen ' + m.score[m.winner] + '–' + m.score[1 - m.winner] : ''}`;
-    btns = S.mode === 'online' ? `<a class="btn primary big" href="spil.html">Til lobbyen</a>` : `<button class="btn primary big" type="button" data-act="again">Ny match</button><button class="btn ghost big" type="button" data-act="home">Forsiden</button>`;
+    acts = S.mode === 'online' ? [{act: 'lobby', label: 'Til lobbyen', kind: 'primary'}] : [{act: 'again', label: 'Ny match', kind: 'primary', w: 2}, {act: 'home', label: 'Forsiden', kind: 'ghost'}];
   }else if(!g){ msg = 'Henter…'; }
   else if(g.phase === 'double'){
     const who = nameOf(g.turn), resp = 1 - g.turn;
-    if(humanActs()){ msg = `${esc(who)} dobler til ${g.cubeVal * 2}.<small>Tag imod, og spil videre om ${g.cubeVal * 2} point – eller opgiv og tab ${g.cubeVal}.</small>`; btns = `<button class="btn primary big" type="button" data-act="take">Tag imod</button><button class="btn ghost big" type="button" data-act="drop">Opgiv</button>`; }
+    if(humanActs()){ msg = `${esc(who)} dobler til ${g.cubeVal * 2}.<small>Tag imod, og spil videre om ${g.cubeVal * 2} point – eller opgiv og tab ${g.cubeVal}.</small>`; acts = [{act: 'drop', label: 'Opgiv', kind: 'ghost'}, {act: 'take', label: 'Tag imod', kind: 'primary', w: 2}]; }
     else msg = `${esc(who)} dobler til ${g.cubeVal * 2} – venter på ${esc(nameOf(resp))}`;
   }else if(g.phase === 'roll'){
     if(humanActs()){
       msg = S.mode === 'local' ? `${esc(nameOf(g.turn))} skal slå` : 'Din tur';
-      btns = (BG.canDouble(m) ? `<button class="btn gold big" type="button" data-act="double">Doble til ${g.cubeVal * 2}</button>` : '') + `<button class="btn primary big" type="button" data-act="roll">🎲 Slå</button>`;
+      acts = (BG.canDouble(m) ? [{act: 'double', label: `Doble til ${g.cubeVal * 2}`, kind: 'gold'}] : []).concat([{act: 'roll', label: '🎲 Slå', kind: 'primary', w: 2}]);
     }else msg = botActs() ? 'Computeren tænker…' : `Venter på ${esc(nameOf(g.turn))}`;
   }else if(g.phase === 'move'){
     const dtxt = g.dice[0] + '–' + g.dice[1];
@@ -709,25 +749,22 @@ function renderMsg(){
     const open = opening ? `<small>Åbningsslag: ${esc(nameOf(0))} ${g.opening[0]}, ${esc(nameOf(1))} ${g.opening[1]} – ${esc(nameOf(g.turn))} begynder</small>` : '';
     if(humanActs()){
       const full = fullLen();
-      if(full === 0){ msg = `${S.mode === 'local' ? esc(nameOf(g.turn)) + ' slog' : 'Du slog'} ${dtxt} – ingen lovlige træk${open}`; btns = `<button class="btn primary big" type="button" data-act="done">Videre</button>`; }
+      if(full === 0){ msg = `${S.mode === 'local' ? esc(nameOf(g.turn)) + ' slog' : 'Du slog'} ${dtxt} – ingen lovlige træk${open}`; acts = [{act: 'done', label: 'Videre', kind: 'primary'}]; }
       else{
         const left = full - ui.made.length;
         msg = left ? `${S.mode === 'local' ? esc(nameOf(g.turn)) + ': ' : ''}${dtxt} – ${left === full ? 'tryk på en brik' : `${left} ${left === 1 ? 'terning' : 'terninger'} tilbage`}${open}` : `Færdig? Tryk <b>Færdig</b> – eller fortryd${open}`;
-        btns = `<button class="btn ghost big" type="button" data-act="undo" ${ui.made.length ? '' : 'disabled'}>↶ Fortryd</button><button class="btn primary big" type="button" data-act="done" ${left ? 'disabled' : ''}>Færdig</button>`;
+        acts = [{act: 'undo', label: '↶ Fortryd', kind: 'ghost', dis: !ui.made.length}, {act: 'done', label: 'Færdig', kind: 'primary', w: 2, dis: left > 0}];
       }
     }else msg = `${esc(nameOf(g.turn))} slog ${dtxt}${botActs() ? ' …' : ''}${open}`;
   }
-  $('msg').innerHTML = msg;
-  A.innerHTML = btns;
+  return {msg, acts};
 }
 function renderLog(){
   const g = S.m.game; if(!g){ $('log').innerHTML = ''; return; }
   const items = g.moves.slice(-12).reverse().map(x => typeof x === 'string' ? `<li>${esc(x)}</li>` : `<li><b>${esc(nameOf(x.s))}</b> ${esc(x.d)}: ${esc(x.t)}</li>`);
   $('log').innerHTML = items.join('');
 }
-$('actions').addEventListener('click', e => {
-  const b = e.target.closest('[data-act]'); if(!b) return;
-  const a = b.dataset.act;
+function doAct(a){
   if(a === 'roll') doRoll();
   else if(a === 'double') doDouble();
   else if(a === 'take') doTake();
@@ -736,7 +773,8 @@ $('actions').addEventListener('click', e => {
   else if(a === 'done') doDone();
   else if(a === 'again') newMatchSame();
   else if(a === 'home') showHome();
-});
+  else if(a === 'lobby') location.href = 'spil.html';
+}
 $('boardWrap').addEventListener('click', onBoardTap);
 
 // Vis resultatet af et afsluttet spil én gang
