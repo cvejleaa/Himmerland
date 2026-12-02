@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Golf-scorekortene ligger i "spil" (ét dokument pr. spilkode), terningspillene i
-// "terningspil", dagens sudoku-resultater i "sudokuResultater" og spillerprofilerne i "brugere". Alt kræver et login (anonymt for golf,
+// "terningspil" (også backgammon), dagens sudoku-resultater i "sudokuResultater" og spillerprofilerne i "brugere". Alt kræver et login (anonymt for golf,
 // Google eller e-mail for terningspillene – slås til under Authentication → Sign-in method).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -35,6 +35,8 @@ service cloud.firestore {
       function isPlayer(){ return signedIn() && me() in resource.data.spillerUids; }
       function unchanged(f){ return request.resource.data[f] == resource.data[f]; }
       function coreUnchanged(){ return unchanged('type') && unchanged('ejer') && unchanged('kode') && unchanged('oprettet'); }
+      // Backgammon er for to, de andre spil for op til 12
+      function maxPlayers(t){ return t == 'backgammon' ? 2 : 12; }
       function threeDaysPassed(){ return resource.data.opdateret < request.time.toMillis() - 3 * 24 * 3600 * 1000; }
 
       // Spil kan læses af deltagerne, og af alle indloggede mens det venter (så man kan finde det på koden)
@@ -43,9 +45,9 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.ejer == me()
         && request.resource.data.status == 'venter'
-        && request.resource.data.type in ['mexico', '10000']
+        && request.resource.data.type in ['mexico', '10000', 'backgammon']
         && me() in request.resource.data.spillerUids
-        && request.resource.data.spillerUids.size() <= 12;
+        && request.resource.data.spillerUids.size() <= maxPlayers(request.resource.data.type);
 
       // Mens spillet venter: ejeren må alt (start, fjerne spillere, slette); andre må kun
       // lægge sig selv til eller trække sig
@@ -54,7 +56,8 @@ service cloud.firestore {
         || (
           unchanged('status') && unchanged('settings') && unchanged('state')
           && (
-            request.resource.data.spillerUids == resource.data.spillerUids.concat([me()])
+            (request.resource.data.spillerUids == resource.data.spillerUids.concat([me()])
+              && request.resource.data.spillerUids.size() <= maxPlayers(resource.data.type))
             || request.resource.data.spillerUids == resource.data.spillerUids.removeAll([me()])
           )
         )

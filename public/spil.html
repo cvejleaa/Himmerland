@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Terningspil online – Mexico og 10.000</title>
-<meta name="description" content="Spil Mexico og 10.000 online med vennerne: ét login, spil i eget tempo, historik og statistik.">
+<title>Terningspil online – Mexico, 10.000 og Backgammon</title>
+<meta name="description" content="Spil Mexico, 10.000 og Backgammon online med vennerne: ét login, spil i eget tempo, historik og statistik.">
 <meta name="theme-color" content="#0d5c3f" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#08160f" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🎲</text></svg>">
@@ -206,7 +206,7 @@ details summary{cursor:pointer;font-weight:600}
 .foot{color:var(--muted);font-size:.8rem;text-align:center;margin-top:6px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stack{display:grid;gap:8px}
-input[type=text],input[type=email],input[type=password],input[type=number]{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:1rem}
+input[type=text],input[type=email],input[type=password],input[type=number],label.f select{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:1rem}
 label.f{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
 .tabs button{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
@@ -252,7 +252,7 @@ tr.me td{background:var(--green-3);font-weight:700}
   <div class="wrap">
     <div>
       <h1>🎲 Terningspil <span class="em">– online</span></h1>
-      <p class="sub" id="subline">Mexico og 10.000 med vennerne, i jeres eget tempo – og dagens sudoku og Birdie.</p>
+      <p class="sub" id="subline">Mexico, 10.000 og Backgammon med vennerne, i jeres eget tempo – og dagens sudoku og Birdie.</p>
     </div>
     <div class="btnrow">
       <button class="btn" id="btnLogout" type="button" hidden>Log ud</button>
@@ -329,6 +329,7 @@ tr.me td{background:var(--green-3);font-weight:700}
       <div class="tabs" role="tablist" id="typeTabs">
         <button type="button" data-type="mexico" role="tab" aria-selected="true">🎲 Mexico</button>
         <button type="button" data-type="10000" role="tab" aria-selected="false">🎲 10.000</button>
+        <button type="button" data-type="backgammon" role="tab" aria-selected="false">⚪ Backgammon</button>
       </div>
       <div id="setMexico" class="row">
         <label class="f" style="flex:1">Liv<input type="number" id="mxLives" value="6" min="1" max="20"></label>
@@ -340,6 +341,11 @@ tr.me td{background:var(--green-3);font-weight:700}
         <label class="f" style="flex:1 1 40%">Minimum pr. tur<input type="number" id="tkMin" value="0" step="50" min="0"></label>
         <label class="f" style="flex:1 1 40%">Tre par<input type="number" id="tkPairs" value="500" step="50" min="0"></label>
         <label class="f" style="flex:1 1 40%">Lige række<input type="number" id="tkStraight" value="1000" step="50" min="0"></label>
+      </div>
+      <div id="setBackgammon" class="row" hidden>
+        <label class="f" style="flex:1 1 40%">Spil til<select id="bgLen"><option value="1">1 point (enkeltspil)</option><option value="3">3 point</option><option value="5" selected>5 point</option><option value="7">7 point</option></select></label>
+        <label class="f" style="flex:1 1 40%;align-self:end;display:flex;gap:8px;align-items:center;padding-bottom:10px;color:var(--ink)"><input type="checkbox" id="bgCube" checked style="width:20px;height:20px"> Fordoblingsterning</label>
+        <p class="muted" style="margin:0;font-size:.8rem;flex:1 1 100%">Backgammon er for to: vælg én modspiller nedenfor, eller send koden. <a href="backgammon.html">Spil mod computeren</a>.</p>
       </div>
       <p class="muted" id="defaultsNote" style="margin:6px 0 0;font-size:.8rem"></p>
       <p class="help" style="margin:10px 0 6px">Vælg medspillere blandt dem, der har logget ind før. Andre kan komme med via koden, spillet får.</p>
@@ -392,6 +398,7 @@ tr.me td{background:var(--green-3);font-weight:700}
         <button type="button" data-stat="" role="tab" aria-selected="true">Samlet</button>
         <button type="button" data-stat="mexico" role="tab" aria-selected="false">Mexico</button>
         <button type="button" data-stat="10000" role="tab" aria-selected="false">10.000</button>
+        <button type="button" data-stat="backgammon" role="tab" aria-selected="false">Backgammon</button>
       </div>
       <div id="stats"><p class="muted" style="margin:0">Ingen færdige spil endnu.</p></div>
     </section>
@@ -402,7 +409,7 @@ tr.me td{background:var(--green-3);font-weight:700}
     </section>
   </div>
 
-  <p class="foot"><a href="mexico.html">Mexico</a> · <a href="10000.html">10.000</a> · <a href="sudoku.html">Sudoku</a> · <a href="birdie.html">Birdie</a> · <a href="index.html">Golf</a></p>
+  <p class="foot"><a href="mexico.html">Mexico</a> · <a href="10000.html">10.000</a> · <a href="sudoku.html">Sudoku</a> · <a href="birdie.html">Birdie</a> · <a href="backgammon.html">Backgammon</a> · <a href="index.html">Golf</a></p>
 </main>
 <div class="toast" id="toast"></div>
 
@@ -534,15 +541,20 @@ $('typeTabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-type]'); if(!b) return;
   newType = b.dataset.type;
   $('typeTabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
-  $('setMexico').hidden = newType !== 'mexico'; $('set10000').hidden = newType !== '10000';
+  $('setMexico').hidden = newType !== 'mexico'; $('set10000').hidden = newType !== '10000'; $('setBackgammon').hidden = newType !== 'backgammon';
 });
+$('bgLen').addEventListener('change', () => { $('bgCube').disabled = $('bgLen').value === '1'; });
+// ?ny=backgammon fra spilsiden vælger fanen på forhånd
+if(params.get('ny') === 'backgammon'){ const b = $('typeTabs').querySelector('[data-type=backgammon]'); if(b) b.click(); }
 function readNewSettings(){
   const num = (id, def, min) => { const v = parseInt($(id).value, 10); return Number.isFinite(v) && v >= min ? v : def; };
+  if(newType === 'backgammon'){ const len = +$('bgLen').value || 5; return {matchTo: [1, 3, 5, 7].includes(len) ? len : 5, cube: len > 1 && $('bgCube').checked}; }
   if(newType === 'mexico') return {lives: num('mxLives', 6, 1), penalty: num('mxPenalty', 2, 1) > 1 ? 2 : 1};
   return {target: num('tkTarget', 10000, 1000), opening: num('tkOpening', 350, 0), minTurn: num('tkMin', 0, 0), threePairs: num('tkPairs', 500, 0), straight: num('tkStraight', 1000, 0)};
 }
 $('btnCreate').addEventListener('click', async () => {
   const chosen = [...$('friends').querySelectorAll('input:checked')].map(i => ({uid: i.value, navn: i.dataset.navn}));
+  if(chosen.length > Online.maxPlayers(newType) - 1){ $('createNote').textContent = 'Backgammon er for to – vælg kun én modspiller.'; return; }
   $('btnCreate').disabled = true; $('createNote').textContent = 'Opretter…';
   try{
     const g = await Online.createGame(newType, readNewSettings(), chosen);
@@ -562,6 +574,7 @@ $('joinForm').addEventListener('submit', async e => {
     const g = await Online.findByCode(code);
     if(!g){ $('joinErr').textContent = 'Der er ikke noget spil med den kode.'; return; }
     if(g.status !== 'venter' && !g.spillerUids.includes(Online.user.uid)){ $('joinErr').textContent = 'Spillet er allerede i gang.'; return; }
+    if(!g.spillerUids.includes(Online.user.uid) && g.spillerUids.length >= Online.maxPlayers(g.type)){ $('joinErr').textContent = 'Spillet er fuldt – backgammon er for to.'; return; }
     if(!g.spillerUids.includes(Online.user.uid)) await Online.joinGame(g.id);
     $('joinCode').value = '';
     createdId = g.id; history.replaceState(null, '', 'spil.html?spil=' + g.id);
@@ -592,10 +605,10 @@ function renderGames(){
   const active = rows.filter(r => r.s.k !== 'done');
   const mine = active.filter(r => r.s.k === 'turn').length;
   $('gamesHint').textContent = active.length ? `${active.length} i gang${mine ? ` · ${mine} venter på dig` : ''}` : '';
-  $('subline').textContent = mine ? `Det er din tur i ${mine} spil.` : 'Mexico og 10.000 med vennerne, i jeres eget tempo.';
+  $('subline').textContent = mine ? `Det er din tur i ${mine} spil.` : 'Mexico, 10.000 og Backgammon med vennerne, i jeres eget tempo.';
   if(!active.length){ $('games').innerHTML = '<p class="muted" style="margin:0">Ingen spil i gang – opret et, eller deltag med en kode.</p>'; return; }
   $('games').innerHTML = active.map(({g, s}) => `<div class="g ${s.k === 'turn' ? 'mine' : ''} ${g.id === (createdId || FOCUS) ? 'hl' : ''}" data-id="${g.id}">
-    <span class="ico">${g.type === 'mexico' ? '🇲🇽' : '🔟'}</span>
+    <span class="ico">${g.type === 'mexico' ? '🇲🇽' : g.type === 'backgammon' ? '⚪' : '🔟'}</span>
     <div><div class="t">${Online.typeName(g.type)}<span class="badge ${s.k}">${esc(s.t)}</span></div>
       <div class="s">${esc(g.spillere.map(p => p.navn).join(', '))}${g.opdateret ? ` · <b>${Online.fmtAgo(g.opdateret)}</b>` : ''}${g.status === 'venter' ? ` · kode <b>${esc(g.kode)}</b>` : ''}</div></div>
     ${g.status === 'venter' ? `<button class="btn ghost" type="button" data-open="${g.id}">Åbn</button>` : `<a class="btn ${s.k === 'turn' ? 'primary' : 'ghost'}" href="${Online.gameUrl(g)}">${s.k === 'turn' ? 'Spil' : 'Se'}</a>`}
@@ -619,7 +632,7 @@ function renderWait(){
     <div class="row" style="justify-content:space-between"><span class="code">${esc(g.kode)}</span><button class="btn ghost" type="button" id="btnCopy">Kopiér link</button></div>
     <div class="stack" style="margin:10px 0">${g.spillere.map((p, i) => `<div class="row" style="justify-content:space-between"><span>${i + 1}. ${esc(p.navn)}${p.uid === g.ejer ? ' <span class="badge">ejer</span>' : ''}${p.uid === myUid() ? ' <span class="badge">dig</span>' : ''}</span>${owner && p.uid !== g.ejer ? `<button class="btn ghost" type="button" data-remove="${p.uid}" style="padding:2px 8px;font-size:.8rem">Fjern</button>` : ''}</div>`).join('')}</div>
     <div class="row">
-      ${owner ? `<button class="btn primary big" type="button" id="btnStartGame" ${g.spillere.length < 2 ? 'disabled' : ''}>Start spillet${g.spillere.length < 2 ? ' (mindst 2)' : ''}</button><button class="btn ghost" type="button" id="btnDelete">Slet spillet</button>` : `<button class="btn ghost" type="button" id="btnLeave">Forlad spillet</button>`}
+      ${owner ? `<button class="btn primary big" type="button" id="btnStartGame" ${g.spillere.length < 2 ? 'disabled' : ''}>Start spillet${g.spillere.length < 2 ? (g.type === 'backgammon' ? ' (venter på modspiller)' : ' (mindst 2)') : ''}</button><button class="btn ghost" type="button" id="btnDelete">Slet spillet</button>` : `<button class="btn ghost" type="button" id="btnLeave">Forlad spillet</button>`}
     </div>`;
   $('btnCopy').addEventListener('click', async () => { try{ await navigator.clipboard.writeText(link); toast('Linket er kopieret'); }catch(e){ prompt('Kopiér linket', link); } });
   if(owner){
@@ -710,6 +723,7 @@ async function main(){
     unsubSettings = Online.watchSettings(s => { settings = s; renderSettings(); });
     watchSudoku();
     watchBirdie();
+    if(params.get('ny') === 'backgammon') setTimeout(() => $('typeTabs').closest('section').scrollIntoView({behavior: 'smooth', block: 'start'}), 300);
     const kode = params.get('kode');
     if(kode){ $('joinCode').value = kode; $('joinForm').requestSubmit(); history.replaceState(null, '', 'spil.html'); }
     try{ Online.backend.push.onMessage(m => { const n = m && m.notification; if(n) toast(`${n.title}: ${n.body}`); }); }catch(e){}

@@ -16,13 +16,17 @@ exports.dinTur = onDocumentUpdated({document: 'terningspil/{id}', database: DATA
   const id = event.params.id;
   const db = getFirestore(DATABASE);
   const navnAf = uid => (after.spillere || []).filter(p => p.uid === uid).map(p => p.navn)[0] || 'en medspiller';
-  const typeNavn = after.type === 'mexico' ? 'Mexico' : '10.000';
-  const side = after.type === 'mexico' ? 'mexico.html' : '10000.html';
+  const TYPER = {mexico: ['Mexico', 'mexico.html', 'mexico'], '10000': ['10.000', '10000.html', '10000'], backgammon: ['Backgammon', 'backgammon.html', 'backgammon']};
+  const [typeNavn, side, ikon] = TYPER[after.type] || TYPER['10000'];
+  // Backgammon: en dobling sender turen til modspilleren, som skal tage imod eller opgive
+  const bg = after.type === 'backgammon' && after.state && after.state.game;
+  const dobling = bg && bg.phase === 'double';
 
   const sends = [];
   // Turen skiftede til en ny spiller
   if(after.status === 'igang' && after.tur && after.tur !== before.tur){
-    sends.push({uid: after.tur, title: `${typeNavn}: det er din tur`, body: `${navnAf(before.tur)} har spillet – nu er det dig.`, url: `${SITE}${side}?spil=${id}`});
+    const body = dobling ? `${navnAf(before.tur)} dobler til ${bg.cubeVal * 2}. Tager du imod?` : `${navnAf(before.tur)} har spillet – nu er det dig.`;
+    sends.push({uid: after.tur, title: `${typeNavn}: det er din tur`, body, url: `${SITE}${side}?spil=${id}`});
   }
   // Spillet er slut: alle andre end den, der afsluttede, får besked
   if(after.status === 'slut' && before.status !== 'slut'){
@@ -42,7 +46,7 @@ exports.dinTur = onDocumentUpdated({document: 'terningspil/{id}', database: DATA
     const res = await getMessaging().sendEachForMulticast({
       tokens,
       notification: {title: s.title, body: s.body},
-      webpush: {fcmOptions: {link: s.url}, notification: {icon: `${SITE}ikoner/${after.type === 'mexico' ? 'mexico' : '10000'}-192.png`, badge: `${SITE}ikoner/${after.type === 'mexico' ? 'mexico' : '10000'}-192.png`}},
+      webpush: {fcmOptions: {link: s.url}, notification: {icon: `${SITE}ikoner/${ikon}-192.png`, badge: `${SITE}ikoner/${ikon}-192.png`}},
       data: {url: s.url},
     });
     // Ryd tokens der ikke virker længere

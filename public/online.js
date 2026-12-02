@@ -167,7 +167,7 @@
     async joinGame(id){
       const me = {uid: this.user.uid, navn: this.profile.navn};
       const ok = await this.backend.db.txn(`${COL.games}/${id}`, g => {
-        if(!g || g.status !== 'venter' || g.spillerUids.includes(me.uid)) return undefined;
+        if(!g || g.status !== 'venter' || g.spillerUids.includes(me.uid) || g.spillerUids.length >= this.maxPlayers(g.type)) return undefined;
         return Object.assign({}, g, {spillere: g.spillere.concat([me]), spillerUids: g.spillerUids.concat([me.uid]), opdateret: Date.now()});
       });
       return ok;
@@ -401,8 +401,10 @@
       const s = Math.max(0, Date.now() - ms) / 1000;
       if(s < 60) return 'lige nu'; if(s < 3600) return `${Math.floor(s / 60)} min`; if(s < 86400) return `${Math.floor(s / 3600)} t`; return `${Math.floor(s / 86400)} d`;
     },
-    gameUrl(g){ return `${g.type === 'mexico' ? 'mexico' : '10000'}.html?spil=${g.id}`; },
-    typeName(t){ return t === 'mexico' ? 'Mexico' : '10.000'; },
+    gameUrl(g){ return `${g.type === 'mexico' ? 'mexico' : g.type === 'backgammon' ? 'backgammon' : '10000'}.html?spil=${g.id}`; },
+    typeName(t){ return t === 'mexico' ? 'Mexico' : t === 'backgammon' ? 'Backgammon' : '10.000'; },
+    // Højeste antal spillere pr. spiltype (backgammon er for to)
+    maxPlayers(t){ return t === 'backgammon' ? 2 : 12; },
     gameId(){ try{ return new URLSearchParams(location.search).get('spil'); }catch(e){ return null; } },
   };
   window.Online = Online;

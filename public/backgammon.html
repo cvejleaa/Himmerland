@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backgammon</title>
+<meta name="description" content="Backgammon mod computeren, mod en ven på samme telefon eller online i jeres eget tempo – med matcher og fordoblingsterning.">
+<meta name="theme-color" content="#4a2c17" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a0f08" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🎲</text></svg>">
+<link rel="manifest" href="backgammon.webmanifest">
+<link rel="apple-touch-icon" href="ikoner/backgammon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Backgammon">
+<style>
+:root{
+  --accent:#7a4a24; --accent-2:#9a5f2f; --accent-3:#f6ece2; --accent-deep:#4a2c17; --on-accent:#fff;
+  --ink:#24180f; --muted:#6f6257; --line:#e2d8cf; --card:#fff; --bg:#f6f2ee;
+  --gold:#b8860b; --gold-bg:#fff7dc; --danger:#b91c1c;
+  --toast-bg:#24180f; --toast-fg:#fff;
+  --radius:14px; --shadow:0 1px 2px rgba(40,20,10,.06),0 6px 20px rgba(40,20,10,.08);
+  /* brættet */
+  --woodA:#d9b27c; --woodB:#c49561; --grainA:#a8773f; --grainB:#ecd0a4; --well:rgba(120,72,28,.16); --wellLine:rgba(90,52,18,.35);
+  --ptA:#f1dcb6; --ptA2:#e3c08a; --ptB:#9c6731; --ptB2:#7a4b1f; --num:#6b4218;
+  --hl:#ffd54a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --accent:#c98a55; --accent-2:#dca476; --accent-3:#2b2018; --accent-deep:#1a0f08; --on-accent:#1a0f08;
+    --ink:#efe6de; --muted:#a8998c; --line:#3a2e25; --card:#1d1611; --bg:#120d09;
+    --gold:#d9b44a; --gold-bg:#2a2410; --danger:#f08a8a;
+    --toast-bg:#efe6de; --toast-fg:#120d09; --shadow:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.3);
+    --woodA:#a97f4d; --woodB:#8c6337; --grainA:#6e4620; --grainB:#c09a68; --well:rgba(40,20,5,.22); --wellLine:rgba(30,15,5,.45);
+    --ptA:#e0c799; --ptA2:#cfa970; --ptB:#7d4e22; --ptB2:#5e3815; --num:#3e250c;
+  }
+}
+:root[data-theme="dark"]{
+  --accent:#c98a55; --accent-2:#dca476; --accent-3:#2b2018; --accent-deep:#1a0f08; --on-accent:#1a0f08;
+  --ink:#efe6de; --muted:#a8998c; --line:#3a2e25; --card:#1d1611; --bg:#120d09;
+  --gold:#d9b44a; --gold-bg:#2a2410; --danger:#f08a8a;
+  --toast-bg:#efe6de; --toast-fg:#120d09; --shadow:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.3);
+  --woodA:#a97f4d; --woodB:#8c6337; --grainA:#6e4620; --grainB:#c09a68; --well:rgba(40,20,5,.22); --wellLine:rgba(30,15,5,.45);
+    --ptA:#e0c799; --ptA2:#cfa970; --ptB:#7d4e22; --ptB2:#5e3815; --num:#3e250c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{color-scheme:light dark}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px 60px}
+a{color:var(--accent-2)}
+button{font:inherit}
+[hidden]{display:none!important}
+header.top{background:linear-gradient(160deg,var(--accent-deep) 0%,#1a0f08 100%);color:#fff;padding:18px 0 16px;margin-bottom:14px}
+header.top .wrap{padding-bottom:0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:1.45rem;letter-spacing:.2px}
+.sub{margin:4px 0 0;opacity:.8;font-size:.85rem}
+header.top .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff;text-decoration:none;white-space:nowrap}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+.card > h2{margin:0 0 6px;font-size:1.05rem}
+.card > h2 .hint{font-weight:400;font-size:.78rem;color:var(--muted);margin-left:6px}
+.help{margin:0 0 10px;color:var(--muted);font-size:.82rem}
+.muted{color:var(--muted);font-size:.85rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.9rem;font-weight:600;cursor:pointer;min-height:42px;text-decoration:none}
+.btn:hover{border-color:var(--accent-2);color:var(--accent-2)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{color:var(--on-accent);filter:brightness(1.08)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.big{font-size:1.05rem;padding:12px 18px;min-height:52px;flex:1 1 auto}
+.btn.ghost{background:transparent}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;cursor:pointer;font-size:.88rem}
+.tabs button[aria-selected=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink);padding:8px 4px;font-weight:600;cursor:pointer;min-width:42px}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field > span{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.field input[type=text]{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:1rem}
+.check{display:flex;gap:8px;align-items:center;font-size:.92rem}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+th{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.foot{color:var(--muted);font-size:.8rem;text-align:center;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--toast-bg);color:var(--toast-fg);padding:10px 16px;border-radius:10px;font-size:.85rem;opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+details.rules summary{cursor:pointer;font-weight:700}
+details.rules p, details.rules li{font-size:.88rem}
+details.rules ul{padding-left:18px;margin:6px 0}
+/* ---------- spillet ---------- */
+.players{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.88rem;margin:4px 2px}
+.pl{display:flex;align-items:center;gap:6px;min-width:0}
+.pl .dot{width:14px;height:14px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(0,0,0,.35)}
+.pl .dot.w{background:radial-gradient(circle at 35% 30%,#fff,#ddd2c0)}
+.pl .dot.b{background:radial-gradient(circle at 35% 30%,#666,#141414)}
+.pl .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl.turn .nm{color:var(--accent-2)}
+.pl.turn .nm::after{content:" ●";color:var(--gold);font-size:.7rem;vertical-align:middle}
+.pl .pip{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.score{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.matchinfo{text-align:center;font-size:.8rem;color:var(--muted);margin:0 0 4px}
+.matchinfo b{color:var(--ink)}
+.boardwrap{position:relative;width:100%;max-width:440px;margin:0 auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.boardwrap svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.boardwrap [data-hit]{cursor:pointer}
+.msg{min-height:1.5em;text-align:center;font-weight:600;margin:8px 0 6px;font-size:.95rem}
+.msg small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
+.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:52px}
+.actions .btn{flex:1 1 0;max-width:260px}
+.log{margin:10px 0 0;padding:0;list-style:none;font-size:.82rem;color:var(--muted);max-height:9.5em;overflow:auto}
+.log li{padding:2px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+.log li b{color:var(--ink);font-weight:600}
+.onlinebar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:12px;background:var(--accent-3);font-size:.88rem;margin-bottom:10px}
+.onlinebar.mine{background:var(--gold-bg);font-weight:700}
+.onlinebar .btnrow{display:flex;gap:6px}
+.onlinebar .btn{min-height:34px;padding:5px 10px;font-size:.82rem}
+.overlay{position:fixed;inset:0;background:rgba(20,10,5,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
+.overlay .box{background:var(--card);border-radius:18px;max-width:380px;width:100%;padding:22px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:popin .3s ease-out}
+.overlay .emo{font-size:2.6rem;line-height:1}
+.overlay h3{margin:8px 0 4px;font-size:1.3rem}
+.overlay p{margin:4px 0 12px;color:var(--muted)}
+@keyframes popin{from{transform:scale(.85);opacity:0}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats > div{border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
+.stats .v{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums}
+.stats .l{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.resume{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+@keyframes diceroll{0%{transform:rotate(-25deg) scale(.6);opacity:.2}60%{transform:rotate(12deg) scale(1.1)}100%{transform:none;opacity:1}}
+.rolling{animation:diceroll .4s ease-out;transform-box:fill-box;transform-origin:center}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>🎲 Backgammon</h1>
+      <p class="sub" id="subline">Mod computeren, mod en ven – eller online i jeres eget tempo.</p>
+    </div>
+    <div class="row">
+      <button class="btn" type="button" id="btnHome" hidden>Forsiden</button>
+      <a class="btn" href="spil.html" id="lnkLobby">Lobby</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ---------- forsiden ---------- -->
+  <section id="home">
+    <section class="card" id="resumeCard" hidden>
+      <div class="resume">
+        <div><b>Du har en match i gang</b><div class="muted" id="resumeText"></div></div>
+        <button class="btn primary" type="button" id="btnResume">Fortsæt</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Nyt spil</h2>
+      <div class="tabs" role="tablist" id="modeTabs">
+        <button type="button" role="tab" data-mode="cpu" aria-selected="true">🤖 Mod computeren</button>
+        <button type="button" role="tab" data-mode="local" aria-selected="false">👥 To på telefonen</button>
+        <button type="button" role="tab" data-mode="online" aria-selected="false">🌐 Online</button>
+      </div>
+      <div id="setCpu">
+        <div class="field"><span>Sværhedsgrad</span>
+          <div class="seg" id="segLevel"><button type="button" data-v="let" aria-pressed="false">Let</button><button type="button" data-v="mellem" aria-pressed="true">Mellem</button><button type="button" data-v="svaer" aria-pressed="false">Svær</button></div>
+        </div>
+      </div>
+      <div id="setLocal" hidden>
+        <div class="row">
+          <label class="field" style="flex:1"><span>Hvid</span><input type="text" id="nameW" maxlength="16" placeholder="Hvid"></label>
+          <label class="field" style="flex:1"><span>Sort</span><input type="text" id="nameB" maxlength="16" placeholder="Sort"></label>
+        </div>
+      </div>
+      <div id="setMatch">
+        <div class="field"><span>Spil til</span>
+          <div class="seg" id="segLen"><button type="button" data-v="1" aria-pressed="true">1 point</button><button type="button" data-v="3" aria-pressed="false">3</button><button type="button" data-v="5" aria-pressed="false">5</button><button type="button" data-v="7" aria-pressed="false">7</button></div>
+        </div>
+        <label class="check" id="cubeRow"><input type="checkbox" id="chkCube"> Med fordoblingsterning</label>
+        <p class="help" id="cubeHelp" style="margin:6px 0 0"></p>
+      </div>
+      <div id="setOnline" hidden>
+        <p class="help" style="margin:0 0 10px">Online-spil oprettes i lobbyen. Vælg <b>Backgammon</b> under <b>Nyt spil</b>, og vælg modspilleren. I trækker, når det passer jer, og får en besked, når det er jeres tur.</p>
+        <a class="btn primary big" href="spil.html?ny=backgammon" style="width:100%">Gå til lobbyen</a>
+      </div>
+      <div class="row" style="margin-top:12px" id="startRow">
+        <button class="btn primary big" type="button" id="btnStart">Start</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Mod computeren <span class="hint">din statistik på denne telefon</span></h2>
+      <div class="tabs" role="tablist" id="statTabs">
+        <button type="button" data-v="let" aria-selected="false">Let</button>
+        <button type="button" data-v="mellem" aria-selected="true">Mellem</button>
+        <button type="button" data-v="svaer" aria-selected="false">Svær</button>
+      </div>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="card">
+      <details class="rules">
+        <summary>Sådan spilles backgammon</summary>
+        <p>Hver spiller har 15 brikker. Du flytter dine brikker op ad venstre side, over toppen og ned ad højre side til dit hjemmefelt nederst til højre (punkt 1–6). Punkt 1 er nederst i højre hjørne. Når alle dine brikker er i hjemmefeltet, må du bære dem af. Den, der først har båret alle af, vinder.</p>
+        <ul>
+          <li><b>Terningerne:</b> hver terning er et træk. Du kan flytte to brikker eller den samme brik to gange. Slår du to ens, flytter du fire gange.</li>
+          <li><b>Lovlige felter:</b> du må ikke lande på et punkt med to eller flere af modstanderens brikker.</li>
+          <li><b>Slå ud:</b> lander du på en enlig modstanderbrik (en blot), sættes den på baren. Den skal ind i dit hjemmefelt igen, før modstanderen må flytte andet.</li>
+          <li><b>Brug terningerne:</b> du skal bruge begge terninger, hvis du kan. Kan du kun bruge én, skal det være den største.</li>
+          <li><b>Bære af:</b> en terning bærer en brik af fra det tilsvarende punkt. Er der ingen brikker på punkter højere end terningen, må du bære af fra det højeste punkt, du har.</li>
+          <li><b>Gammon og backgammon:</b> har taberen ikke båret nogen brikker af, tæller sejren dobbelt (gammon). Står taberen stadig på baren eller i vinderens hjemmefelt, tæller den tredobbelt (backgammon).</li>
+          <li><b>Fordoblingsterningen:</b> før du slår, kan du doble. Modstanderen kan tage imod (spillet tæller nu dobbelt, og modstanderen ejer terningen) eller opgive og tabe det, spillet tæller nu. Kun den, der ejer terningen, kan doble igen.</li>
+          <li><b>Crawford-reglen:</b> i det første spil efter at en spiller er kommet ét point fra at vinde matchen, kan der ikke dobles.</li>
+        </ul>
+        <p>Tryk på en brik for at se, hvor den kan flytte hen, og tryk på feltet. <b>Fortryd</b> tager dine flytninger tilbage, indtil du trykker <b>Færdig</b>.</p>
+      </details>
+    </section>
+    <p class="foot"><a href="spil.html">Lobby</a> · <a href="mexico.html">Mexico</a> · <a href="10000.html">10.000</a> · <a href="sudoku.html">Sudoku</a> · <a href="birdie.html">Birdie</a> · <a href="index.html">Golf</a></p>
+  </section>
+
+  <!-- ---------- spillet ---------- -->
+  <section id="play" hidden>
+    <div class="onlinebar" id="onlineBar" hidden><span id="onlineText">🌐 Henter spillet…</span><span class="btnrow"><button class="btn gold" id="btnSkip" type="button" hidden>Lad computeren trække</button></span></div>
+    <p class="matchinfo" id="matchInfo"></p>
+    <div class="players" id="plTop"></div>
+    <div class="boardwrap" id="boardWrap"></div>
+    <div class="players" id="plBot"></div>
+    <div class="msg" id="msg"></div>
+    <div class="actions" id="actions"></div>
+    <ul class="log" id="log"></ul>
+    <div class="row" style="justify-content:center;margin-top:12px">
+      <button class="btn ghost" type="button" id="btnResign">Opgiv matchen</button>
+      <label class="check" style="font-size:.82rem"><input type="checkbox" id="chkSound" checked> Lyd</label>
+    </div>
+  </section>
+</main>
+<div class="overlay" id="overlay" hidden><div class="box" id="overlayBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="backgammon.js"></script>
+<script src="firebase-config.js"></script>
+<script src="online.js"></script>
+<script>
+const BG = window.Backgammon;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let toastTimer;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3000); }
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} },
+};
+const KEY_GAME = 'backgammon-igang', KEY_STATS = 'backgammon-statistik', KEY_PREFS = 'backgammon-valg', KEY_SOUND = 'backgammon-lyd';
+const params = new URLSearchParams(location.search);
+
+/* ---------- lyd ---------- */
+let soundOn = LS.get(KEY_SOUND, true);
+const sound = {
+  ctx: null,
+  tone(freq, dur, type, vol, delay){
+    if(!soundOn) return;
+    try{
+      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = this.ctx.currentTime + (delay || 0), o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+    }catch(e){}
+  },
+  dice(){ for(let i = 0; i < 4; i++) this.tone(180 + Math.random() * 260, 0.05, 'square', 0.05, i * 0.06); },
+  click(){ this.tone(420, 0.06, 'triangle', 0.12); this.tone(240, 0.08, 'sine', 0.08, 0.02); },
+  hit(){ this.tone(160, 0.15, 'square', 0.1); this.tone(520, 0.08, 'triangle', 0.08, 0.04); },
+  win(){ [523, 659, 784, 1047].forEach((f, k) => this.tone(f, 0.25, 'triangle', 0.14, k * 0.12)); },
+  lose(){ [392, 330, 262].forEach((f, k) => this.tone(f, 0.3, 'sine', 0.12, k * 0.18)); },
+};
+
+/* ---------- tilstand ----------
+   S.m er matchen (se backgammon.js). S.viewer er den spiller, der vises nederst.
+   ui.made er de deltræk, der er lavet i den igangværende tur (kan fortrydes indtil Færdig). */
+let S = null;
+const ui = {made: [], sel: null, seqs: null, busy: false, lift: null, rolled: false, seenLast: 0};
+const prefs = Object.assign({mode: 'cpu', level: 'mellem', len: 1, cube: true, nameW: '', nameB: ''}, LS.get(KEY_PREFS, {}));
+
+function actorOf(m){ const g = m.game; if(!g) return -1; return g.phase === 'double' ? 1 - g.turn : g.turn; }
+function humanActs(){
+  if(!S || !S.m || S.m.winner >= 0 || !S.m.game) return false;
+  const a = actorOf(S.m);
+  if(S.mode === 'cpu') return a === 0;
+  if(S.mode === 'local') return true;
+  return a === S.viewer && !!ONLINE.doc && ONLINE.doc.status === 'igang';
+}
+function botActs(){ return S && S.mode === 'cpu' && S.m.winner < 0 && actorOf(S.m) === 1; }
+const nameOf = s => S.m.names[s];
+const isYou = s => S.mode !== 'local' && s === S.viewer;
+
+/* ---------- gem / hent ---------- */
+function persist(){
+  if(!S) return;
+  if(S.mode === 'online'){ onlineSave(); return; }
+  if(S.m.winner >= 0) LS.del(KEY_GAME);
+  else LS.set(KEY_GAME, {mode: S.mode, level: S.level, m: S.m, seenLast: ui.seenLast});
+}
+function loadStats(){ return LS.get(KEY_STATS, {}); }
+function bump(level, f){ const st = loadStats(); st[level] = st[level] || {matcher: 0, vundet: 0, spil: 0, spilVundet: 0, gammon: 0, backgammon: 0}; f(st[level]); LS.set(KEY_STATS, st); }
+
+/* ---------- brættet ----------
+   Højformat som på telefonen: de to halvdele ligger over hinanden med baren vandret imellem,
+   og trekanterne peger ind fra venstre og højre kant. Fremviserens hjemmefelt er nederst til højre
+   (punkt 1 nederst), modstanderens nederst til venstre. Man flytter op ad venstre side, over toppen og
+   ned ad højre side. De afbårne brikker ligger i bakken under brættet (modstanderens over). */
+const G = {F: 14, TH: 34, GAP: 6, R: 15, PW: 30, PL: 150, CG: 46, BH: 36};
+G.IW = 2 * G.PL + G.CG; G.W = 2 * G.F + G.IW;
+G.XL = G.F; G.XR = G.F + G.IW; G.XC = G.F + G.IW / 2;
+G.TT = G.F; G.IT = G.TT + G.TH + G.GAP; G.BY0 = G.IT + 6 * G.PW; G.BY1 = G.BY0 + G.BH; G.IB = G.BY1 + 6 * G.PW;
+G.BT = G.IB + G.GAP; G.H = G.BT + G.TH + G.F; G.BM = (G.BY0 + G.BY1) / 2;
+const isRight = r => r <= 11;
+function rowY(r){
+  if(r <= 5) return G.IB - (r + 0.5) * G.PW;
+  if(r <= 11) return G.BY0 - (r - 6 + 0.5) * G.PW;
+  if(r <= 17) return G.IT + (r - 12 + 0.5) * G.PW;
+  return G.BY1 + (r - 18 + 0.5) * G.PW;
+}
+function stepFor(n, room){ return n > 1 && (n - 1) * 2 * G.R > room - 2 * G.R ? (room - 2 * G.R) / (n - 1) : 2 * G.R; }
+function slotXY(r, k, n){
+  const st = stepFor(Math.max(n, k + 1), G.PL - 4);
+  return {x: isRight(r) ? G.XR - G.R - 1 - k * st : G.XL + G.R + 1 + k * st, y: rowY(r)};
+}
+function barXY(mine, k, n){
+  const st = stepFor(Math.max(n, k + 1), G.IW / 2 - 64);
+  return {x: mine ? G.XC + 30 + k * st : G.XC - 30 - k * st, y: G.BM};
+}
+function offXY(mine, k){ return {x: G.XR - 8 - k * 9, y: mine ? G.BT + G.TH / 2 : G.TT + G.TH / 2}; }
+// Omregn mellem en spillers egne koordinater og fremviserens
+const toView = (s, r) => (r === BG.BAR || r === BG.OFF) ? r : (s === S.viewer ? r : 23 - r);
+
+function displayPos(){
+  const g = S.m.game; let p = g.pos;
+  for(const x of ui.made) p = BG.applyMove(p, g.turn, x);
+  if(ui.lift){ p = BG.clonePos(p); p[ui.lift.s][ui.lift.from]--; }   // brikken, der er på vej
+  return p;
+}
+// Brik med riller som på et rigtigt bræt
+function checker(x, y, s){
+  const w = s === 0;
+  return `<g pointer-events="none"><circle cx="${x}" cy="${y + 1.2}" r="${G.R - 0.5}" fill="rgba(0,0,0,.28)"/>` +
+    `<circle cx="${x}" cy="${y}" r="${G.R - 0.5}" fill="url(#ck${s})" stroke="${w ? '#9a9a98' : '#000'}" stroke-width=".8"/>` +
+    `<circle cx="${x}" cy="${y}" r="${G.R - 4.5}" fill="none" stroke="${w ? '#b9b9b6' : '#4a4a4a'}" stroke-width="1.4"/>` +
+    `<circle cx="${x}" cy="${y}" r="${G.R - 8.5}" fill="none" stroke="${w ? '#c8c8c5' : '#3a3a3a'}" stroke-width="1.2"/></g>`;
+}
+function dieSvg(x, y, size, v, dim, cls){
+  const P = {1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]}[v] || [];
+  const o = size * 0.27, rr = size * 0.095;
+  return `<g opacity="${dim ? 0.3 : 1}" class="${cls || ''}"><rect x="${x - size / 2}" y="${y - size / 2 + 1.5}" width="${size}" height="${size}" rx="${size * 0.14}" fill="rgba(0,0,0,.3)"/><rect x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" rx="${size * 0.14}" fill="#151515" stroke="#000" stroke-width=".8"/>` +
+    P.map(([a, b]) => `<circle cx="${x + a * o}" cy="${y + b * o}" r="${rr}" fill="#fafafa"/>`).join('') + '</g>';
+}
+function woodDefs(){
+  // Træårer: tilfældige, men faste vandrette striber
+  let lines = '', seed = 7;
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for(let y = 0; y < G.H; y += 2 + rnd() * 5) lines += `<rect x="0" y="${y.toFixed(1)}" width="${G.W}" height="${(0.6 + rnd() * 1.6).toFixed(1)}" fill="${rnd() < .5 ? 'var(--grainA)' : 'var(--grainB)'}" opacity="${(0.15 + rnd() * 0.45).toFixed(2)}"/>`;
+  const tri = (id, c1, c2, flip) => `<linearGradient id="${id}" x1="${flip ? 1 : 0}" y1="0" x2="${flip ? 0 : 1}" y2="0"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`;
+  return `<defs>
+    <radialGradient id="ck0" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".75" stop-color="#ececea"/><stop offset="1" stop-color="#d6d6d3"/></radialGradient>
+    <radialGradient id="ck1" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#3c3c3c"/><stop offset=".75" stop-color="#1a1a1a"/><stop offset="1" stop-color="#050505"/></radialGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--woodA)"/><stop offset="1" stop-color="var(--woodB)"/></linearGradient>
+    ${tri('tAL', 'var(--ptA2)', 'var(--ptA)', false)}${tri('tAR', 'var(--ptA2)', 'var(--ptA)', true)}${tri('tBL', 'var(--ptB2)', 'var(--ptB)', false)}${tri('tBR', 'var(--ptB2)', 'var(--ptB)', true)}
+    <clipPath id="clipAll"><rect x="0" y="0" width="${G.W}" height="${G.H}" rx="16"/></clipPath>
+  </defs>
+  <g clip-path="url(#clipAll)"><rect x="0" y="0" width="${G.W}" height="${G.H}" fill="url(#wood)"/>${lines}</g>`;
+}
+function renderBoard(){
+  const m = S.m, g = m.game, v = S.viewer;
+  const pos = displayPos();
+  const human = humanActs() && g.phase === 'move';
+  const mover = g.turn;
+  let h = `<svg viewBox="0 0 ${G.W} ${G.H}" xmlns="http://www.w3.org/2000/svg" id="bsvg" role="img" aria-label="Backgammonbræt">` + woodDefs();
+  // fordybninger: bakkerne og de to halvdele
+  const well = (x, y, w, hh, rx) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${rx}" fill="var(--well)" stroke="var(--wellLine)" stroke-width="1.5"/>`;
+  h += well(G.XL, G.TT, G.IW, G.TH, 10) + well(G.XL, G.BT, G.IW, G.TH, 10);
+  h += well(G.XL - 4, G.IT - 4, G.IW + 8, 6 * G.PW + 8, 12) + well(G.XL - 4, G.BY1 - 4, G.IW + 8, 6 * G.PW + 8, 12);
+  // hængsler på baren
+  [G.XL + 60, G.XR - 60].forEach(x => { h += `<rect x="${x - 14}" y="${G.BM - 4}" width="28" height="8" rx="2" fill="#d4b04a" stroke="#8a6d1d" stroke-width=".8"/><line x1="${x}" y1="${G.BM - 4}" x2="${x}" y2="${G.BM + 4}" stroke="#8a6d1d" stroke-width=".8"/>`; });
+  // trekanter og numre
+  for(let r = 0; r < 24; r++){
+    const y = rowY(r), right = isRight(r), dark = r % 2 === 1;
+    const fill = `url(#t${dark ? 'B' : 'A'}${right ? 'R' : 'L'})`;
+    const base = right ? G.XR : G.XL, apex = right ? G.XR - G.PL + 4 : G.XL + G.PL - 4;
+    h += `<polygon points="${base},${y - G.PW / 2 + 1.5} ${base},${y + G.PW / 2 - 1.5} ${apex},${y}" fill="${fill}"/>`;
+    h += `<text x="${right ? G.W - G.F / 2 - 1 : G.F / 2 + 1}" y="${y + 3}" font-size="8" text-anchor="middle" fill="var(--num)" font-family="system-ui,sans-serif" font-weight="600">${r + 1}</text>`;
+  }
+  // markering af sidste træk fra modstanderen
+  const lm = g.lastMove;
+  const lastTo = new Set();
+  if(lm && !ui.made.length && lm.by !== (S.mode === 'local' ? -1 : v)) lm.seq.forEach(x => { if(x.to !== BG.OFF) lastTo.add(toView(lm.by, x.to)); });
+  // valgt punkt og mulige mål
+  const srcs = human ? sources() : new Set();
+  const dests = human && ui.sel !== null ? destinations(ui.sel) : new Map();
+  if(ui.sel !== null && ui.sel !== BG.BAR){ const r = toView(mover, ui.sel), y = rowY(r); h += `<rect x="${isRight(r) ? G.XR - G.PL : G.XL}" y="${y - G.PW / 2}" width="${G.PL}" height="${G.PW}" rx="6" fill="var(--hl)" opacity=".22"/>`; }
+  const ring = (x, y, sel) => `<circle cx="${x}" cy="${y}" r="${G.R + 1.5}" fill="none" stroke="var(--hl)" stroke-width="${sel ? 3.5 : 2.2}" ${sel ? '' : 'stroke-dasharray="4 3"'}/>`;
+  for(let s = 0; s < 2; s++){
+    // brikker på punkterne
+    for(let q = 0; q < 24; q++){
+      const n = pos[s][q]; if(!n) continue;
+      const r = toView(s, q);
+      for(let k = 0; k < n; k++){ const {x, y} = slotXY(r, k, n); h += checker(x, y, s); }
+      const top = slotXY(r, n - 1, n);
+      if(n > 5) h += `<text x="${top.x}" y="${top.y + 4.5}" font-size="13" font-weight="800" text-anchor="middle" fill="${s === 0 ? '#333' : '#eee'}" font-family="system-ui,sans-serif">${n}</text>`;
+      if(lastTo.has(r) && s === lm.by) h += `<circle cx="${top.x}" cy="${top.y}" r="${G.R + 1.5}" fill="none" stroke="#3fa9f5" stroke-width="2.2" opacity=".9"/>`;
+      if(s === mover && srcs.has(q)) h += ring(top.x, top.y, ui.sel === q);
+    }
+    // baren
+    const nb = pos[s][BG.BAR];
+    for(let k = 0; k < nb; k++){
+      const {x, y} = barXY(s === v, k, nb);
+      h += checker(x, y, s);
+      if(k === nb - 1 && s === mover && srcs.has(BG.BAR)) h += ring(x, y, ui.sel === BG.BAR);
+    }
+    // afbårne brikker, set fra kanten
+    for(let k = 0; k < pos.off[s]; k++){
+      const {x, y} = offXY(s === v, k);
+      h += `<rect x="${x - 3.5}" y="${y - G.TH / 2 + 5}" width="7" height="${G.TH - 10}" rx="2.5" fill="${s === 0 ? '#efefed' : '#1a1a1a'}" stroke="${s === 0 ? '#9a9a98' : '#000'}" stroke-width=".8"/>`;
+    }
+    if(pos.off[s]) { const {y} = offXY(s === v, 0); h += `<text x="${G.XL + 16}" y="${y + 4}" font-size="12" font-weight="800" fill="var(--num)" font-family="system-ui,sans-serif">${pos.off[s]} af</text>`; }
+  }
+  // mål
+  for(const [to] of dests){
+    if(to === BG.OFF){ h += `<rect x="${G.XL + 2}" y="${(mover === v ? G.BT : G.TT) + 2}" width="${G.IW - 4}" height="${G.TH - 4}" rx="9" fill="var(--hl)" opacity=".4" stroke="var(--hl)" stroke-width="2"/>`; continue; }
+    const r = toView(mover, to);
+    const opp = pos[1 - mover][23 - to];
+    const n = opp === 1 ? 0 : pos[mover][to];
+    const {x, y} = slotXY(r, n, n + 1);
+    h += `<circle cx="${x}" cy="${y}" r="${G.R - 1}" fill="var(--hl)" opacity=".5" stroke="var(--hl)" stroke-width="2"/>`;
+  }
+  // terninger: i midten af den halvdel, der hører til den, der slår
+  if(g.dice && g.phase === 'move'){
+    const cy = mover === v ? (G.BY1 + G.IB) / 2 : (G.IT + G.BY0) / 2;
+    const used = ui.made.map(x => x.die).slice();
+    const list = g.dice[0] === g.dice[1] ? [g.dice[0], g.dice[0], g.dice[0], g.dice[0]] : g.dice.slice();
+    const dims = list.map(d => { const i = used.indexOf(d); if(i >= 0){ used.splice(i, 1); return true; } return false; });
+    const size = list.length === 4 ? 26 : 34, gap = size + (list.length === 4 ? 6 : 12);
+    const y0 = cy - (list.length - 1) * gap / 2;
+    const cls = ui.rolled ? 'rolling' : '';
+    list.forEach((d, i) => { h += dieSvg(G.XC, y0 + i * gap, size, d, dims[i], cls); });
+  }
+  // fordoblingsterningen på baren: i midten, eller ude mod ejerens side
+  if(m.cube){
+    const own = g.cubeOwner, x = own === -1 ? G.XC : (own === v ? G.XR - 24 : G.XL + 24);
+    const val = own === -1 ? 64 : g.cubeVal, pend = g.phase === 'double';
+    h += `<g><rect x="${x - 14}" y="${G.BM - 14}" width="28" height="28" rx="6" fill="${pend ? 'var(--hl)' : '#1c1c1c'}" stroke="#000"/><text x="${x}" y="${G.BM + 5}" font-size="${val >= 10 ? 12 : 15}" font-weight="800" text-anchor="middle" fill="${pend ? '#1c1c1c' : '#fff'}" font-family="system-ui,sans-serif">${pend ? g.cubeVal * 2 : val}</text></g>`;
+  }
+  // trykflader
+  for(let r = 0; r < 24; r++){
+    const y = rowY(r);
+    h += `<rect data-hit="${r}" x="${isRight(r) ? G.XC : 0}" y="${y - G.PW / 2}" width="${G.XC}" height="${G.PW}" fill="transparent"/>`;
+  }
+  h += `<rect data-hit="bar" x="0" y="${G.BY0}" width="${G.W}" height="${G.BH}" fill="transparent"/>`;
+  h += `<rect data-hit="off" x="0" y="${G.BT - G.GAP}" width="${G.W}" height="${G.TH + G.GAP + G.F}" fill="transparent"/>`;
+  h += `<rect data-hit="off" x="0" y="0" width="${G.W}" height="${G.TT + G.TH + G.GAP}" fill="transparent"/>`;
+  h += `<g id="animLayer"></g></svg>`;
+  $('boardWrap').innerHTML = h;
+  ui.rolled = false;
+}
+
+/* ---------- træk i brugerfladen ---------- */
+function remaining(){
+  if(!ui.seqs) return [];
+  return ui.seqs.filter(q => ui.made.every((x, i) => q[i] && q[i].from === x.from && q[i].die === x.die));
+}
+function fullLen(){ return ui.seqs && ui.seqs.length ? ui.seqs[0].length : 0; }
+function sources(){ const k = ui.made.length, out = new Set(); remaining().forEach(q => { if(q[k]) out.add(q[k].from); }); return out; }
+// Mål for en brik: enkelte terninger og samme brik flere gange (vejen gemmes, så alle deltræk udføres)
+function destinations(from){
+  const res = new Map(), k = ui.made.length;
+  for(const q of remaining()){
+    if(!q[k] || q[k].from !== from) continue;
+    let cur = from; const path = [];
+    for(let j = k; j < q.length; j++){
+      if(q[j].from !== cur) break;
+      path.push(q[j]); cur = q[j].to;
+      if(!res.has(cur) || res.get(cur).length > path.length) res.set(cur, path.slice());
+      if(cur === BG.OFF) break;
+    }
+  }
+  return res;
+}
+function prepareTurn(){
+  const g = S.m.game;
+  ui.made = []; ui.sel = null;
+  ui.seqs = g.phase === 'move' ? BG.legalSequences(g.pos, g.turn, g.dice) : null;
+  autoSelect();
+}
+function autoSelect(){
+  if(!humanActs() || S.m.game.phase !== 'move') return;
+  const src = sources();
+  if(src.size === 1){ ui.sel = [...src][0]; }
+}
+async function doPath(path){
+  const g = S.m.game;
+  ui.busy = true;
+  for(const x of path){
+    const before = displayPos();
+    await animateMove(g.turn, x, before, 170);
+    ui.made.push(x);
+    x.hit ? sound.hit() : sound.click();
+    renderBoard();
+  }
+  ui.busy = false;
+  ui.sel = null;
+  autoSelect();
+  render();
+  flushPending();
+}
+function flushPending(){ if(ONLINE.pending && !ui.busy){ const d = ONLINE.pending; ONLINE.pending = null; onlineUpdate(d); } }
+function onBoardTap(e){
+  const t = e.target.closest('[data-hit]'); if(!t || ui.busy) return;
+  if(!humanActs()) return;
+  const g = S.m.game;
+  if(g.phase === 'roll'){ if(!BG.canDouble(S.m)) doRoll(); return; }
+  if(g.phase !== 'move') return;
+  const mover = g.turn;
+  const hit = t.dataset.hit;
+  let q;
+  if(hit === 'bar') q = BG.BAR;
+  else if(hit === 'off') q = BG.OFF;
+  else q = toView(mover, +hit);   // fra fremviserens punkt til flytterens (spejling er sin egen omvendte)
+  if(ui.sel !== null){
+    const d = destinations(ui.sel);
+    if(d.has(q)){ doPath(d.get(q)); return; }
+    if(q === ui.sel){ ui.sel = null; renderBoard(); return; }
+  }
+  const src = sources();
+  if(src.has(q)){
+    const d = destinations(q);
+    if(d.size === 1 && ui.sel !== q){ doPath([...d.values()][0]); return; }
+    ui.sel = q; renderBoard(); return;
+  }
+  // Tryk direkte på et mål: kan kun én brik nå derhen med en enkelt terning, flyttes den
+  if(q !== BG.BAR){
+    const cand = [...src].map(f => ({f, d: destinations(f)})).filter(o => o.d.has(q) && o.d.get(q).length === 1);
+    if(cand.length === 1){ doPath(cand[0].d.get(q)); return; }
+  }
+  if(ui.sel !== null){ ui.sel = null; renderBoard(); }
+}
+// Flyt en brik i en lille animation fra start til slut (bruges af både spiller og computer)
+function coordsOf(s, q, pos, landing){
+  const v = S.viewer;
+  if(q === BG.BAR) return barXY(s === v, Math.max(0, pos[s][BG.BAR] - (landing ? 0 : 1)), pos[s][BG.BAR] + (landing ? 1 : 0));
+  if(q === BG.OFF) return offXY(s === v, pos.off[s]);
+  const r = toView(s, q);
+  const n = pos[s][q];
+  if(landing){ const opp = pos[1 - s][23 - q]; const k = opp === 1 ? 0 : n; return slotXY(r, k, k + 1); }
+  return slotXY(r, n - 1, n);
+}
+function animateMove(s, x, pos, ms){
+  if(!document.getElementById('animLayer') || document.hidden) return Promise.resolve();
+  const a = coordsOf(s, x.from, pos, false), b = coordsOf(s, x.to, pos, true);
+  ui.lift = {s, from: x.from}; renderBoard(); ui.lift = null;
+  const ns = 'http://www.w3.org/2000/svg';
+  const gEl = document.createElementNS(ns, 'g');
+  gEl.innerHTML = checker(0, 0, s);
+  gEl.setAttribute('transform', `translate(${a.x},${a.y})`);
+  document.getElementById('animLayer').appendChild(gEl);
+  return new Promise(res => {
+    const t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const lift = Math.sin(k * Math.PI) * 10;
+      gEl.setAttribute('transform', `translate(${a.x + (b.x - a.x) * e},${a.y + (b.y - a.y) * e - lift})`);
+      if(k < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+/* ---------- handlinger ---------- */
+function doRoll(){
+  if(!humanActs() || S.m.game.phase !== 'roll' || ui.busy) return;
+  BG.roll(S.m);
+  ui.rolled = true; sound.dice();
+  prepareTurn();
+  persist();
+  render();
+}
+function doDouble(){
+  if(!humanActs() || !BG.canDouble(S.m)) return;
+  BG.double(S.m); sound.click();
+  persist(); render(); kick();
+}
+function doTake(){ if(!humanActs() || S.m.game.phase !== 'double') return; BG.take(S.m); persist(); render(); kick(); }
+function doDrop(){
+  if(!humanActs() || S.m.game.phase !== 'double') return;
+  const g = S.m.game;
+  if(!confirm(`Opgive spillet? ${nameOf(g.turn)} får ${g.cubeVal} point.`)) return;
+  const before = S.m.gameNo; BG.drop(S.m); afterGameChange(before);
+}
+function doUndo(){ if(ui.busy || !ui.made.length) return; ui.made.pop(); ui.sel = null; autoSelect(); render(); }
+function doDone(){
+  if(ui.busy || !humanActs() || S.m.game.phase !== 'move') return;
+  if(ui.made.length !== fullLen()) return;
+  const before = S.m.gameNo;
+  try{ BG.commit(S.m, ui.made); }catch(e){ toast(e.message); prepareTurn(); render(); return; }
+  ui.made = []; ui.sel = null; ui.seqs = null;
+  afterGameChange(before);
+}
+function afterGameChange(before){
+  const m = S.m;
+  if(m.gameNo !== before || m.winner >= 0) onGameEnded();
+  if(m.game && m.game.phase === 'move' && m.winner < 0) prepareTurn(); else { ui.seqs = null; ui.made = []; ui.sel = null; }
+  persist(); render(); kick();
+}
+function onGameEnded(){
+  const m = S.m, L = m.last; if(!L) return;
+  if(S.mode === 'cpu'){
+    bump(S.level, st => { st.spil++; if(L.winner === 0){ st.spilVundet++; if(L.kind === 2) st.gammon++; if(L.kind === 3) st.backgammon++; } });
+    if(m.winner >= 0) bump(S.level, st => { st.matcher++; if(m.winner === 0) st.vundet++; });
+  }
+}
+function kick(){ if(botActs()) setTimeout(botTurn, 350); else maybeAutoRoll(); }
+// Kan man ikke doble, slås der automatisk – så slipper man for et tryk hver tur
+function maybeAutoRoll(){
+  if(!humanActs() || ui.busy) return;
+  const g = S.m.game;
+  if(g.phase === 'roll' && !BG.canDouble(S.m) && $('overlay').hidden) setTimeout(() => { if(humanActs() && S.m.game.phase === 'roll' && !BG.canDouble(S.m) && $('overlay').hidden) doRoll(); }, 450);
+}
+
+/* ---------- computeren ---------- */
+async function botTurn(){
+  if(!botActs() || ui.busy || !$('overlay').hidden) return;
+  ui.busy = true;
+  const m = S.m, g = m.game, lvl = S.level;
+  try{
+    await sleep(450);
+    if(g.phase === 'double'){
+      if(BG.botShouldTake(m, lvl)){ BG.take(m); toast('Computeren tager imod'); ui.busy = false; persist(); render(); kick(); return; }
+      toast('Computeren opgiver spillet'); const before = m.gameNo; BG.drop(m); ui.busy = false; afterGameChange(before); return;
+    }
+    if(g.phase === 'roll'){
+      if(BG.botShouldDouble(m, lvl)){ BG.double(m); sound.click(); ui.busy = false; persist(); render(); return; }
+      BG.roll(m); ui.rolled = true; sound.dice(); ui.made = []; ui.seqs = null; render();
+      await sleep(650);
+    }
+    await botPlay(m, lvl, true);
+  }catch(e){ console.error(e); }
+  ui.busy = false;
+}
+async function botPlay(m, lvl, animate){
+  const g = m.game;
+  const c = BG.botMove(g.pos, g.turn, g.dice, lvl);
+  if(!c.seq.length){ $('msg').innerHTML = `${esc(nameOf(g.turn))} kan ikke flytte`; await sleep(animate ? 1100 : 0); }
+  for(const x of c.seq){
+    if(animate){ const before = displayPos(); await animateMove(g.turn, x, before, 260); }
+    ui.made.push(x);
+    if(animate){ x.hit ? sound.hit() : sound.click(); renderBoard(); await sleep(140); }
+  }
+  if(animate) await sleep(250);
+  const seq = ui.made.slice(); ui.made = [];
+  const before = m.gameNo;
+  BG.commit(m, seq);
+  ui.busy = false;
+  afterGameChange(before);
+}
+
+/* ---------- visning ---------- */
+function plHtml(s){
+  const m = S.m, g = m.game, pos = g ? displayPos() : null;
+  const turn = g && m.winner < 0 && actorOf(m) === s;
+  const name = nameOf(s) + (isYou(s) && S.mode === 'online' ? ' (dig)' : '');
+  return `<div class="pl ${turn ? 'turn' : ''}"><span class="dot ${s === 0 ? 'w' : 'b'}"></span><span class="nm">${esc(name)}</span><span class="pip">${pos ? BG.pip(pos, s) + ' pip' : ''}</span></div>
+    <span class="score">${m.matchTo > 1 ? `${m.score[s]} / ${m.matchTo}` : ''}</span>`;
+}
+function render(){
+  if(!S) return;
+  const m = S.m, g = m.game, v = S.viewer;
+  $('matchInfo').innerHTML = m.matchTo > 1 ? `Match til <b>${m.matchTo}</b> · spil ${m.gameNo}${m.crawford ? ' · <b>Crawford</b> – ingen dobling' : ''}${m.cube ? '' : ' · uden fordoblingsterning'}` : `Enkeltspil${S.mode === 'cpu' ? ' · ' + BG.LEVEL_NAMES[S.level] : ''}`;
+  $('plTop').innerHTML = plHtml(1 - v);
+  $('plBot').innerHTML = plHtml(v);
+  if(g) renderBoard();
+  renderMsg();
+  renderLog();
+  $('btnResign').hidden = m.winner >= 0 || (S.mode === 'online' && !humanActs());
+  if(S.mode === 'online') renderOnlineBar();
+  checkLast();
+}
+function renderMsg(){
+  const m = S.m, g = m.game, A = $('actions');
+  let msg = '', btns = '';
+  if(m.winner >= 0){
+    msg = `${esc(nameOf(m.winner))} vandt ${m.matchTo > 1 ? 'matchen ' + m.score[m.winner] + '–' + m.score[1 - m.winner] : ''}`;
+    btns = S.mode === 'online' ? `<a class="btn primary big" href="spil.html">Til lobbyen</a>` : `<button class="btn primary big" type="button" data-act="again">Ny match</button><button class="btn ghost big" type="button" data-act="home">Forsiden</button>`;
+  }else if(!g){ msg = 'Henter…'; }
+  else if(g.phase === 'double'){
+    const who = nameOf(g.turn), resp = 1 - g.turn;
+    if(humanActs()){ msg = `${esc(who)} dobler til ${g.cubeVal * 2}.<small>Tag imod, og spil videre om ${g.cubeVal * 2} point – eller opgiv og tab ${g.cubeVal}.</small>`; btns = `<button class="btn primary big" type="button" data-act="take">Tag imod</button><button class="btn ghost big" type="button" data-act="drop">Opgiv</button>`; }
+    else msg = `${esc(who)} dobler til ${g.cubeVal * 2} – venter på ${esc(nameOf(resp))}`;
+  }else if(g.phase === 'roll'){
+    if(humanActs()){
+      msg = S.mode === 'local' ? `${esc(nameOf(g.turn))} skal slå` : 'Din tur';
+      btns = (BG.canDouble(m) ? `<button class="btn gold big" type="button" data-act="double">Doble til ${g.cubeVal * 2}</button>` : '') + `<button class="btn primary big" type="button" data-act="roll">🎲 Slå</button>`;
+    }else msg = botActs() ? 'Computeren tænker…' : `Venter på ${esc(nameOf(g.turn))}`;
+  }else if(g.phase === 'move'){
+    const dtxt = g.dice[0] + '–' + g.dice[1];
+    const opening = g.moves.length === 0 && g.opening;
+    const open = opening ? `<small>Åbningsslag: ${esc(nameOf(0))} ${g.opening[0]}, ${esc(nameOf(1))} ${g.opening[1]} – ${esc(nameOf(g.turn))} begynder</small>` : '';
+    if(humanActs()){
+      const full = fullLen();
+      if(full === 0){ msg = `${S.mode === 'local' ? esc(nameOf(g.turn)) + ' slog' : 'Du slog'} ${dtxt} – ingen lovlige træk${open}`; btns = `<button class="btn primary big" type="button" data-act="done">Videre</button>`; }
+      else{
+        const left = full - ui.made.length;
+        msg = left ? `${S.mode === 'local' ? esc(nameOf(g.turn)) + ': ' : ''}${dtxt} – ${left === full ? 'tryk på en brik' : `${left} ${left === 1 ? 'terning' : 'terninger'} tilbage`}${open}` : `Færdig? Tryk <b>Færdig</b> – eller fortryd${open}`;
+        btns = `<button class="btn ghost big" type="button" data-act="undo" ${ui.made.length ? '' : 'disabled'}>↶ Fortryd</button><button class="btn primary big" type="button" data-act="done" ${left ? 'disabled' : ''}>Færdig</button>`;
+      }
+    }else msg = `${esc(nameOf(g.turn))} slog ${dtxt}${botActs() ? ' …' : ''}${open}`;
+  }
+  $('msg').innerHTML = msg;
+  A.innerHTML = btns;
+}
+function renderLog(){
+  const g = S.m.game; if(!g){ $('log').innerHTML = ''; return; }
+  const items = g.moves.slice(-12).reverse().map(x => typeof x === 'string' ? `<li>${esc(x)}</li>` : `<li><b>${esc(nameOf(x.s))}</b> ${esc(x.d)}: ${esc(x.t)}</li>`);
+  $('log').innerHTML = items.join('');
+}
+$('actions').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const a = b.dataset.act;
+  if(a === 'roll') doRoll();
+  else if(a === 'double') doDouble();
+  else if(a === 'take') doTake();
+  else if(a === 'drop') doDrop();
+  else if(a === 'undo') doUndo();
+  else if(a === 'done') doDone();
+  else if(a === 'again') newMatchSame();
+  else if(a === 'home') showHome();
+});
+$('boardWrap').addEventListener('click', onBoardTap);
+
+// Vis resultatet af et afsluttet spil én gang
+function checkLast(){
+  const m = S.m, L = m.last;
+  if(!L || L.no <= ui.seenLast) return;
+  ui.seenLast = L.no;
+  if(S.mode !== 'online') persist();
+  const youWin = S.mode === 'local' ? null : L.winner === S.viewer;
+  const kindTxt = L.resigned ? 'opgav matchen' : L.dropped ? 'opgav' : L.kind === 3 ? 'backgammon' : L.kind === 2 ? 'gammon' : '';
+  const matchOver = m.winner >= 0;
+  const what = m.matchTo > 1 ? 'matchen' : 'spillet';
+  const head = matchOver ? (youWin === null ? `${esc(nameOf(m.winner))} vinder ${what}!` : youWin ? `Du vandt ${what}!` : `${esc(nameOf(m.winner))} vandt ${what}`) :
+    (youWin === null ? `${esc(nameOf(L.winner))} vinder spillet` : youWin ? 'Du vandt spillet' : `${esc(nameOf(L.winner))} vandt spillet`);
+  const detail = L.resigned ? `${esc(nameOf(1 - L.winner))} opgav.` : `${L.points} point${kindTxt ? ' · ' + kindTxt : ''}${L.cube > 1 ? ` · terning på ${L.cube}` : ''}`;
+  const score = m.matchTo > 1 ? `<p><b>${esc(nameOf(0))} ${m.score[0]} – ${m.score[1]} ${esc(nameOf(1))}</b>${matchOver ? '' : ` · til ${m.matchTo}`}${!matchOver && m.crawford ? '<br>Næste spil er Crawford-spillet: ingen dobling.' : ''}</p>` : '';
+  const emo = youWin === false ? '🎲' : (L.kind >= 2 ? '🏆' : '🎉');
+  (youWin === false ? sound.lose() : sound.win());
+  $('overlayBox').innerHTML = `<div class="emo">${emo}</div><h3>${head}</h3><p>${detail}</p>${score}
+    <div class="row" style="justify-content:center">${matchOver ? (S.mode === 'online' ? '<a class="btn primary big" href="spil.html">Til lobbyen</a><button class="btn ghost" type="button" data-ov="close">Se brættet</button>' : '<button class="btn primary big" type="button" data-ov="again">Ny match</button><button class="btn ghost" type="button" data-ov="close">Se brættet</button>') : '<button class="btn primary big" type="button" data-ov="close">Næste spil</button>'}</div>`;
+  $('overlay').hidden = false;
+}
+$('overlay').addEventListener('click', e => {
+  const b = e.target.closest('[data-ov]'); if(!b) return;
+  $('overlay').hidden = true;
+  if(b.dataset.ov === 'again') newMatchSame();
+  else { render(); kick(); }
+});
+
+/* ---------- forsiden ---------- */
+function setSeg(id, val){ $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(val)))); }
+function renderHomeForm(){
+  $('modeTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === prefs.mode)));
+  $('setCpu').hidden = prefs.mode !== 'cpu'; $('setLocal').hidden = prefs.mode !== 'local'; $('setOnline').hidden = prefs.mode !== 'online';
+  $('setMatch').hidden = prefs.mode === 'online'; $('startRow').hidden = prefs.mode === 'online';
+  setSeg('segLevel', prefs.level); setSeg('segLen', prefs.len);
+  $('chkCube').checked = !!prefs.cube; $('chkCube').disabled = prefs.len === 1;
+  $('cubeRow').style.opacity = prefs.len === 1 ? .5 : 1;
+  $('cubeHelp').textContent = prefs.len === 1 ? 'Fordoblingsterningen bruges kun i matcher til flere point.' : prefs.cube ? 'Gammon tæller 2 point, backgammon 3 – ganget med terningen.' : 'Gammon tæller 2 point og backgammon 3.';
+  $('nameW').value = prefs.nameW || ''; $('nameB').value = prefs.nameB || '';
+  const saved = LS.get(KEY_GAME, null);
+  $('resumeCard').hidden = !(saved && saved.m && saved.m.winner < 0);
+  if(saved && saved.m){ const sm = saved.m; $('resumeText').textContent = `${saved.mode === 'cpu' ? 'Mod computeren (' + BG.LEVEL_NAMES[saved.level] + ')' : sm.names.join(' mod ')} · ${sm.matchTo > 1 ? `${sm.score[0]}–${sm.score[1]} til ${sm.matchTo}` : 'enkeltspil'}`; }
+  renderStats();
+}
+let statLevel = prefs.level;
+function renderStats(){
+  $('statTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === statLevel)));
+  const st = loadStats()[statLevel] || {matcher: 0, vundet: 0, spil: 0, spilVundet: 0, gammon: 0, backgammon: 0};
+  const pct = st.matcher ? Math.round(100 * st.vundet / st.matcher) + ' %' : '–';
+  $('stats').innerHTML = [[st.matcher, 'Matcher'], [st.vundet, 'Vundet'], [pct, 'Sejrsrate'], [st.spilVundet + '/' + st.spil, 'Spil vundet'], [st.gammon, 'Gammons'], [st.backgammon, 'Backgammons']]
+    .map(([v, l]) => `<div><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+}
+$('statTabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if(!b) return; statLevel = b.dataset.v; renderStats(); });
+$('modeTabs').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if(!b) return; prefs.mode = b.dataset.mode; LS.set(KEY_PREFS, prefs); renderHomeForm(); });
+$('segLevel').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if(!b) return; prefs.level = b.dataset.v; statLevel = prefs.level; LS.set(KEY_PREFS, prefs); renderHomeForm(); });
+$('segLen').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if(!b) return; prefs.len = +b.dataset.v; LS.set(KEY_PREFS, prefs); renderHomeForm(); });
+$('chkCube').addEventListener('change', () => { prefs.cube = $('chkCube').checked; LS.set(KEY_PREFS, prefs); renderHomeForm(); });
+['nameW', 'nameB'].forEach(id => $(id).addEventListener('input', () => { prefs[id] = $(id).value.trim().slice(0, 16); LS.set(KEY_PREFS, prefs); }));
+$('btnStart').addEventListener('click', () => {
+  const saved = LS.get(KEY_GAME, null);
+  if(saved && saved.m && saved.m.winner < 0 && !confirm('Du har en match i gang. Starte en ny i stedet?')) return;
+  startNew();
+});
+$('btnResume').addEventListener('click', () => {
+  const saved = LS.get(KEY_GAME, null); if(!saved) return;
+  S = {mode: saved.mode, level: saved.level || 'mellem', m: saved.m, viewer: 0};
+  ui.seenLast = saved.seenLast || (saved.m.last ? saved.m.last.no : 0);
+  showPlay();
+});
+function startNew(){
+  const names = prefs.mode === 'cpu' ? ['Du', 'Computeren'] : [prefs.nameW || 'Hvid', prefs.nameB || 'Sort'];
+  const m = BG.newMatch({matchTo: prefs.len, cube: prefs.cube, names});
+  BG.startGame(m);
+  S = {mode: prefs.mode, level: prefs.level, m, viewer: 0};
+  ui.seenLast = 0;
+  persist();
+  showPlay();
+}
+function newMatchSame(){
+  if(!S || S.mode === 'online') return;
+  const m = BG.newMatch({matchTo: S.m.matchTo, cube: S.m.cube, names: S.m.names});
+  BG.startGame(m);
+  S.m = m; ui.seenLast = 0; persist(); showPlay();
+}
+function showPlay(){
+  $('home').hidden = true; $('play').hidden = false;
+  $('btnHome').hidden = S.mode === 'online'; $('lnkLobby').hidden = S.mode !== 'online';
+  $('overlay').hidden = true;
+  if(S.m.game && S.m.game.phase === 'move') prepareTurn(); else { ui.seqs = null; ui.made = []; ui.sel = null; }
+  render();
+  window.scrollTo({top: 0});
+  kick();
+}
+function showHome(){
+  if(S && S.mode === 'online'){ location.href = 'spil.html'; return; }
+  $('play').hidden = true; $('home').hidden = false; $('btnHome').hidden = true; $('lnkLobby').hidden = false; $('overlay').hidden = true;
+  S = null;
+  renderHomeForm();
+}
+$('btnHome').addEventListener('click', showHome);
+$('btnResign').addEventListener('click', () => {
+  if(!S || S.m.winner >= 0) return;
+  if(!confirm('Opgive hele matchen?')) return;
+  const s = S.mode === 'local' ? actorOf(S.m) : S.viewer;
+  BG.resign(S.m, s);
+  onGameEnded();
+  ui.seqs = null; ui.made = [];
+  persist(); render();
+});
+$('chkSound').checked = soundOn;
+$('chkSound').addEventListener('change', () => { soundOn = $('chkSound').checked; LS.set(KEY_SOUND, soundOn); });
+
+/* ---------- online (?spil=ID) ----------
+   Matchen ligger i "terningspil"-dokumentet. Kun den, der skal handle, skriver; delvise træk
+   gemmes ikke, men slaget gør, så man ikke kan slå om ved at genindlæse siden. */
+const ONLINE = {id: params.get('spil'), active: false, me: null, doc: null, rev: 0, starting: false, pending: null};
+const actorUid = m => m.winner >= 0 ? null : m.uids[actorOf(m)];
+async function onlineStart(){
+  if(!window.Online){ toast('Online-spil kræver forbindelse til nettet'); return; }
+  $('home').hidden = true; $('play').hidden = false; $('onlineBar').hidden = false; $('btnHome').hidden = true;
+  try{ await Online.init(); }catch(e){ $('onlineText').textContent = 'Online-delen kunne ikke starte: ' + (e.message || e); return; }
+  if(!Online.user){ location.replace('spil.html?next=' + encodeURIComponent('backgammon.html?spil=' + ONLINE.id)); return; }
+  ONLINE.me = Online.user.uid; ONLINE.active = true;
+  Online.watchGame(ONLINE.id, onlineUpdate);
+}
+function onlineBuild(d){
+  const s = d.settings || {};
+  const m = BG.newMatch({matchTo: +s.matchTo || 1, cube: !!s.cube, names: d.spillere.slice(0, 2).map(p => p.navn)});
+  m.uids = d.spillere.slice(0, 2).map(p => p.uid);
+  BG.startGame(m);
+  return m;
+}
+function onlineUpdate(d){
+  if(!d || d.status === 'slettet'){ $('onlineText').textContent = '🌐 Spillet findes ikke længere.'; return; }
+  ONLINE.doc = d;
+  if(d.status === 'venter'){
+    if(d.ejer === ONLINE.me && d.spillere.length === 2 && !ONLINE.starting){
+      ONLINE.starting = true;
+      const m = onlineBuild(d);
+      Online.startGame(ONLINE.id, JSON.parse(JSON.stringify(m)), actorUid(m)).catch(e => toast('Kunne ikke starte spillet: ' + (e.message || e)));
+    }else location.replace('spil.html?spil=' + ONLINE.id);
+    return;
+  }
+  if(ui.busy){ ONLINE.pending = d; return; }
+  if(S && (d.rev || 0) <= ONLINE.rev){ renderOnlineBar(); return; }
+  ONLINE.rev = d.rev || 0;
+  const prev = S && S.m;
+  const m = d.state;
+  const viewer = Math.max(0, m.uids.indexOf(ONLINE.me));
+  const first = !S;
+  S = {mode: 'online', level: 'mellem', m, viewer};
+  if(first) ui.seenLast = m.last && m.winner < 0 ? m.last.no : (m.last ? m.last.no - 1 : 0);
+  // Modstanderens træk vises som en lille animation fra den forrige stilling
+  const lm = m.game && m.game.lastMove;
+  if(prev && prev.game && m.game && lm && lm.by !== viewer && prev.gameNo === m.gameNo && BG.keyOf(prev.game.pos) !== BG.keyOf(m.game.pos)){
+    replayOpponent(prev, m, lm); return;
+  }
+  if(m.game && m.game.phase === 'move' && humanActs()) prepareTurn(); else { ui.seqs = null; ui.made = []; ui.sel = null; }
+  render();
+  maybeAutoRoll();
+}
+async function replayOpponent(prev, m, lm){
+  ui.busy = true;
+  const keep = S.m;
+  S.m = prev; prev.game.dice = lm.dice; prev.game.phase = 'move'; prev.game.turn = lm.by; ui.made = []; ui.seqs = null;
+  render();
+  await sleep(300);
+  for(const x of lm.seq){ const before = displayPos(); await animateMove(lm.by, x, before, 260); ui.made.push(x); renderBoard(); await sleep(120); }
+  ui.made = []; S.m = keep; ui.busy = false;
+  if(ONLINE.pending){ const d = ONLINE.pending; ONLINE.pending = null; if((d.rev || 0) > ONLINE.rev){ onlineUpdate(d); return; } ONLINE.doc = d; }
+  if(S.m.game && S.m.game.phase === 'move' && humanActs()) prepareTurn();
+  render(); maybeAutoRoll();
+}
+function onlineSave(){
+  const m = S.m;
+  ONLINE.rev += 1;
+  const meta = {tur: actorUid(m), status: m.winner >= 0 ? 'slut' : 'igang'};
+  if(m.winner >= 0){ meta.vinder = m.uids[m.winner]; meta.placeringer = {[m.uids[m.winner]]: 1, [m.uids[1 - m.winner]]: 2}; }
+  Online.pushState(ONLINE.id, ONLINE.rev, JSON.parse(JSON.stringify(m)), meta).then(renderOnlineBar).catch(e => toast('Kunne ikke gemme i skyen: ' + (e.message || e)));
+}
+function renderOnlineBar(){
+  if(!ONLINE.active) return;
+  const d = ONLINE.doc; let text;
+  if(!S || !S.m) text = 'Henter spillet…';
+  else if(S.m.winner >= 0) text = 'Matchen er slut';
+  else if(humanActs()) text = 'Det er din tur';
+  else { const a = actorOf(S.m); text = `Venter på ${S.m.names[a]}${d && d.opdateret ? ' · ' + Online.fmtAgo(d.opdateret) : ''}`; }
+  $('onlineText').textContent = '🌐 ' + text;
+  $('onlineBar').classList.toggle('mine', !!S && S.m.winner < 0 && humanActs());
+  $('btnSkip').hidden = !(d && S && S.m.winner < 0 && Online.canSkip(d));
+}
+// Har modstanderen ikke trukket i 3 dage, kan computeren tage turen for vedkommende
+$('btnSkip').addEventListener('click', async () => {
+  if(!S || !ONLINE.doc || !Online.canSkip(ONLINE.doc) || ui.busy) return;
+  const m = S.m, a = actorOf(m);
+  if(!confirm(`${m.names[a]} har ikke trukket i 3 dage. Skal computeren tage turen?`)) return;
+  const g = m.game, before = m.gameNo;
+  g.moves.push(`Computeren trækker for ${m.names[a]} (intet svar i 3 dage)`);
+  if(g.phase === 'double'){ BG.botShouldTake(m, 'mellem') ? BG.take(m) : BG.drop(m); }
+  else{
+    if(g.phase === 'roll') BG.roll(m);
+    const c = BG.botMove(g.pos, g.turn, g.dice, 'mellem');
+    BG.commit(m, c.seq);
+  }
+  afterGameChange(before);
+});
+
+/* ---------- start ---------- */
+if(ONLINE.id) onlineStart();
+else{
+  renderHomeForm();
+}
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
