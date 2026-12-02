@@ -238,9 +238,31 @@ Byt to nabobrikker – stryg eller tryk-tryk – så tre eller flere ens på ræ
 
 Motoren (`public/birdie.js`) er ren og deterministisk, så tilstanden kan gemmes som JSON midt i et spil; hvert træk giver en række billeder, som siden animerer.
 
+## ⚪ Backgammon
+
+`/backgammon.html` er backgammon efter de almindelige regler (internationale regler, som også bruges i Danmark).
+
+| Spilform | Sådan virker den |
+|---|---|
+| Mod computeren | Tre niveauer. **Let** har meget støj på sin vurdering og laver begynderfejl; **Mellem** vurderer hver mulig slutstilling efter sit træk; **Svær** regner desuden et halvt træk frem (gennemsnit over modstanderens 21 mulige slag) for de 8 bedste kandidater. Svær vinder ca. 60 % mod Mellem, og Mellem ca. 78 % mod Let. Statistikken (matcher, sejre, gammons) gemmes pr. niveau på telefonen. |
+| To på telefonen | Hvid og Sort skiftes på samme telefon; brættet vises fra Hvids side. |
+| Online | Oprettes i lobbyen (`spil.html`) som Mexico og 10.000, men for præcis to spillere. Matchen ligger i `terningspil/{id}`; kun den, der skal handle, skriver. Slaget gemmes med det samme, så man ikke kan slå om ved at genindlæse. Push-beskeden siger, når det er ens tur – og om modspilleren har doblet. Har modspilleren ikke trukket i 3 dage, kan computeren tage turen for vedkommende. |
+
+| Regel | Sådan er den bygget ind |
+|---|---|
+| Lovlige træk | Alle rækkefølger beregnes. Man skal bruge flest mulige terninger, og kan kun én af to bruges, skal det være den største. Bære af med højere tal kun fra det bageste punkt. |
+| Match og terning | Vælges ved oprettelse: 1, 3, 5 eller 7 point, med eller uden fordoblingsterning (ikke ved 1 point). Gammon tæller 2 og backgammon 3, ganget med terningen. Crawford-reglen gælder. Computeren dobler og tager imod ud fra sin vinderchance før slaget. |
+| Hjælp | Tryk på en brik, så lyser de felter op, den kan flytte til, også med begge terninger. Har en brik kun ét mål, flyttes den med det samme. Fortryd virker, indtil man trykker Færdig. Kan man ikke doble, slås der automatisk. |
+
+Motoren (`public/backgammon.js`) er ren og bruges både af siden og af testene i Node. Stillingen gemmes som
+`{0: [...25], 1: [...25], off: [a, b]}` – hver spiller i sine egne koordinater (indeks 24 er baren) og uden arrays
+i arrays, så den kan ligge direkte i Firestore. Computerens vurdering er en logistisk funktion af bl.a. pip-forskel,
+risiko for at blive ramt, lavede punkter, primes, ankre og brikker på baren; vægtene er fundet ved selvspil. I et
+rent kapløb bruges en kapløbsformel ud fra forventet antal slag.
+
 ## 📴 Terningspillene uden net
 
-Mexico, 10.000 og sudokuen kan spilles uden forbindelse. `public/sw.js` er en service worker, der ved første besøg gemmer
+Mexico, 10.000, sudokuen, Birdie og Backgammon (mod computeren og to på telefonen) kan spilles uden forbindelse. `public/sw.js` er en service worker, der ved første besøg gemmer
 spilsiderne, deres manifester og ikoner på telefonen. Derefter hentes siden fra nettet, når der er net (så
 en ny udgave slår igennem med det samme), og fra telefonen, når der ikke er. Golf-scorekortet og dets synk
 rører den ikke. Et igangværende spil ligger i forvejen i browserens localStorage.
@@ -319,7 +341,8 @@ Har du ikke lyst til at lægge config'en i repoet, kan den i stedet indsættes d
 | `public/10000.html` | Terningspillet 10.000 – selvstændig side uden synk |
 | `public/sudoku.html`, `public/sudoku.js` | Sudoku: side med træning, dagens udfordring og highscore – og motoren (generator, løser, sværhedsgrad) |
 | `public/birdie.html`, `public/birdie.js` | Birdie (tre på stribe): side og spilmotor med baner, generator og dagens bane |
-| `public/sw.js`, `public/*.webmanifest`, `public/ikoner/` | Offline-cache og hjemmeskærms-apps for terningspillene, sudokuen og Birdie |
+| `public/backgammon.html`, `public/backgammon.js` | Backgammon: side og spilmotor med regler, match, fordoblingsterning og computermodstander |
+| `public/sw.js`, `public/*.webmanifest`, `public/ikoner/` | Offline-cache og hjemmeskærms-apps for terningspillene, sudokuen, Birdie og Backgammon |
 | `public/spil.html`, `public/online.js` | Lobby og online-lag for terningspillene: login, spil i skyen, historik, statistik, push |
 | `functions/` | Cloud Function der sender "det er din tur"-beskeder |
 | `public/firebase-messaging-sw.js` | Service worker der viser push-beskeder |
