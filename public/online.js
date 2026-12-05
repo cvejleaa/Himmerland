@@ -267,6 +267,8 @@
     sudokuMine(dato){ return this.backend.db.get(`${COL.sudoku}/${dato}_${this.user.uid}`); },
     watchSudokuDay(dato, cb){ return this.backend.db.watchList(COL.sudoku, 'dato', '==', dato, rows => cb(this.sudokuRank(rows))); },
     sudokuAll(){ return this.backend.db.list(COL.sudoku); },
+    // Én dags resultater med placering (bruges til at se, hvem der blev sidst i går)
+    async sudokuDay(dato){ return this.sudokuRank(await this.backend.db.list(COL.sudoku, 'dato', '==', dato)); },
     // Placering: laveste samlede tid vinder; samme samlede tid deler pladsen
     sudokuRank(rows){
       const s = rows.slice().sort((a, b) => a.total - b.total || a.tid - b.tid || (a.tidspunkt || 0) - (b.tidspunkt || 0));

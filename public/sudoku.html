@@ -178,6 +178,9 @@ details summary{cursor:pointer;font-weight:600}
 .tools .btn{flex-direction:column;gap:0;padding:6px 2px;min-height:54px;font-size:.8rem}
 .tools .btn .ic{font-size:1.15rem;line-height:1.2}
 .tools .btn small{font-size:.66rem;color:var(--muted);font-weight:500}
+.tools.five{grid-template-columns:repeat(5,1fr)}
+.tools.five .btn{font-size:.74rem;white-space:nowrap}
+.tools .btn.fill{border-color:var(--gold-line, #e5c765);background:var(--gold-bg, #fff7dc)}
 .pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:min(100%,480px);margin:0 auto}
 .pad button{border:1px solid var(--line);background:var(--card);color:var(--green);border-radius:10px;padding:6px 0 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:clamp(1.2rem,5.5vw,1.6rem);font-weight:700;line-height:1.1;-webkit-tap-highlight-color:transparent;min-width:0}
 .pad button small{font-size:.62rem;font-weight:600;color:var(--muted)}
@@ -307,6 +310,7 @@ details summary{cursor:pointer;font-weight:600}
         <li><strong>Sværhedsgrader.</strong> <em>Let</em> og <em>Mellem</em> kan løses ved kun at se, hvor et tal skal stå. <em>Svær</em> har mindst to steder, hvor man går i stå og skal bruge kandidat-teknikker som låste kandidater og par. <em>Ekspert</em> har flere og tidligere svære øjeblikke – med tripler, X-wing eller prøv-og-se på op til 12 træk. <em>Ekstrem</em> er for de stædige: lange prøv-og-se-kæder på 15 træk eller mere, eller mange svære øjeblikke i træk.</li>
         <li><strong>Noter.</strong> Slå <em>Noter</em> til for at skrive små kandidattal i et felt. Når et tal sættes, fjernes det fra noterne i samme række, kolonne og felt. Tager du tallet væk igen – med <em>Slet</em>, ved at trykke på tallet igen, ved at skrive et andet tal eller med <em>Fortryd</em> – kommer noterne tilbage.</li>
         <li><strong>Dagens sudoku.</strong> Skifter sværhedsgrad efter ugedagen: mandag og torsdag let, tirsdag og fredag mellem, onsdag og lørdag svær, søndag ekspert. Forkerte tal vises med det samme og koster 30 sekunder; et hint koster 60 sekunder. Lavest samlet tid vinder dagen.</li>
+        <li><strong>Sidst i går?</strong> Blev du sidst på gårsdagens liste over dagens sudoku (og var I mindst to), kan du i dag trykke <em>Alle noter</em>, så alle tomme felter får de mulige tal skrevet ind som noter. Det koster det samme som et hint (60 sekunder).</li>
         <li><strong>Hint i tre trin.</strong> Et hint finder det næste logiske træk og forklarer det: først hvor du skal kigge, så hvorfor tallet må stå dér (fx en skjult single, låste kandidater eller et par), og til sidst sættes tallet. Du kan lukke hintet efter første eller andet trin og selv finde tallet.</li>
         <li><strong>Fejring.</strong> En færdig række, kolonne eller kasse glimter i guld – og når hele sudokuen er løst, kommer der fyrværkeri.</li>
         <li><strong>Svære tal.</strong> Sætter du et rigtigt tal, der kun kunne findes med en kandidat-teknik, får du en anerkendelse: ⭐ låste kandidater, ⭐⭐ par, ⭐⭐⭐ trippel eller X-wing og 🏅 for avanceret logik. Uden fejlvisning i træning kommer de først, når banen er løst, så de ikke afslører, om tallet er rigtigt.</li>
@@ -357,6 +361,7 @@ details summary{cursor:pointer;font-weight:600}
         <button class="btn" id="btnErase" type="button"><span class="ic">⌫</span>Slet</button>
         <button class="btn" id="btnNotes" type="button" aria-pressed="false"><span class="ic">✎</span>Noter</button>
         <button class="btn" id="btnHint" type="button"><span class="ic">💡</span>Hint<small id="hintCost"></small></button>
+        <button class="btn fill" id="btnFill" type="button" hidden><span class="ic">📝</span>Alle noter<small id="fillCost"></small></button>
       </div>
       <div class="pad" id="pad"></div>
       <div class="markrow" id="markRow"><label><input type="checkbox" id="chkMark"> Vis fejl med det samme (tæller som hjælp)</label></div>
@@ -465,6 +470,7 @@ function pause(){ if(!game) return; if(runSince){ game.elapsed += Date.now() - r
 
 function openGame(g, start){
   game = g; sel = -1; hlDigit = 0; notesMode = false; runSince = null; paused = !g.done;
+  applyCatchup();
   $('home').hidden = true; $('play').hidden = false; scrollTo(0, 0);
   render();
   if(start) run();
@@ -672,6 +678,43 @@ function after(){
     if(placed >= 0) celebrateUnits(placed, !!star);
     if(star) celebrateStar(star);
   }
+}
+
+/* ---------- Sidst i går: alle noter for prisen af et hint ----------
+   Den, der blev sidst på gårsdagens liste (mindst to spillere), kan i dagens sudoku få alle
+   noter udfyldt. Det koster som et hint og tæller som et hint i resultatet. */
+let catchup = {dato: null, ok: false};
+async function checkCatchup(){
+  const d = today();
+  if(!me || !online){ catchup = {dato: d, ok: false}; return; }
+  let rows;
+  try{ rows = await Online.sudokuDay(addDays(d, -1)); }catch(e){ console.warn('sidst-i-gaar', e); return; }
+  if(d !== today()) return;
+  const mine = rows.find(r => r.uid === me.uid);
+  const worst = rows.reduce((a, r) => Math.max(a, r.plads), 0);
+  catchup = {dato: d, ok: rows.length >= 2 && !!mine && worst > 1 && mine.plads === worst, plads: mine ? mine.plads : 0, af: rows.length};
+  applyCatchup();
+  if(game) render(); else renderHome();
+}
+function applyCatchup(){
+  if(game && game.type === 'dag' && !game.done && catchup.ok && game.dato === catchup.dato && !game.notefill){ game.notefill = true; save(); }
+}
+function fillNotes(){
+  if(!canPlay() || game.type !== 'dag' || !game.notefill) return;
+  if(!confirm(`Udfyld alle noter? Alle tomme felter får de tal, der stadig er mulige, skrevet ind som noter.\n\nDet koster som et hint: ${PEN.hint} sekunder.`)) return;
+  const changed = [];
+  for(let i = 0; i < 81; i++){
+    if(game.values[i]) continue;
+    let m = 0;
+    for(let d = 1; d <= 9; d++) if(!S.PEERS[i].some(j => game.values[j] === d && game.solution[j] === d)) m |= 1 << d;
+    if(game.notes[i] !== m){ changed.push([i, game.notes[i]]); game.notes[i] = m; }
+  }
+  game.hints += 1;
+  game.noteFills = (game.noteFills || 0) + 1;
+  // Én Fortryd tager alle de nye noter væk igen (straffen bliver stående)
+  if(changed.length){ const [i0, n0] = changed[0]; game.undo.push({i: i0, v: 0, n: n0, p: changed.slice(1)}); }
+  toast(`Alle noter er udfyldt – +${PEN.hint} sekunder`);
+  save(); render();
 }
 
 /* ---------- Start forfra ---------- */
@@ -928,6 +971,10 @@ function render(){
     chips.push(`<span>${g.hjaelp || g.mark ? 'Med hjælp' : 'Uden hjælp'}</span>`);
   }
   $('pChips').innerHTML = chips.join('');
+  const canFill = g.type === 'dag' && !!g.notefill && !g.done;
+  $('btnFill').hidden = !canFill;
+  $('btnFill').closest('.tools').classList.toggle('five', canFill);
+  $('fillCost').textContent = `+${PEN.hint} sek.`;
   $('hintCost').textContent = g.hintOpen ? 'næste trin' : g.type === 'dag' ? `+${PEN.hint} sek.` : '';
   $('markRow').hidden = g.type === 'dag';
   $('chkMark').checked = !!g.mark;
@@ -1088,6 +1135,9 @@ function renderHome(){
     $('dStatus').innerHTML = `<span class="muted">Ikke spillet endnu. Uret starter, når du trykker.</span>`;
     btn.textContent = 'Spil dagens sudoku'; btn.disabled = false;
   }
+  if(catchup.ok && catchup.dato === key && !(cur && cur.done) && !(!cur && cloudToday())){
+    $('dStatus').innerHTML += `<div class="muted" style="margin-top:4px">📝 Du blev sidst i går (nr. ${catchup.plads} af ${catchup.af}). I dag kan du få alle noter udfyldt for prisen af et hint.</div>`;
+  }
   // træning
   const names = {let: 'Rolig start', mellem: 'Lidt mere tænkning', svaer: 'Kandidat-teknikker', ekspert: 'Til de garvede', ekstrem: 'Lange kæder'};
   $('levels').innerHTML = S.LEVELS.map(l => `<button class="btn" type="button" data-lvl="${l}">${S.LEVEL_NAMES[l]}<small>${names[l]}</small></button>`).join('');
@@ -1196,6 +1246,7 @@ $('btnUndo').addEventListener('click', undo);
 $('btnErase').addEventListener('click', erase);
 $('btnNotes').addEventListener('click', () => { notesMode = !notesMode; render(); });
 $('btnHint').addEventListener('click', hint);
+$('btnFill').addEventListener('click', fillNotes);
 $('btnHintNext').addEventListener('click', hintNext);
 $('btnHintClose').addEventListener('click', closeHint);
 $('chkMark').addEventListener('change', e => {
@@ -1238,7 +1289,9 @@ function checkNewDay(){
   const followToday = viewDate === shownDay;
   shownDay = t; myCloudDay = null; allRows = null;
   if(followToday) viewDate = t;
+  catchup = {dato: null, ok: false};
   fetchCloudDay();
+  checkCatchup();
   watchDay();
   if(!game) renderHome();
 }
@@ -1268,6 +1321,7 @@ async function startOnline(){
       setTimeout(reclassifyOld, 300);
       Online.sudokuSync(myGames).then(m => { myGames = m; LS.set(KEY_GAMES(me.uid), m); renderStats(); }).catch(e => console.warn('sudoku-synk', e));
       fetchCloudDay();
+      checkCatchup();
       submitPending();
       submitBanePending();
     }else loadMyGames();
