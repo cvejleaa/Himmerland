@@ -290,11 +290,38 @@
   const scoreOnly = st => (st.def.goals || []).every(g => g.type === 'score');
   function finishTurn(st, frames){
     if(goalsDone(st) && !st.def.endless && !scoreOnly(st)){ st.won = true; st.bonusMoves = st.moves; st.scoreBeforeBonus = st.score; bonus(st, frames); st.done = true; return; }
-    if(st.moves <= 0){ st.done = true; st.won = !!st.def.endless || goalsDone(st); if(st.def.endless) st.won = true; return; }
+    if(st.moves <= 0){
+      // Pointbaner (og dagens bane fra FINALE_FROM) er overstået, når trækkene er brugt: specials på brættet udløses
+      if(scoreOnly(st) && (!st.def.endless || st.def.finale)){
+        st.scoreBeforeBonus = st.score;
+        st.specialsFired = fireSpecials(st, frames);
+        if(st.specialsFired) frames.push(snapshot(st, {final: true}));
+      }
+      st.done = true; st.won = !!st.def.endless || goalsDone(st); if(st.def.endless) st.won = true; return;
+    }
     if(!findMove(st)){ shuffle(st); frames.push(snapshot(st, {shuffled: true})); }
   }
-  // Resterende træk bliver til drives, der fyrer af – "Birdie-bonus"
+  // Når opgaven er overstået, udløses alle specials på brættet én ad gangen – den mest værdifulde først
+  // (hole in one, så bombe, så drive). Nye specials fra kædereaktionerne kommer med i samme omgang.
+  const RANK = {color: 3, bomb: 2, row: 1, col: 1};
+  function fireSpecials(st, frames){
+    let n = 0;
+    for(let guard = 0; guard < 40; guard++){
+      let best = -1, br = 0;
+      for(let i = 0; i < N; i++){ const p = st.grid[i]; if(p && p.s && (RANK[p.s] || 0) > br){ br = RANK[p.s]; best = i; } }
+      if(best < 0) break;
+      frames.push(snapshot(st, {bonusMark: st.grid[best].id, special: true}));
+      const info = blast(st, [best], 1);
+      frames.push(snapshot(st, {popped: info.popped, beams: info.beams, bonus: true}));
+      frames.push(snapshot(st, {spawned: gravity(st)}));
+      cascadeLoop(st, frames, null, 2);
+      n++;
+    }
+    return n;
+  }
+  // Birdie-bonus: først udløses specials på brættet, så bliver resterende træk til drives, der fyrer af
   function bonus(st, frames){
+    st.specialsFired = fireSpecials(st, frames);
     const n = Math.min(st.moves, 15);
     for(let k = 0; k < n; k++){
       const cand = []; st.grid.forEach((p, i) => { if(p && p.c < COLORS && !p.s) cand.push(i); });
@@ -308,6 +335,7 @@
       frames.push(snapshot(st, {spawned: gravity(st)}));
       cascadeLoop(st, frames, null, 2);
     }
+    st.specialsFired += fireSpecials(st, frames);
     st.score += Math.max(0, st.moves) * 500; st.moves = 0;
     frames.push(snapshot(st, {final: true}));
   }
@@ -451,11 +479,13 @@
   const levelSeed = n => 'birdie-bane-' + n;
   // Dagens bane: 25 træk, så mange point som muligt. Samme bræt og samme påfyldning for alle
   function todayKey(date){ try{ return (date || new Date()).toLocaleDateString('sv-SE', {timeZone: 'Europe/Copenhagen'}); }catch(e){ return new Date().toISOString().slice(0, 10); } }
+  const FINALE_FROM = '2026-12-06';
   function daily(key){
     key = key || todayKey();
     const st = {rnd: hashString('birdie-dag-' + key)};
     const tpl = TEMPLATES()[rint(st, 11)] || Array(H).fill('########');
-    return {def: {navn: 'Dagens bane', moves: 25, colors: rint(st, 3) ? 6 : 5, layout: tpl, goals: [], endless: true}, seed: 'birdie-dag-' + key, dato: key};
+    // Finalen (specials udløses efter sidste træk) gælder fra FINALE_FROM, så en dag, der allerede er i gang, forbliver fair
+    return {def: {navn: 'Dagens bane', moves: 25, colors: rint(st, 3) ? 6 : 5, layout: tpl, goals: [], endless: true, finale: key >= FINALE_FROM}, seed: 'birdie-dag-' + key, dato: key};
   }
 
   /* ---------- computerspiller (til at afprøve og kalibrere baner) ---------- */
