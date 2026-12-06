@@ -66,6 +66,11 @@
         watchList(col, field, op, value, cb){
           return fs.onSnapshot(this.q(col, field, op, value), s => cb(s.docs.map(d => Object.assign({id: d.id}, d.data()))), e => console.warn('watchList', e));
         },
+        // Som watchList, men kun svar fra serveren: telefonens lokale kopi kan være forældet, fx når appen
+        // har ligget åben natten over og endnu ikke er kommet på nettet igen
+        watchListFresh(col, field, op, value, cb){
+          return fs.onSnapshot(this.q(col, field, op, value), {includeMetadataChanges: true}, s => { if(s.metadata.fromCache) return; cb(s.docs.map(d => Object.assign({id: d.id}, d.data()))); }, e => console.warn('watchListFresh', e));
+        },
         newId(){ return fs.doc(fs.collection(db, COL.games)).id; },
       },
       push: {
@@ -267,8 +272,8 @@
     sudokuMine(dato){ return this.backend.db.get(`${COL.sudoku}/${dato}_${this.user.uid}`); },
     watchSudokuDay(dato, cb){ return this.backend.db.watchList(COL.sudoku, 'dato', '==', dato, rows => cb(this.sudokuRank(rows))); },
     sudokuAll(){ return this.backend.db.list(COL.sudoku); },
-    // Én dags resultater med placering (bruges til at se, hvem der blev sidst i går)
-    async sudokuDay(dato){ return this.sudokuRank(await this.backend.db.list(COL.sudoku, 'dato', '==', dato)); },
+    // Én dags resultater med placering, kun som de ligger på serveren (bruges til at se, hvem der blev sidst i går)
+    watchSudokuDayFresh(dato, cb){ const db = this.backend.db, w = db.watchListFresh || db.watchList; return w.call(db, COL.sudoku, 'dato', '==', dato, rows => cb(this.sudokuRank(rows))); },
     // Placering: laveste samlede tid vinder; samme samlede tid deler pladsen
     sudokuRank(rows){
       const s = rows.slice().sort((a, b) => a.total - b.total || a.tid - b.tid || (a.tidspunkt || 0) - (b.tidspunkt || 0));

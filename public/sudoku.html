@@ -683,14 +683,15 @@ function after(){
    Den, der blev sidst på gårsdagens liste (mindst to spillere), kan i dagens sudoku få alle
    noter udfyldt. Det koster som et hint og tæller som et hint i resultatet. */
 let catchup = {dato: null, ok: false}, unsubCatchup = null;
-// Gårsdagens liste følges live: kommer der et senere resultat (fx en, der blev færdig efter midnat
-// eller først fik sendt sit resultat næste dag), opdateres knappen med det samme. Intet huskes på spillet.
+// Gårsdagens liste følges live og kun som den ligger på serveren – telefonens lokale kopi kan være fra
+// i går, før de sidste havde spillet. Kommer der et senere resultat, opdateres knappen med det samme.
+// Intet huskes på spillet.
 function checkCatchup(){
   if(unsubCatchup){ unsubCatchup(); unsubCatchup = null; }
   const d = today();
   catchup = {dato: d, ok: false};
   if(!me || !online) return;
-  unsubCatchup = Online.watchSudokuDay(addDays(d, -1), rows => {
+  unsubCatchup = Online.watchSudokuDayFresh(addDays(d, -1), rows => {
     if(d !== today()) return;
     const mine = rows.find(r => r.uid === me.uid);
     const worst = rows.reduce((a, r) => Math.max(a, r.plads), 0);
