@@ -470,7 +470,6 @@ function pause(){ if(!game) return; if(runSince){ game.elapsed += Date.now() - r
 
 function openGame(g, start){
   game = g; sel = -1; hlDigit = 0; notesMode = false; runSince = null; paused = !g.done;
-  applyCatchup();
   $('home').hidden = true; $('play').hidden = false; scrollTo(0, 0);
   render();
   if(start) run();
@@ -683,24 +682,26 @@ function after(){
 /* ---------- Sidst i går: alle noter for prisen af et hint ----------
    Den, der blev sidst på gårsdagens liste (mindst to spillere), kan i dagens sudoku få alle
    noter udfyldt. Det koster som et hint og tæller som et hint i resultatet. */
-let catchup = {dato: null, ok: false};
-async function checkCatchup(){
+let catchup = {dato: null, ok: false}, unsubCatchup = null;
+// Gårsdagens liste følges live og kun som den ligger på serveren – telefonens lokale kopi kan være fra
+// i går, før de sidste havde spillet. Kommer der et senere resultat, opdateres knappen med det samme.
+// Intet huskes på spillet.
+function checkCatchup(){
+  if(unsubCatchup){ unsubCatchup(); unsubCatchup = null; }
   const d = today();
-  if(!me || !online){ catchup = {dato: d, ok: false}; return; }
-  let rows;
-  try{ rows = await Online.sudokuDay(addDays(d, -1)); }catch(e){ console.warn('sidst-i-gaar', e); return; }
-  if(d !== today()) return;
-  const mine = rows.find(r => r.uid === me.uid);
-  const worst = rows.reduce((a, r) => Math.max(a, r.plads), 0);
-  catchup = {dato: d, ok: rows.length >= 2 && !!mine && worst > 1 && mine.plads === worst, plads: mine ? mine.plads : 0, af: rows.length};
-  applyCatchup();
-  if(game) render(); else renderHome();
+  catchup = {dato: d, ok: false};
+  if(!me || !online) return;
+  unsubCatchup = Online.watchSudokuDayFresh(addDays(d, -1), rows => {
+    if(d !== today()) return;
+    const mine = rows.find(r => r.uid === me.uid);
+    const worst = rows.reduce((a, r) => Math.max(a, r.plads), 0);
+    catchup = {dato: d, ok: rows.length >= 2 && !!mine && worst > 1 && mine.plads === worst, plads: mine ? mine.plads : 0, af: rows.length};
+    if(game) render(); else renderHome();
+  });
 }
-function applyCatchup(){
-  if(game && game.type === 'dag' && !game.done && catchup.ok && game.dato === catchup.dato && !game.notefill){ game.notefill = true; save(); }
-}
+const canFillNotes = g => !!g && g.type === 'dag' && !g.done && catchup.ok && g.dato === catchup.dato;
 function fillNotes(){
-  if(!canPlay() || game.type !== 'dag' || !game.notefill) return;
+  if(!canPlay() || !canFillNotes(game)) return;
   if(!confirm(`Udfyld alle noter? Alle tomme felter får de tal, der stadig er mulige, skrevet ind som noter.\n\nDet koster som et hint: ${PEN.hint} sekunder.`)) return;
   const changed = [];
   for(let i = 0; i < 81; i++){
@@ -971,7 +972,7 @@ function render(){
     chips.push(`<span>${g.hjaelp || g.mark ? 'Med hjælp' : 'Uden hjælp'}</span>`);
   }
   $('pChips').innerHTML = chips.join('');
-  const canFill = g.type === 'dag' && !!g.notefill && !g.done;
+  const canFill = canFillNotes(g);
   $('btnFill').hidden = !canFill;
   $('btnFill').closest('.tools').classList.toggle('five', canFill);
   $('fillCost').textContent = `+${PEN.hint} sek.`;
@@ -1289,7 +1290,6 @@ function checkNewDay(){
   const followToday = viewDate === shownDay;
   shownDay = t; myCloudDay = null; allRows = null;
   if(followToday) viewDate = t;
-  catchup = {dato: null, ok: false};
   fetchCloudDay();
   checkCatchup();
   watchDay();
@@ -1321,10 +1321,10 @@ async function startOnline(){
       setTimeout(reclassifyOld, 300);
       Online.sudokuSync(myGames).then(m => { myGames = m; LS.set(KEY_GAMES(me.uid), m); renderStats(); }).catch(e => console.warn('sudoku-synk', e));
       fetchCloudDay();
-      checkCatchup();
       submitPending();
       submitBanePending();
     }else loadMyGames();
+    checkCatchup();     // også ved log ud, så en anden spillers knap ikke bliver hængende
     watchDay();
     if(baneCode) watchBane(baneCode);
     if(game) render(); else renderHome();
