@@ -52,6 +52,18 @@
     st.netTotal = st.grid.reduce((a, p) => a + (p && p.n || 0), 0);
     return st;
   }
+  // Spil gemt med en ældre udgave mangler de nyere felter – de tilføjes, så spillet kan fortsætte
+  function upgrade(st){
+    if(!st || !st.grid) return st;
+    if(!st.moss) st.moss = new Array(N).fill(0);
+    if(st.mossCleared == null) st.mossCleared = 0;
+    if(st.netTotal == null) st.netTotal = 0;
+    if(!st.made) st.made = {drive: 0, bomb: 0, color: 0};
+    if(st.combos == null) st.combos = 0;
+    if(st.rainCleared == null) st.rainCleared = 0;
+    if(st.rainSpawned == null) st.rainSpawned = 0;
+    return st;
+  }
   const playable = (st, i) => st.mask[i] && !st.bush[i];
   const nColors = st => Math.min(COLORS, Math.max(3, st.def.colors || COLORS));
   const newPiece = (st, c, s) => ({id: st.nextId++, c, s: s || null});
@@ -255,6 +267,7 @@
   const isColorBomb = p => p && p.s === 'color';
 
   function trySwap(st, a, b){
+    upgrade(st);
     if(st.done || !adjacent(a, b) || !playable(st, a) || !playable(st, b)) return {ok: false};
     const pa = st.grid[a], pb = st.grid[b];
     if(!pa || !pb) return {ok: false};
@@ -311,6 +324,7 @@
 
   /* ---------- tur slut: mål, blanding, bonus ---------- */
   function goalStatus(st){
+    upgrade(st);
     return (st.def.goals || []).map(g => {
       if(g.type === 'score') return {g, have: st.score, need: g.n, done: st.score >= g.n};
       if(g.type === 'collect') return {g, have: Math.min(g.n, st.collected[g.c]), need: g.n, done: st.collected[g.c] >= g.n};
@@ -633,6 +647,6 @@
     return {won: st.won, score: st.score, moves: st.movesUsed, stars: stars(st)};
   }
 
-  const api = {W, H, N, COLORS, CUP, R, C, I, create, trySwap, allMoves, findMove, goalStatus, goalsDone, stars, botMove, botPlay, evalState, scoreOnly, clone, hashString, LEVELS, level, levelSeed, daily, todayKey};
+  const api = {W, H, N, COLORS, CUP, R, C, I, create, upgrade, trySwap, allMoves, findMove, goalStatus, goalsDone, stars, botMove, botPlay, evalState, scoreOnly, clone, hashString, LEVELS, level, levelSeed, daily, todayKey};
   if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.BirdieEngine = api;
 })(typeof self !== 'undefined' ? self : this);
