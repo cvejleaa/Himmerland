@@ -443,6 +443,7 @@ function startDaily(){
   if(!saved) showIntro(game.st);
 }
 function openGame(g){
+  E.upgrade(g.st);
   game = g; sel = -1; busy = false; lastScore = g.st.score;
   $('home').hidden = true; $('play').hidden = false; scrollTo(0, 0);
   $('endov').hidden = true; $('introov').hidden = true;
