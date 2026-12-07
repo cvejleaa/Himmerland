@@ -651,6 +651,11 @@
     const count = 1 + (rnd(st) < 0.35 + 0.4 * d ? 1 : 0) + (rnd(st) < 0.25 * d ? 1 : 0);
     const kinds = [];
     while(kinds.length < count){ const k = POOL[rint(st, POOL.length)]; if(!kinds.includes(k) && !(k === 'combo' && kinds.includes('make')) && !(k === 'make' && kinds.includes('combo'))) kinds.push(k); }
+    // I de 19 baner efter en introbane kommer den nyeste type igen på hver 3. bane, så den bliver øvet;
+    // derefter indgår den i den normale rotation med de andre
+    const newest = Object.entries(UNLOCK).filter(([k, u]) => n > u && n < u + 20).map(([k]) => k).pop();
+    const practice = newest && (n - UNLOCK[newest]) % 3 === 1 ? newest : null;
+    if(practice && !['belt', 'portal'].includes(practice) && !kinds.includes(practice)) kinds[kinds.length - 1] = practice;
     // Forhindringer lægges spejlvendt, så banen ser pæn ud
     const put = (ch, count, rows) => { for(let k = 0; k < count; k++){ const r = rows[rint(st, rows.length)], c = rint(st, 4); for(const cc of [c, W - 1 - c]) if(lay[r][cc] === '#') lay[r][cc] = ch; } };
     const goals = [], BASE = {sand: 24, bush: 16, net: 18, moss: 16, cup: 22, collect: 18, make: 20, combo: 26, rain: 18, chest: 16, ice: 20, goose: 16, chain: 30};
@@ -671,8 +676,12 @@
     }
     // Transportbånd og huller er en del af brættet (ikke et mål) og dukker op efter deres introbane
     let portals = null;
-    if(n > UNLOCK.belt && rnd(st) < 0.3){ const r = 2 + rint(st, 4), dir = rint(st, 2) ? '>' : '<'; if(lay[r].every(ch => ch !== '.')) for(let c = 0; c < W; c++) if(lay[r][c] === '#') lay[r][c] = dir; }
-    if(n > UNLOCK.portal && rnd(st) < 0.3){ const a = rint(st, W); let b = rint(st, W - 1); if(b >= a) b++; portals = [[a, b]]; }
+    if(n > UNLOCK.belt && (practice === 'belt' || rnd(st) < 0.3)){
+      // båndet lægges i den række (2–5), der har flest frie felter
+      const rows = [2, 3, 4, 5].map(r => ({r, k: lay[r].filter(ch => ch === '#').length})).sort((x, y) => y.k - x.k);
+      const r = rows[rint(st, 2)].r, dir = rint(st, 2) ? '>' : '<'; for(let c = 0; c < W; c++) if(lay[r][c] === '#') lay[r][c] = dir;
+    }
+    if(n > UNLOCK.portal && (practice === 'portal' || rnd(st) < 0.3)){ const a = rint(st, W); let b = rint(st, W - 1); if(b >= a) b++; portals = [[a, b]]; }
     const bases = kinds.map(k => BASE[k]).sort((a, b) => b - a);
     const base = bases[0] + 0.45 * bases.slice(1).reduce((a, b) => a + b, 0);
     let def = {navn: 'Bane ' + n, moves: Math.round(base * (1.15 - 0.25 * d)), colors: kinds.includes('make') || kinds.includes('combo') ? 5 : 6, layout: lay.map(r => r.join('')), goals};
