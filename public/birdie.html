@@ -123,7 +123,7 @@ body.jul .cell.sand2{background-color:#e3f0fd}
 .pc .chip{width:88%;height:88%;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),inset 0 3px 4px rgba(255,255,255,.35),0 2px 4px rgba(0,0,0,.25);position:relative;overflow:hidden}
 .pc .chip svg{width:78%;height:78%;position:relative;z-index:1}
 .c0 .chip{background:#2f7de1}.c1 .chip{background:#e03b3b}.c2 .chip{background:#f2b705}.c3 .chip{background:#1f9d55}.c4 .chip{background:#8e44ad}.c5 .chip{background:#f07c1b}
-.c6 .chip{background:transparent;box-shadow:none}
+.c6 .chip,.c8 .chip{background:transparent;box-shadow:none}
 .c7 .chip{background:conic-gradient(#e03b3b,#f2b705,#1f9d55,#2f7de1,#8e44ad,#e03b3b);animation:spin 3s linear infinite}
 .c7 .chip svg{animation:spin 3s linear infinite reverse}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -157,6 +157,19 @@ body.jul .cell.moss{background:#cfe6f7;background-image:radial-gradient(#fff 1.6
 .cell.grow{animation:grow .45s ease-out}
 @keyframes grow{0%{transform:scale(.4);opacity:.3}70%{transform:scale(1.08)}100%{transform:none}}
 .pc.locked .chip{animation:shake .3s}
+/* is, transportbånd, huller og gæs */
+.pc.iced::after{content:"";position:absolute;inset:3%;border-radius:18%;z-index:4;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(170,220,255,.55) 45%,rgba(120,190,240,.6));border:2px solid rgba(255,255,255,.95);box-shadow:inset 0 0 8px rgba(255,255,255,.9)}
+.pc.iced.l2::after{background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(150,205,250,.75) 45%,rgba(90,165,230,.78))}
+.pc.iced.l3::after{background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(120,185,245,.88) 45%,rgba(60,140,215,.9));border-width:3px}
+.pc.iced .chip{transform:scale(.92)}
+.marks{position:absolute;inset:4px;z-index:4;pointer-events:none}
+.mk{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.mk.belt{opacity:.95;font-size:clamp(13px,4vw,19px);align-items:flex-end;padding-bottom:0;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;line-height:1}
+.mk.pin,.mk.pout{width:44%;height:24%;border-radius:999px;font-size:clamp(9px,2.6vw,12px);background:#1d1d1d;box-shadow:0 0 0 2px #ffd54a}
+.mk.pout{background:#ffd54a;color:#1d1d1d;text-shadow:none;box-shadow:0 0 0 2px #1d1d1d}
+.cell.belt{background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 3px,transparent 3px 9px)!important}
+.cells.beltmove .cell.belt{animation:beltshift .35s linear}
+@keyframes beltshift{to{background-position:9px 0}}
 @keyframes born{0%{transform:scale(.3)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 .fx{position:absolute;inset:4px;z-index:5;pointer-events:none;overflow:hidden;border-radius:10px}
@@ -271,6 +284,7 @@ body.jul .shout span{background:linear-gradient(135deg,#c62828,#7f1010)}
         <li><strong>Specialmål:</strong> lav et antal drives, bomber eller hole in one – eller byt to specialbrikker sammen et antal gange.</li>
         <li><strong>Regnbyger:</strong> brikker med ☔ og et tal, der tæller ned for hvert træk. Når en byge når 0, er banen tabt – fjern den i tide ved at lave en række med den.</li>
         <li><strong>Fra bane 46</strong> blander banerne 1–3 forskellige opgaver.</li>
+        <li><strong>Længere fremme</strong> venter skattekister (bane 60), kædemål (80), is (100), gæs (120), transportbånd (140) og huller (160). Hver forklares, når du møder den.</li>
         <li><strong>Pointbaner</strong> (🎯) spilles færdig: brug alle trækkene. Efter sidste træk udløses alle specialbrikker på brættet, og har du nok point til sidst, er banen klaret.</li>
         <li><strong>Birdie-bonus:</strong> På baner med andre mål (sand, buske, pokaler, saml brikker) slutter banen, så snart målet er nået. Først udløses alle specialbrikker på brættet én ad gangen – den mest værdifulde først: hole in one, så bomber, så drives. Derefter bliver dine sparede træk til drives, der fyrer af og giver ekstra point og flere stjerner.</li>
         <li><strong>Kædereaktioner</strong> giver mere og mere pr. brik: Par, Birdie, Eagle, Albatros.</li>
@@ -292,6 +306,7 @@ body.jul .shout span{background:linear-gradient(135deg,#c62828,#7f1010)}
       <div class="board" id="board">
         <div class="cells" id="cells"></div>
         <div class="pieces" id="pieces"></div>
+        <div class="marks" id="marks"></div>
         <div class="fx" id="fx"></div>
       </div>
       <div class="shout" id="shout" hidden><span></span></div>
@@ -358,17 +373,25 @@ const BOMB = {
   golf: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="22" fill="#fff"/><g fill="#c7d2de"><circle cx="44" cy="44" r="3"/><circle cx="56" cy="44" r="3"/><circle cx="50" cy="56" r="3"/></g></svg>',
   jul: '<svg viewBox="0 0 100 100"><g stroke="#fff" stroke-width="6" stroke-linecap="round"><path d="M50 22v56M26 36l48 28M26 64l48-28"/></g></svg>',
 };
+const GOOSE = {
+  golf: '<svg viewBox="0 0 100 100"><ellipse cx="46" cy="62" rx="26" ry="17" fill="#fff" stroke="#c7d2de" stroke-width="2"/><path d="M62 58c4-14 2-26 6-32 3-5 10-5 12 0 2 4-1 7-5 7-3 0-4 6-4 12 0 6-2 12-6 16z" fill="#fff" stroke="#c7d2de" stroke-width="2"/><path d="M80 31l12 3-12 4z" fill="#f08c1b"/><circle cx="74" cy="29" r="2.6" fill="#222"/><path d="M30 60q12-8 24 2" stroke="#c7d2de" stroke-width="3" fill="none"/><path d="M40 78v8M52 78v8" stroke="#f08c1b" stroke-width="4" stroke-linecap="round"/></svg>',
+  jul: '<svg viewBox="0 0 100 100"><path d="M34 28l-8-14M34 28l-14-6M62 28l8-14M62 28l14-6" stroke="#7a4a1e" stroke-width="4" stroke-linecap="round"/><ellipse cx="48" cy="52" rx="20" ry="22" fill="#a8713c"/><ellipse cx="48" cy="60" rx="11" ry="10" fill="#d9a46a"/><circle cx="48" cy="66" r="7" fill="#e03b3b"/><circle cx="40" cy="46" r="3" fill="#222"/><circle cx="56" cy="46" r="3" fill="#222"/></svg>',
+};
+const CHEST = {
+  golf: lvl => `<svg viewBox="0 0 100 100"><rect x="16" y="34" width="68" height="46" rx="6" fill="${lvl > 1 ? '#6b3f1d' : '#9a5c2a'}" stroke="#3d220c" stroke-width="3"/><path d="M16 46q34-30 68 0" fill="${lvl > 1 ? '#7d4a22' : '#b06c33'}" stroke="#3d220c" stroke-width="3"/><rect x="16" y="44" width="68" height="7" fill="#e0b400"/><rect x="43" y="44" width="14" height="18" rx="3" fill="#ffd54a" stroke="#a87800" stroke-width="2"/>${lvl > 1 ? '<path d="M22 56h56M22 70h56" stroke="#e0b400" stroke-width="4"/>' : ''}</svg>`,
+  jul: lvl => `<svg viewBox="0 0 100 100"><rect x="18" y="30" width="64" height="52" rx="6" fill="${lvl > 1 ? '#a51f1f' : '#e03b3b'}" stroke="#fff" stroke-width="3"/><path d="M50 30v52M18 52h64" stroke="#ffd54a" stroke-width="7"/><path d="M50 30c-10-14-24-6-14 0zM50 30c10-14 24-6 14 0z" fill="#ffd54a"/>${lvl > 1 ? '<circle cx="34" cy="68" r="4" fill="#fff"/><circle cx="66" cy="42" r="4" fill="#fff"/>' : ''}</svg>`,
+};
 const BUSH = {
   golf: lvl => `<svg viewBox="0 0 100 100"><g fill="${lvl > 1 ? '#174d1a' : '#2c7a2f'}"><circle cx="34" cy="58" r="20"/><circle cx="66" cy="58" r="20"/><circle cx="50" cy="40" r="22"/></g>${lvl > 1 ? '<g fill="#e03b3b"><circle cx="40" cy="40" r="4"/><circle cx="62" cy="52" r="4"/><circle cx="46" cy="64" r="4"/></g>' : ''}</svg>`,
   jul: lvl => `<svg viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" rx="10" fill="${lvl > 1 ? '#7fb6e8' : '#b5dbfa'}" stroke="#fff" stroke-width="4"/><path d="M26 30l14-8M28 44l22-14" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/></svg>`,
 };
 const WORDS = {golf: ['', '', 'Par!', 'Birdie!', 'Eagle!', 'Albatros!'], jul: ['', '', 'Hyggeligt!', 'Juleglæde!', 'Nissemagi!', 'Julemirakel!']};
-const GOALNAME = {golf: {sand: 'sand', bush: 'buske', cup: 'pokaler', net: 'golfnet', moss: 'mos', rain: 'regnbyger', rain1: 'regnbyge'}, jul: {sand: 'sne', bush: 'isblokke', cup: 'strømper', net: 'gavebånd', moss: 'rimfrost', rain: 'snestorme', rain1: 'snestorm'}};
+const GOALNAME = {golf: {sand: 'sand', bush: 'buske', cup: 'pokaler', net: 'golfnet', moss: 'mos', rain: 'regnbyger', rain1: 'regnbyge', chest: 'skattekister', ice: 'is', goose: 'gæs', belt: 'transportbånd', portal: 'huller'}, jul: {sand: 'sne', bush: 'isblokke', cup: 'strømper', net: 'gavebånd', moss: 'rimfrost', rain: 'snestorme', rain1: 'snestorm', chest: 'gavesække', ice: 'snebolde', goose: 'rensdyr', belt: 'kanebaner', portal: 'skorstene'}};
 const MAKENAME = {drive: ['drive', 'drives'], bomb: ['bombe', 'bomber'], color: ['hole in one', 'hole in one']};
 let skin = LS.get('birdie-skin', new Date().getMonth() === 11 ? 'jul' : 'golf');
 let soundOn = LS.get('birdie-lyd', true);
 function pieceHTML(p){
-  const art = p.c === 6 ? CUP[skin] : p.c === 7 ? BOMB[skin] : ICON[skin][p.c];
+  const art = p.c === 6 ? CUP[skin] : p.c === 7 ? BOMB[skin] : p.c === 8 ? GOOSE[skin] : ICON[skin][p.c];
   return `<div class="chip">${art}</div>${p.n ? `<i class="net n${p.n}"></i>` : ''}${p.t ? `<b class="rain${p.t <= 3 ? ' low' : ''}">${skin === 'jul' ? '❄' : '☔'}${p.t}</b>` : ''}`;
 }
 const pieceKey = p => `${p.c}|${p.n || 0}|${p.t || 0}|${skin}`;
@@ -381,6 +404,12 @@ function goalIcon(g){
   if(g.type === 'moss') return `<span class="gi cell moss" style="position:static;display:inline-block"></span>`;
   if(g.type === 'rain') return `<span class="gi" style="font-size:18px;line-height:24px;text-align:center">${skin === 'jul' ? '❄️' : '☔'}</span>`;
   if(g.type === 'combo') return `<span class="gi" style="font-size:18px;line-height:24px;text-align:center">✖️</span>`;
+  if(g.type === 'chest') return `<span class="gi">${CHEST[skin](1)}</span>`;
+  if(g.type === 'goose') return `<span class="gi">${GOOSE[skin]}</span>`;
+  if(g.type === 'ice') return `<div class="pc c0 iced l2" style="position:relative;width:24px;height:24px;transform:none"><div class="chip" style="width:100%;height:100%">${ICON[skin][0]}</div></div>`;
+  if(g.type === 'chain') return `<span class="gi" style="font-size:18px;line-height:24px;text-align:center">⛓️</span>`;
+  if(g.type === 'belt') return `<span class="gi" style="font-size:18px;line-height:24px;text-align:center">⏩</span>`;
+  if(g.type === 'portal') return `<span class="gi" style="font-size:18px;line-height:24px;text-align:center">🕳️</span>`;
   if(g.type === 'make'){ const cls = g.s === 'drive' ? 'sp-row' : g.s === 'bomb' ? 'sp-bomb' : ''; const c = g.s === 'color' ? 7 : 0;
     return `<div class="pc c${c} ${cls}" style="position:static;width:24px;height:24px;transform:none"><div class="chip" style="width:100%;height:100%">${g.s === 'color' ? BOMB[skin] : ICON[skin][0]}</div></div>`; }
   return '';
@@ -475,20 +504,34 @@ function buildBoard(){
     cells.appendChild(b);
   }
 }
+// Pile for transportbånd og mærker for huller (ind i bunden af én kolonne, ud i toppen af en anden)
+function renderMarks(st){
+  const m = $('marks'); if(!m) return; m.innerHTML = '';
+  const put = (i, cls, txt, extra) => { const d = document.createElement('div'); d.className = 'mk ' + cls; d.textContent = txt; Object.assign(d.style, {left: (E.C(i) * cellPx) + 'px', top: (E.R(i) * cellPx) + 'px', width: cellPx + 'px', height: cellPx + 'px'}, extra || {}); m.appendChild(d); };
+  (st.belt || []).forEach((b, i) => { if(b && st.mask[i]) put(i, 'belt', b > 0 ? '›' : '‹'); });
+  const playCell = (c, fromBottom) => { for(let k = 0; k < 8; k++){ const r = fromBottom ? 7 - k : k, i = r * 8 + c; if(st.mask[i] && !st.bush[i]) return i; } return -1; };
+  (st.def.portals || []).forEach(([a, b], k) => {
+    const ia = playCell(a, true), ib = playCell(b, false); const tag = (k ? String.fromCharCode(65 + k) : '') ;
+    if(ia >= 0) put(ia, 'pin', '⬇' + tag, {left: (E.C(ia) * cellPx + cellPx * 0.28) + 'px', top: ((E.R(ia) + 0.8) * cellPx) + 'px', width: (cellPx * 0.44) + 'px', height: (cellPx * 0.24) + 'px'});
+    if(ib >= 0) put(ib, 'pout', '⬇' + tag, {left: (E.C(ib) * cellPx + cellPx * 0.28) + 'px', top: (E.R(ib) * cellPx - cellPx * 0.04) + 'px', width: (cellPx * 0.44) + 'px', height: (cellPx * 0.24) + 'px'});
+  });
+}
 function pos(i){ return `translate(${E.C(i) * cellPx}px, ${E.R(i) * cellPx}px)`; }
 function renderCells(f){
   for(let i = 0; i < 64; i++){
     const d = $('cell' + i), m = game.st.mask[i];
     d.style.visibility = m ? '' : 'hidden';
-    const grow = f.spread === i;
-    d.className = 'cell ' + (f.moss && f.moss[i] ? 'moss' : f.sand[i] >= 2 ? 'sand2' : f.sand[i] === 1 ? 'sand1' : ((E.R(i) + E.C(i)) % 2 ? 'b' : 'a')) + (grow ? ' grow' : '');
-    const b = $('bush' + i), lv = f.bush[i];
-    if(lv){ if(b.dataset.lv !== String(lv)){ if(b.dataset.lv){ b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } b.dataset.lv = lv; b.innerHTML = BUSH[skin](lv); } b.hidden = false; }
+    const grow = f.spread === i, belt = game.st.belt && game.st.belt[i];
+    d.className = 'cell ' + (f.moss && f.moss[i] ? 'moss' : f.sand[i] >= 2 ? 'sand2' : f.sand[i] === 1 ? 'sand1' : ((E.R(i) + E.C(i)) % 2 ? 'b' : 'a')) + (grow ? ' grow' : '') + (belt ? ' belt' : '');
+    // busk eller skattekiste i feltet
+    const b = $('bush' + i), lvB = f.bush[i], lvC = f.chest ? f.chest[i] : 0;
+    const key = lvB ? 'b' + lvB : lvC ? 'k' + lvC : '';
+    if(key){ if(b.dataset.lv !== key){ if(b.dataset.lv){ b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } b.dataset.lv = key; b.innerHTML = lvB ? BUSH[skin](lvB) : CHEST[skin](lvC); } b.hidden = false; }
     else if(!b.hidden){ b.hidden = true; b.dataset.lv = ''; }
   }
 }
 function renderPieces(f, spawned){
-  const seen = new Set(), moss = f.moss || (game && game.st.moss) || [];
+  const seen = new Set(), moss = f.moss || (game && game.st.moss) || [], ice = f.ice || (game && game.st.ice) || [];
   // nye brikker starter over brættet (i samme rækkefølge) og falder ned
   const fallN = {};
   if(spawned) f.grid.forEach((p, i) => { if(p && spawned.includes(p.id) && !els.has(p.id)) fallN[E.C(i)] = (fallN[E.C(i)] || 0) + 1; });
@@ -496,7 +539,7 @@ function renderPieces(f, spawned){
     if(!p) return;
     seen.add(p.id);
     let el = els.get(p.id);
-    const cls = `pc c${p.c}${p.s ? ' sp-' + p.s : ''}${p.t ? ' rainy' : ''}${moss[i] ? ' onmoss' : ''}`;
+    const cls = `pc c${p.c}${p.s ? ' sp-' + p.s : ''}${p.t ? ' rainy' : ''}${moss[i] ? ' onmoss' : ''}${ice[i] ? ' iced l' + ice[i] : ''}`;
     if(!el){
       el = document.createElement('div'); el.dataset.id = p.id; el.dataset.k = pieceKey(p);
       el.innerHTML = pieceHTML(p);
@@ -544,6 +587,12 @@ function goalText(g){
   if(g.type === 'make') return `Lav ${g.n} ${MAKENAME[g.s][g.n === 1 ? 0 : 1]}`;
   if(g.type === 'combo') return `Byt to specialbrikker sammen ${g.n === 1 ? 'én gang' : g.n + ' gange'}`;
   if(g.type === 'rain') return `Fjern ${g.n} ${nm.rain}, før de når 0`;
+  if(g.type === 'chest') return `Åbn alle ${nm.chest}`;
+  if(g.type === 'ice') return `Hak alle brikker fri af ${nm.ice}`;
+  if(g.type === 'goose') return `Jag ${g.n} ${nm.goose} væk`;
+  if(g.type === 'chain') return `Lav ${g.n} kædereaktion${g.n === 1 ? '' : 'er'} til mindst ${WORDS[skin][Math.min(5, g.k)].replace('!', '')}`;
+  if(g.type === 'belt') return cap(nm.belt);
+  if(g.type === 'portal') return cap(nm.portal);
   return '';
 }
 // Sådan løses opgaverne – vises, når en bane starter, og når man trykker på en opgave øverst
@@ -558,6 +607,12 @@ function howTo(g){
   if(g.type === 'moss') return `${cap(nm.moss)} ligger under brikkerne og forsvinder, når brikken oven på ryddes. Ryd lidt mindst hvert andet træk, ellers breder den sig.`;
   if(g.type === 'make') return g.s === 'drive' ? 'En drive får du ved at lave fire ens på række.' : g.s === 'bomb' ? 'En bombe får du ved at lave et L eller T af fem ens.' : 'En hole in one får du ved at lave fem ens på række.';
   if(g.type === 'combo') return 'Lav to specialbrikker (drive, bombe eller hole in one) ved siden af hinanden, og byt dem med hinanden.';
+  if(g.type === 'chest') return `${cap(nm.chest)} er lukkede felter. Lav rækker lige ved siden af dem – eller ram dem med en special. De mørke har to låse. En åben kiste giver en bombe eller drive.`;
+  if(g.type === 'ice') return `Brikker i ${nm.ice} ligger fast og tæller ikke med i rækker. Hak dem fri med rækker lige ved siden af eller med specials. Jo mørkere ${nm.ice}, jo flere lag.`;
+  if(g.type === 'goose') return `${cap(nm.goose)} kan ikke matches og går et skridt efter hvert træk. Lav en række lige ved siden af – eller ram dem med en special – så forsvinder de.`;
+  if(g.type === 'chain') return `Et træk tæller, når kædereaktionen når mindst ${g.k} bølger (${WORDS[skin][Math.min(5, g.k)].replace('!', '')}). Lav rækker nederst på brættet – så falder der mere ned, der kan give nye rækker.`;
+  if(g.type === 'belt') return `Brikkerne på ${nm.belt} rykker et felt i pilens retning efter hvert træk og kommer ind igen i den anden ende. Rækker, der opstår, ryddes gratis.`;
+  if(g.type === 'portal') return `Brikker, der falder ud i bunden ved det sorte ⬇, kommer op igen i toppen ved det gule ⬇. Pokaler kommer kun i hul via hullet.`;
   if(g.type === 'rain') return `Brikker med ${skin === 'jul' ? '❄' : '☔'} tæller ned for hvert træk. Lav en række med brikken, før tallet når 0 – ellers er banen tabt. Tag den med det laveste tal først.`;
   return '';
 }
@@ -571,9 +626,10 @@ function obstacleGoals(st){
   if(st.moss.some(Boolean)) out.push({type: 'moss'});
   return out;
 }
+function boardFeatures(st){ const out = []; if(st.belt && st.belt.some(Boolean)) out.push({type: 'belt'}); if((st.def.portals || []).length) out.push({type: 'portal'}); return out; }
 function showIntro(st, help){
   const daily = game && game.kind === 'dag';
-  const goals = daily ? obstacleGoals(st) : (st.def.goals || []);
+  const goals = (daily ? obstacleGoals(st) : (st.def.goals || [])).concat(boardFeatures(st));
   if(daily && !goals.length && !help) return;
   const title = daily ? 'Dagens bane' : `Bane ${game.n} · ${esc(st.def.navn)}`;
   const sub = daily ? `${st.def.moves} træk – flest point vinder. Forhindringerne giver ekstra point, når de ryddes.` : `${st.def.moves} træk. ${goals.length > 1 ? 'Klar alle opgaverne' : 'Klar opgaven'} for at vinde banen.`;
@@ -583,7 +639,7 @@ function showIntro(st, help){
   $('introov').hidden = false;
   $('introGo').addEventListener('click', () => { $('introov').hidden = true; });
 }
-function renderAll(st){ renderCells(st); renderPieces(st); renderHud(st); }
+function renderAll(st){ renderCells(st); renderPieces(st); renderHud(st); renderMarks(st); }
 
 /* ---------- effekter ---------- */
 function beam(b){
@@ -626,7 +682,7 @@ async function playFrames(frames){
       if(f.combo) shout(f.combo + '!', 'purple');
       else if(f.cascade >= 2 && WORDS[skin][Math.min(5, f.cascade)]) shout(WORDS[skin][Math.min(5, f.cascade)], f.cascade >= 4 ? 'gold' : '');
       maxCascade = Math.max(maxCascade, f.cascade || 1);
-      renderCells(f); renderHud(Object.assign({}, game.st, {score: f.score, moves: f.moves, sand: f.sand, bush: f.bush, moss: f.moss || game.st.moss}));
+      renderCells(f); renderHud(Object.assign({}, game.st, {score: f.score, moves: f.moves, sand: f.sand, bush: f.bush, moss: f.moss || game.st.moss, chest: f.chest || game.st.chest, ice: f.ice || game.st.ice}));
       // net, der ryger, rystes kort
       (f.netHit || []).forEach(id => { const el = els.get(id); if(el){ el.classList.remove('nethit'); void el.offsetWidth; el.classList.add('nethit'); } });
       // nye specials får en lille "født"-animation
@@ -639,6 +695,8 @@ async function playFrames(frames){
     if(f.bonusMark){ renderPieces(f); $('hMovesN').textContent = Math.max(0, f.moves); await wait(REDUCED ? 30 : bonusSlow ? 320 : 130); continue; }
     if(f.shuffled){ shout('Blander…'); renderPieces(f); await wait(500); continue; }
     if(f.spread !== undefined){ renderCells(f); await wait(REDUCED ? 60 : 380); continue; }
+    if(f.belt){ $('cells').classList.remove('beltmove'); void $('cells').offsetWidth; $('cells').classList.add('beltmove'); renderPieces(f); await wait(REDUCED ? 60 : 360); continue; }
+    if(f.geese){ renderPieces(f); await wait(REDUCED ? 40 : 260); continue; }
     if(f.rainOut !== undefined){ renderPieces(f); sound.lose(); shout(skin === 'jul' ? 'Snestormen kom!' : 'Regnbygen nåede ned!', ''); await wait(1300); continue; }
     if(f.final){ renderHud(game.st); continue; }
     renderPieces(f); renderCells(f);

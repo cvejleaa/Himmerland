@@ -5,7 +5,7 @@
    så den kan gemmes midt i et spil. Hvert træk giver en række "frames" (billeder), som siden animerer. */
 (function(root){
   'use strict';
-  const W = 8, H = 8, N = W * H, COLORS = 6, CUP = 6;
+  const W = 8, H = 8, N = W * H, COLORS = 6, CUP = 6, GOOSE = 8;
   const PTS = 60;                                   // point pr. ryddet brik (× kædeniveau)
 
   /* ---------- tilfældighed (serialiserbar) ---------- */
@@ -19,10 +19,18 @@
 
   /* ---------- opsætning ----------
      def: {moves, colors (4–6), layout: 8 strenge med '.' (intet felt), '#' (felt), 's'/'S' (sand 1/2),
-           'b'/'B' (busk 1/2), 'n'/'N' (brik i golfnet 1/2), 'm' (mos), 'r' (regnbyge),
+           'b'/'B' (busk 1/2), 'n'/'N' (brik i golfnet 1/2), 'm' (mos), 'r' (regnbyge), 'k'/'K' (skattekiste 1/2),
+           'i'/'I'/'J' (brik frosset i is 1/2/3), '>'/'<' (transportbånd), 'g' (gås), portals: [[fra kolonne, til kolonne]],
            goals: [{type:'score', n} | {type:'collect', c, n} | {type:'sand'} | {type:'bush'} | {type:'cup', n} |
            {type:'net'} | {type:'moss'} | {type:'make', s:'drive'|'bomb'|'color', n} | {type:'combo', n} |
-           {type:'rain', n, t, max}], stars: [1★, 2★, 3★] (point)}
+           {type:'rain', n, t, max} | {type:'chest'} | {type:'ice'} | {type:'goose', n, max} | {type:'chain', k, n}],
+           stars: [1★, 2★, 3★] (point)}
+     Skattekiste: lukket felt, der åbnes af rækker ved siden af (eller specials) og giver en bombe eller drive.
+     Is: brikken er frosset fast og hverken falder eller indgår i rækker, før isen er hakket væk fra siden.
+     Gås: kan ikke matches, går et skridt efter hvert træk og jages væk af en række lige ved siden af.
+     Kædemål: et træk, hvis kædereaktion når mindst k bølger (3 = Birdie, 4 = Eagle).
+     Transportbånd flytter brikkerne et felt efter hvert træk. Huller (portals) sender brikker, der falder ud i
+     bunden af én kolonne, op i toppen af en anden.
      Golfnet: brikken kan ikke byttes; indgår den i en række eller rammes af en special, ryger et lag net.
      Mos: ligger under brikkerne og forsvinder, når brikken oven på ryddes. Ryddes der intet mos to træk i træk, vokser det til et nabofelt. Regnbyge: brik med en nedtælling, der falder for hvert træk; når en byge
        når 0, er banen tabt. Den fjernes ved at rydde brikken. */
@@ -33,6 +41,8 @@
       moves: def.moves, score: 0, nextId: 1, collected: new Array(COLORS).fill(0), cups: 0, cupsSpawned: 0,
       bushTotal: 0, sandTotal: 0, done: false, won: false, movesUsed: 0,
       moss: new Array(N).fill(0), mossCleared: 0, netTotal: 0, made: {drive: 0, bomb: 0, color: 0}, combos: 0, rainCleared: 0, rainSpawned: 0,
+      chest: new Array(N).fill(0), chestTotal: 0, chestsOpened: 0, ice: new Array(N).fill(0), iceTotal: 0, belt: new Array(N).fill(0),
+      geeseSpawned: 0, geese: 0, chainCount: {},
     };
     const marks = {net: {}, rain: []};
     const layout = def.layout || Array(H).fill('########');
@@ -45,7 +55,13 @@
       else if(ch === 'n') marks.net[i] = 1; else if(ch === 'N') marks.net[i] = 2;
       else if(ch === 'm') st.moss[i] = 1;
       else if(ch === 'r') marks.rain.push(i);
+      else if(ch === 'k') st.chest[i] = 1; else if(ch === 'K') st.chest[i] = 2;
+      else if(ch === 'i') st.ice[i] = 1; else if(ch === 'I') st.ice[i] = 2; else if(ch === 'J') st.ice[i] = 3;
+      else if(ch === '>') st.belt[i] = 1; else if(ch === '<') st.belt[i] = -1;
+      else if(ch === 'g') (marks.goose = marks.goose || []).push(i);
     }
+    st.chestTotal = st.chest.reduce((a, b) => a + b, 0);
+    st.iceTotal = st.ice.reduce((a, b) => a + b, 0);
     st.sandTotal = st.sand.reduce((a, b) => a + b, 0);
     st.bushTotal = st.bush.reduce((a, b) => a + b, 0);
     fillStart(st, marks);
@@ -62,9 +78,16 @@
     if(st.combos == null) st.combos = 0;
     if(st.rainCleared == null) st.rainCleared = 0;
     if(st.rainSpawned == null) st.rainSpawned = 0;
+    for(const k of ['chest', 'ice', 'belt']) if(!st[k]) st[k] = new Array(N).fill(0);
+    for(const k of ['chestTotal', 'chestsOpened', 'iceTotal', 'geeseSpawned', 'geese']) if(st[k] == null) st[k] = 0;
+    if(!st.chainCount) st.chainCount = {};
     return st;
   }
-  const playable = (st, i) => st.mask[i] && !st.bush[i];
+  // Spillbart felt: ikke busk, lukket kiste eller is (en frossen brik ligger stille og tæller ikke i rækker)
+  const playable = (st, i) => st.mask[i] && !st.bush[i] && !(st.chest && st.chest[i]) && !(st.ice && st.ice[i]);
+  const gooseGoal = st => (st.def.goals || []).find(g => g.type === 'goose');
+  const geeseOnBoard = st => st.grid.filter(p => p && p.c === GOOSE).length;
+  const portalFrom = st => new Set((st.def.portals || []).map(p => p[0]));
   const nColors = st => Math.min(COLORS, Math.max(3, st.def.colors || COLORS));
   const newPiece = (st, c, s) => ({id: st.nextId++, c, s: s || null});
   const cupGoal = st => (st.def.goals || []).find(g => g.type === 'cup');
@@ -85,6 +108,16 @@
       // pokaler starter i toppen
       const cg = cupGoal(st);
       if(cg){ const start = Math.min(cg.max || 2, cg.n); for(let k = 0; k < start; k++) placeCupTop(st); }
+      // brikker frosset i is
+      for(let i = 0; i < N; i++) if(st.mask[i] && st.ice[i] && !st.bush[i]) st.grid[i] = newPiece(st, rint(st, nColors(st)));
+      // gæs
+      const gg = gooseGoal(st);
+      st.geeseSpawned = 0;
+      if(gg){
+        const spots = (marks.goose || []).slice();
+        if(!spots.length){ const cand = []; for(let i = 0; i < N; i++) if(R(i) >= 2 && R(i) <= 5 && playable(st, i) && st.grid[i] && st.grid[i].c < COLORS) cand.push(i); for(let k = 0; k < Math.min(gg.max || 2, gg.n) && cand.length; k++) spots.push(cand.splice(rint(st, cand.length), 1)[0]); }
+        spots.slice(0, gg.n).forEach(i => { st.grid[i] = newPiece(st, GOOSE); st.geeseSpawned++; });
+      }
       // golfnet og regnbyger lægges på brikkerne fra layoutet
       for(const i in marks.net){ const p = st.grid[i]; if(p && p.c < COLORS) p.n = marks.net[i]; }
       st.rainSpawned = 0;
@@ -97,7 +130,7 @@
       if(findMove(st)) return;
     }
   }
-  function sameC(st, i, c){ const p = st.grid[i]; return p && p.c === c && p.c < COLORS; }
+  function sameC(st, i, c){ const p = st.grid[i]; return p && p.c === c && p.c < COLORS && playable(st, i); }
   function placeCupTop(st){
     // Pokaler starter i anden eller tredje spillbare række, så de ikke skal hele brættet ned
     const cols = [];
@@ -116,7 +149,8 @@
         let start = 0;
         for(let k = 1; k <= (dir === 'h' ? W : H); k++){
           const at = j => dir === 'h' ? I(a, j) : I(j, a);
-          const cur = k < (dir === 'h' ? W : H) ? st.grid[at(k)] : null, first = st.grid[at(start)];
+          const cell = i => playable(st, i) ? st.grid[i] : null;
+          const cur = k < (dir === 'h' ? W : H) ? cell(at(k)) : null, first = cell(at(start));
           if(cur && first && cur.c === first.c && cur.c < COLORS) continue;
           if(first && first.c < COLORS && k - start >= 3){ const cells = []; for(let j = start; j < k; j++) cells.push(at(j)); out.push({dir, cells}); }
           start = k;
@@ -164,16 +198,19 @@
 
   // Rydder felterne (og alle specials, de rammer, i kæde). Returnerer info til animationen.
   function blast(st, start, cascade, keep){
-    const queue = [...start], seen = new Set(), popped = [], beams = [], bushHit = new Set(), netHit = [];
+    const queue = [...start], seen = new Set(), popped = [], beams = [], bushHit = new Set(), netHit = [], chestHit = new Set(), iceHit = new Set(), gooseHit = new Set();
     keep = keep || new Set();
     while(queue.length){
       const i = queue.shift();
       if(seen.has(i) || !st.mask[i]) continue;
       seen.add(i);
       if(st.bush[i]){ bushHit.add(i); continue; }
+      if(st.chest[i]){ chestHit.add(i); continue; }
+      if(st.ice[i]){ iceHit.add(i); continue; }
       const p = st.grid[i];
       if(!p || keep.has(i)) continue;
       if(p.c === CUP) continue;                                    // pokaler kan ikke sprænges
+      if(p.c === GOOSE){ gooseHit.add(i); continue; }              // en special jager gåsen væk
       // Brik i golfnet: et lag net ryger, brikken bliver liggende (og udløser ikke sin special endnu)
       if(p.n > 0){ p.n--; st.score += 80; netHit.push(p.id); continue; }
       if(p.s){
@@ -189,23 +226,44 @@
       if(st.moss[i] > 0){ st.moss[i] = 0; st.mossCleared++; st.mossHit = true; st.score += 80; }
       if(p.t > 0){ st.rainCleared++; st.score += 300; }
       st.grid[i] = null;
-      for(const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]){ const r = R(i) + dr, c = C(i) + dc; if(inside(r, c) && st.bush[I(r, c)]) bushHit.add(I(r, c)); }
+      for(const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]){
+        const r = R(i) + dr, c = C(i) + dc; if(!inside(r, c)) continue; const j = I(r, c);
+        if(st.bush[j]) bushHit.add(j);
+        else if(st.chest[j]) chestHit.add(j);
+        else if(st.ice[j]) iceHit.add(j);
+        else if(st.grid[j] && st.grid[j].c === GOOSE) gooseHit.add(j);
+      }
     }
     bushHit.forEach(i => { if(st.bush[i] > 0){ st.bush[i]--; st.score += 100; } });
-    return {popped, beams, netHit};
+    const opened = [];
+    // Kisten åbnes, når sidste lås er væk: den giver en bombe eller drive i feltet
+    chestHit.forEach(i => { if(st.chest[i] > 0){ st.chest[i]--; st.score += 150; if(!st.chest[i]){ st.chestsOpened++; st.score += 500; const sp = ['bomb', 'row', 'col'][rint(st, 3)]; const np = newPiece(st, rint(st, nColors(st)), sp); st.grid[i] = np; opened.push(np.id); } } });
+    iceHit.forEach(i => { if(st.ice[i] > 0){ st.ice[i]--; st.score += 100; } });
+    gooseHit.forEach(i => { const p = st.grid[i]; if(p && p.c === GOOSE){ popped.push(p.id); st.grid[i] = null; st.geese++; st.score += 500; } });
+    return {popped, beams, netHit, opened};
   }
 
   /* ---------- tyngdekraft, pokaler og påfyldning ---------- */
   function gravity(st){
     const spawned = [];
-    const cg = cupGoal(st);
+    const cg = cupGoal(st), gg = gooseGoal(st);
+    const colCells = c => { const cells = []; for(let r = H - 1; r >= 0; r--){ const i = I(r, c); if(playable(st, i)) cells.push(i); } return cells; };
+    const compact = c => { const cells = colCells(c); const pieces = cells.map(i => st.grid[i]).filter(Boolean); cells.forEach((i, k) => { st.grid[i] = pieces[k] || null; }); return {cells, n: pieces.length}; };
+    for(let c = 0; c < W; c++) compact(c);
+    // Huller: det, der mangler i toppen af kolonne b, kommer op fra bunden af kolonne a
+    for(const [a, b] of st.def.portals || []){
+      const B = compact(b), need = B.cells.length - B.n; if(need <= 0) continue;
+      const A = compact(a), take = Math.min(need, A.n);
+      for(let k = 0; k < take; k++){ st.grid[B.cells[B.n + k]] = st.grid[A.cells[k]]; st.grid[A.cells[k]] = null; }
+      compact(a);
+    }
     for(let c = 0; c < W; c++){
-      const cells = []; for(let r = H - 1; r >= 0; r--){ const i = I(r, c); if(playable(st, i)) cells.push(i); }
-      const pieces = cells.map(i => st.grid[i]).filter(Boolean);
-      cells.forEach((i, k) => { st.grid[i] = pieces[k] || null; });
-      for(let k = pieces.length; k < cells.length; k++){
+      const cells = colCells(c);
+      for(let k = 0; k < cells.length; k++){
+        if(st.grid[cells[k]]) continue;
         let piece;
         if(cg && c > 0 && c < W - 1 && st.cupsSpawned < cg.n && cupsOnBoard(st) < (cg.max || 2) && rnd(st) < 0.35){ piece = newPiece(st, CUP); st.cupsSpawned++; }
+        else if(gg && !st.done && st.geeseSpawned < gg.n && geeseOnBoard(st) < (gg.max || 2) && rnd(st) < 0.15){ piece = newPiece(st, GOOSE); st.geeseSpawned++; }
         else{
           piece = newPiece(st, rint(st, nColors(st)));
           const rg = rainGoal(st);
@@ -219,8 +277,9 @@
   const cupsOnBoard = st => st.grid.filter(p => p && p.c === CUP).length;
   // En pokal på det nederste felt i sin kolonne er i hul
   function collectCups(st){
-    const got = [];
+    const got = [], via = portalFrom(st);
     for(let c = 0; c < W; c++){
+      if(via.has(c)) continue;                     // pokalen skal gennem hullet, ikke i hul her
       for(let r = H - 1; r >= 0; r--){ const i = I(r, c); if(!playable(st, i)) continue; const p = st.grid[i]; if(p && p.c === CUP){ got.push(p.id); st.grid[i] = null; st.cups++; st.score += 1000; } break; }
     }
     return got;
@@ -229,7 +288,7 @@
   /* ---------- træk ---------- */
   const adjacent = (a, b) => (Math.abs(R(a) - R(b)) + Math.abs(C(a) - C(b))) === 1;
   function snapshot(st, extra){
-    return Object.assign({grid: st.grid.map(p => p ? Object.assign({id: p.id, c: p.c, s: p.s}, p.n ? {n: p.n} : null, p.t ? {t: p.t} : null) : null), sand: st.sand.slice(), bush: st.bush.slice(), moss: st.moss.slice(), score: st.score, moves: st.moves}, extra || {});
+    return Object.assign({grid: st.grid.map(p => p ? Object.assign({id: p.id, c: p.c, s: p.s}, p.n ? {n: p.n} : null, p.t ? {t: p.t} : null) : null), sand: st.sand.slice(), bush: st.bush.slice(), moss: st.moss.slice(), chest: st.chest.slice(), ice: st.ice.slice(), score: st.score, moves: st.moves}, extra || {});
   }
   // Kædereaktioner efter et træk. prefer = felter, hvor nye specials helst lægges (de to byttede)
   function cascadeLoop(st, frames, prefer, cascade){
@@ -257,7 +316,7 @@
         if(p){ p.s = m.kind; if(m.kind === 'color') p.c = COLORS + 1; created.push(p.id); st.score += 120 * cascade; }
         else { const np = newPiece(st, m.kind === 'color' ? COLORS + 1 : m.c, m.kind); st.grid[m.at] = np; created.push(np.id); }
       });
-      frames.push(snapshot(st, {popped: info.popped, beams: info.beams, netHit: info.netHit, created, cascade}));
+      frames.push(snapshot(st, {popped: info.popped, beams: info.beams, netHit: info.netHit, created: created.concat(info.opened || []), cascade}));
       frames.push(snapshot(st, {spawned: gravity(st)}));
       prefer = null; cascade++;
     }
@@ -293,15 +352,19 @@
       st.moves--; st.movesUsed++;
       cascade = cascadeLoop(st, frames, [a, b], 1);
     }
+    // Kædemål: hvor mange bølger nåede trækket?
+    const reached = cascade - 1;
+    (st.def.goals || []).forEach(g => { if(g.type === 'chain' && reached >= g.k) st.chainCount[g.k] = (st.chainCount[g.k] || 0) + 1; });
+    if(reached >= 3) st.lastChain = reached;
     finishTurn(st, frames);
-    return {ok: true, frames, cascade: cascade - 1};
+    return {ok: true, frames, cascade: reached};
   }
   function comboFx(st, a, b, sa, sb){
     const ca = isColorBomb(sa), cb = isColorBomb(sb);
     if(ca && cb){ sa.s = null; sb.s = null; return {name: 'Hole in one ×2', cells: area(st, 'all', a), beams: [{type: 'all', i: a}]}; }
     if(ca || cb){
       const bomb = ca ? a : b, other = ca ? sb : sa, otherAt = ca ? b : a;
-      if(other.c === CUP) return null;
+      if(other.c === CUP || other.c === GOOSE) return null;
       st.grid[bomb].s = null;                     // farvebrikken bruges op – den må ikke udløse sig selv igen
       if(other.s){
         // Alle brikker i den anden briks farve bliver til dens special og udløses
@@ -336,6 +399,10 @@
       if(g.type === 'make'){ const k = st.made[g.s] || 0; return {g, have: Math.min(g.n, k), need: g.n, done: k >= g.n}; }
       if(g.type === 'combo') return {g, have: Math.min(g.n, st.combos), need: g.n, done: st.combos >= g.n};
       if(g.type === 'rain') return {g, have: Math.min(g.n, st.rainCleared), need: g.n, done: st.rainCleared >= g.n};
+      if(g.type === 'chest'){ const left = st.chest.reduce((a, b) => a + b, 0); return {g, have: st.chestTotal - left, need: st.chestTotal, done: left === 0}; }
+      if(g.type === 'ice'){ const left = st.ice.reduce((a, b) => a + b, 0); return {g, have: st.iceTotal - left, need: st.iceTotal, done: left === 0}; }
+      if(g.type === 'goose') return {g, have: Math.min(g.n, st.geese), need: g.n, done: st.geese >= g.n};
+      if(g.type === 'chain'){ const k = st.chainCount[g.k] || 0; return {g, have: Math.min(g.n, k), need: g.n, done: k >= g.n}; }
       return {g, have: 0, need: 0, done: true};
     });
   }
@@ -357,6 +424,36 @@
       }
       if(cand.length){ const j = cand[rint(st, cand.length)]; st.moss[j] = 1; frames.push(snapshot(st, {spread: j})); }
     }
+    // Transportbånd: brikkerne på hvert bånd rykker et felt (rundt i ring), og nye rækker ryddes gratis
+    if(st.belt.some(Boolean)){
+      for(let r = 0; r < H; r++){
+        let c = 0;
+        while(c < W){
+          const d = st.belt[I(r, c)];
+          if(!d || !playable(st, I(r, c))){ c++; continue; }
+          const seg = []; while(c < W && st.belt[I(r, c)] === d && playable(st, I(r, c))){ seg.push(I(r, c)); c++; }
+          if(seg.length < 2) continue;
+          const ps = seg.map(i => st.grid[i]);
+          seg.forEach((i, k) => { st.grid[i] = ps[(k - d + seg.length) % seg.length]; });
+        }
+      }
+      frames.push(snapshot(st, {belt: true}));
+      cascadeLoop(st, frames, null, 2);
+    }
+    // Gæs: hver gås går et skridt til et nabofelt (uden at lave en række)
+    for(let i = 0; i < N; i++){
+      const p = st.grid[i]; if(!p || p.c !== GOOSE || p.moved === st.movesUsed) continue;
+      const cand = [];
+      for(const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]){
+        const r = R(i) + dr, c = C(i) + dc; if(!inside(r, c)) continue; const j = I(r, c);
+        const q = st.grid[j]; if(!playable(st, j) || !q || q.c >= COLORS || q.n || q.s) continue;
+        st.grid[i] = q; st.grid[j] = p; const bad = lineAt(st, i); st.grid[i] = p; st.grid[j] = q;
+        if(!bad) cand.push(j);
+      }
+      p.moved = st.movesUsed;
+      if(cand.length){ const j = cand[rint(st, cand.length)]; st.grid[i] = st.grid[j]; st.grid[j] = p; }
+    }
+    if(st.grid.some(p => p && p.c === GOOSE)) frames.push(snapshot(st, {geese: true}));
   }
   function finishTurn(st, frames){
     afterMove(st, frames);
@@ -419,7 +516,7 @@
   function wouldMatch(st, a, b){
     const g = st.grid, pa = g[a], pb = g[b];
     if(!pa || !pb) return false;
-    if(isColorBomb(pa) || isColorBomb(pb)) return (pa.c !== CUP && pb.c !== CUP);
+    if(isColorBomb(pa) || isColorBomb(pb)) return (pa.c !== CUP && pb.c !== CUP && pa.c !== GOOSE && pb.c !== GOOSE);
     if(pa.s && pb.s) return true;
     g[a] = pb; g[b] = pa;
     const hit = lineAt(st, a) || lineAt(st, b);
@@ -465,7 +562,8 @@
 
   /* ---------- baner ----------
      De 45 første er håndlavede og kalibreret med computerspilleren (antal træk og stjerner).
-     Fra bane 46 laves de af generatoren, der blander 1–3 forskellige opgaver med stigende sværhedsgrad. */
+     Fra bane 46 laves de af generatoren, der blander 1–3 forskellige opgaver med stigende sværhedsgrad.
+     Bane 60, 80, …, 160 er håndlavede introbaner for de seks nyeste udfordringer. */
   const LEVELS = [
     {"navn":"Første tee","moves":15,"colors":5,"goals":[{"type":"score","n":15500}],"stars":[15500,34600,46100]},
     {"navn":"Find boldene","moves":13,"colors":5,"goals":[{"type":"collect","c":0,"n":18}],"stars":[14600,21500,25100]},
@@ -514,6 +612,17 @@
     {"navn":"Specialisten","moves":54,"colors":6,"goals":[{"type":"make","s":"bomb","n":2},{"type":"make","s":"drive","n":3},{"type":"combo","n":1}],"stars":[33600,48800,55100]},
     {"navn":"Stormen","moves":52,"colors":6,"layout":["########","###r####","########","##nnnn##","##nnnn##","###mm###","########","########"],"goals":[{"type":"net"},{"type":"moss"},{"type":"rain","n":2,"t":15,"max":1}],"stars":[34300,42000,51000]}
   ];
+  // Seks nye udfordringer introduceres langsomt – én for hver 20. bane – med hver sin håndlavede introbane.
+  // Fra introbanen kan typen også dukke op i de blandede baner (UNLOCK).
+  const INTRO = {
+    60: {"navn":"Skattekisterne","moves":14,"colors":6,"layout":["########","#K####K#","########","##KkkK##","##KkkK##","########","#K####K#","########"],"goals":[{"type":"chest"}],"stars":[19900,24800,30100]},
+    80: {"navn":"Kædereaktionen","moves":38,"colors":6,"goals":[{"type":"chain","k":4,"n":2}],"stars":[25200,29300,32500]},
+    100: {"navn":"Frost på greenen","moves":29,"colors":6,"layout":["########","########","#iIIIIi#","#IJJJJI#","#iIIIIi#","########","########","########"],"goals":[{"type":"ice"}],"stars":[16500,22400,25900]},
+    120: {"navn":"Gåsejagten","moves":16,"colors":6,"goals":[{"type":"goose","n":8,"max":2}],"stars":[11200,16800,22900]},
+    140: {"navn":"Transportbåndet","moves":21,"colors":6,"layout":["########","########",">>>>>>>>","########","########","<<<<<<<<","########","########"],"goals":[{"type":"collect","c":1,"n":35},{"type":"collect","c":4,"n":35}],"stars":[29200,34400,44400]},
+    160: {"navn":"Hullet i fairwayen","moves":35,"colors":6,"layout":["########","########","########","########","########","########","########","..######"],"portals":[[2,5]],"goals":[{"type":"cup","n":2,"max":2}],"stars":[26100,42300,51200]}
+  };
+  const UNLOCK = {chest: 60, chain: 80, ice: 100, goose: 120, belt: 140, portal: 160};
   const TEMPLATES = L => [
     null,
     ['..####..', '.######.', '########', '########', '########', '########', '.######.', '..####..'],
@@ -538,13 +647,13 @@
     const tpl = TEMPLATES()[rint(st, 11)] || Array(H).fill('########');
     const lay = tpl.map(r => r.split(''));
     // 1–3 forskellige opgaver; flere, jo længere man er nået
-    const POOL = ['sand', 'bush', 'net', 'moss', 'cup', 'collect', 'make', 'combo', 'rain'];
+    const POOL = ['sand', 'bush', 'net', 'moss', 'cup', 'collect', 'make', 'combo', 'rain'].concat(['chest', 'chain', 'ice', 'goose'].filter(k => n > UNLOCK[k]));
     const count = 1 + (rnd(st) < 0.35 + 0.4 * d ? 1 : 0) + (rnd(st) < 0.25 * d ? 1 : 0);
     const kinds = [];
     while(kinds.length < count){ const k = POOL[rint(st, POOL.length)]; if(!kinds.includes(k) && !(k === 'combo' && kinds.includes('make')) && !(k === 'make' && kinds.includes('combo'))) kinds.push(k); }
     // Forhindringer lægges spejlvendt, så banen ser pæn ud
     const put = (ch, count, rows) => { for(let k = 0; k < count; k++){ const r = rows[rint(st, rows.length)], c = rint(st, 4); for(const cc of [c, W - 1 - c]) if(lay[r][cc] === '#') lay[r][cc] = ch; } };
-    const goals = [], BASE = {sand: 24, bush: 16, net: 18, moss: 16, cup: 22, collect: 18, make: 20, combo: 26, rain: 18};
+    const goals = [], BASE = {sand: 24, bush: 16, net: 18, moss: 16, cup: 22, collect: 18, make: 20, combo: 26, rain: 18, chest: 16, ice: 20, goose: 16, chain: 30};
     for(const k of kinds){
       if(k === 'sand'){ put(d > .5 && rint(st, 2) ? 'S' : 's', 5 + Math.round(5 * d), [1, 2, 3, 4, 5, 6]); goals.push({type: 'sand'}); }
       if(k === 'bush'){ put(d > .6 && rint(st, 2) ? 'B' : 'b', 3 + Math.round(3 * d), [2, 3, 4, 5]); goals.push({type: 'bush'}); }
@@ -555,10 +664,19 @@
       if(k === 'make'){ const s = ['drive', 'bomb', 'color'][rint(st, 3)]; goals.push({type: 'make', s, n: {drive: 3 + Math.round(2 * d), bomb: 2 + Math.round(2 * d), color: 1 + Math.round(d)}[s]}); }
       if(k === 'combo') goals.push({type: 'combo', n: 1 + Math.round(d)});
       if(k === 'rain') goals.push({type: 'rain', n: 3 + Math.round(2 * d), t: 14 - Math.round(3 * d), max: 2});
+      if(k === 'chest'){ put(d > .5 && rint(st, 2) ? 'K' : 'k', 3 + Math.round(2 * d), [1, 2, 3, 4, 5, 6]); goals.push({type: 'chest'}); }
+      if(k === 'ice'){ put(d > .7 && rint(st, 2) ? 'J' : d > .3 && rint(st, 2) ? 'I' : 'i', 4 + Math.round(3 * d), [1, 2, 3, 4, 5]); goals.push({type: 'ice'}); }
+      if(k === 'goose') goals.push({type: 'goose', n: 4 + Math.round(4 * d), max: 2});
+      if(k === 'chain') goals.push({type: 'chain', k: d > .6 && rint(st, 2) ? 4 : 3, n: 2 + Math.round(d)});
     }
+    // Transportbånd og huller er en del af brættet (ikke et mål) og dukker op efter deres introbane
+    let portals = null;
+    if(n > UNLOCK.belt && rnd(st) < 0.3){ const r = 2 + rint(st, 4), dir = rint(st, 2) ? '>' : '<'; if(lay[r].every(ch => ch !== '.')) for(let c = 0; c < W; c++) if(lay[r][c] === '#') lay[r][c] = dir; }
+    if(n > UNLOCK.portal && rnd(st) < 0.3){ const a = rint(st, W); let b = rint(st, W - 1); if(b >= a) b++; portals = [[a, b]]; }
     const bases = kinds.map(k => BASE[k]).sort((a, b) => b - a);
     const base = bases[0] + 0.45 * bases.slice(1).reduce((a, b) => a + b, 0);
     let def = {navn: 'Bane ' + n, moves: Math.round(base * (1.15 - 0.25 * d)), colors: kinds.includes('make') || kinds.includes('combo') ? 5 : 6, layout: lay.map(r => r.join('')), goals};
+    if(portals) def.portals = portals;
     if(force) return def;
     // Afprøv med en støjende computerspiller: vinder den ikke mindst halvdelen, gives flere træk (og regnbygerne
     // mere tid) op til 3 gange
@@ -577,6 +695,7 @@
   const levelCache = {};
   function level(n){
     if(n <= LEVELS.length) return Object.assign({n}, LEVELS[n - 1]);
+    if(INTRO[n]) return Object.assign({n}, INTRO[n]);
     return levelCache[n] || (levelCache[n] = Object.assign({n}, genLevel(n)));
   }
   const levelSeed = n => 'birdie-bane-' + n;
@@ -612,7 +731,7 @@
   function evalState(before, after){
     const gb = goalStatus(before), ga = goalStatus(after);
     let v = after.score - before.score;
-    const WT = {cup: 3000, collect: 150, make: 2500, combo: 4000, rain: 1500};
+    const WT = {cup: 3000, collect: 150, make: 2500, combo: 4000, rain: 1500, chest: 500, ice: 450, goose: 2500, chain: 3500};
     ga.forEach((x, k) => { const d = x.have - gb[k].have; if(x.g.type === 'score') return; v += d * (WT[x.g.type] || 400) * (gb[k].done ? 0.1 : 1); });
     // Mos, der vokser, og regnbyger tæt på 0 er farlige
     const moss = s => s.moss.reduce((a, b) => a + b, 0);
@@ -624,10 +743,16 @@
     return v;
   }
   // noise > 0: værdien ganges med en tilfældig faktor (1 ± noise/2) fra rand, så spillene varierer
+  // Ved de nyeste udfordringer må computeren ikke kunne "se", hvilke brikker der falder ned (påfyldningen er fast
+  // ud fra banen) – ellers finder den kædereaktioner, som en menneskelig spiller ikke kan forudse. Den regner da
+  // med en tilfældig påfyldning. Ældre baner bruger den oprindelige vurdering, så de forbliver uændrede.
+  const BLIND = new Set(['chest', 'ice', 'goose', 'chain']);
   function botMove(st, noise, rand){
     let best = null, bv = -Infinity;
+    const blind = (st.def.goals || []).some(g => BLIND.has(g.type)) || (st.def.portals || []).length || (st.belt && st.belt.some(Boolean));
+    const future = blind ? hashString('blind-' + st.movesUsed + '-' + Math.floor((rand ? rand() : Math.random()) * 1e9)) : 0;
     for(const [a, b] of allMoves(st)){
-      const t = clone(st); const r = trySwap(t, a, b); if(!r.ok) continue;
+      const t = clone(st); if(blind) t.rnd = future; const r = trySwap(t, a, b); if(!r.ok) continue;
       const v = evalState(st, t) * (noise && rand ? 1 - noise / 2 + noise * rand() : 1);
       if(v > bv){ bv = v; best = [a, b]; }
     }
@@ -647,6 +772,6 @@
     return {won: st.won, score: st.score, moves: st.movesUsed, stars: stars(st)};
   }
 
-  const api = {W, H, N, COLORS, CUP, R, C, I, create, upgrade, trySwap, allMoves, findMove, goalStatus, goalsDone, stars, botMove, botPlay, evalState, scoreOnly, clone, hashString, LEVELS, level, levelSeed, daily, todayKey};
+  const api = {W, H, N, COLORS, CUP, GOOSE, R, C, I, create, upgrade, trySwap, allMoves, findMove, goalStatus, goalsDone, stars, botMove, botPlay, evalState, scoreOnly, clone, hashString, LEVELS, level, levelSeed, daily, todayKey};
   if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.BirdieEngine = api;
 })(typeof self !== 'undefined' ? self : this);
