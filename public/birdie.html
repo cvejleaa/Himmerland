@@ -471,12 +471,14 @@ function startDaily(){
   openGame({kind: 'dag', dato: d.dato, st: saved || E.create(d.def, d.seed)});
   if(!saved) showIntro(game.st);
 }
+// "Bane 12 · Hækken" – men kun "Bane 46", når banen ikke har sit eget navn
+const levelTitle = (n, def) => !def.navn || def.navn === 'Bane ' + n ? `Bane ${n}` : `Bane ${n} · ${def.navn}`;
 function openGame(g){
   E.upgrade(g.st);
   game = g; sel = -1; busy = false; lastScore = g.st.score;
   $('home').hidden = true; $('play').hidden = false; scrollTo(0, 0);
   $('endov').hidden = true; $('introov').hidden = true;
-  $('pTitle').textContent = g.kind === 'dag' ? 'Dagens bane · ' + fmtDate(g.dato) : `Bane ${g.n} · ${g.st.def.navn}`;
+  $('pTitle').textContent = g.kind === 'dag' ? 'Dagens bane · ' + fmtDate(g.dato) : levelTitle(g.n, g.st.def);
   $('pSub').textContent = g.kind === 'dag' ? 'flest point vinder' : '';
   $('btnRetry').hidden = g.kind === 'dag';
   buildBoard(); renderAll(g.st);
@@ -631,7 +633,7 @@ function showIntro(st, help){
   const daily = game && game.kind === 'dag';
   const goals = (daily ? obstacleGoals(st) : (st.def.goals || [])).concat(boardFeatures(st));
   if(daily && !goals.length && !help) return;
-  const title = daily ? 'Dagens bane' : `Bane ${game.n} · ${esc(st.def.navn)}`;
+  const title = daily ? 'Dagens bane' : esc(levelTitle(game.n, st.def));
   const sub = daily ? `${st.def.moves} træk – flest point vinder. Forhindringerne giver ekstra point, når de ryddes.` : `${st.def.moves} træk. ${goals.length > 1 ? 'Klar alle opgaverne' : 'Klar opgaven'} for at vinde banen.`;
   $('introbox').innerHTML = `<h3>${title}</h3><div class="sub2">${sub}</div>
     <ul class="howto">${goals.map(g => `<li>${g.type === 'score' ? '<span class="gi" style="font-size:20px">🎯</span>' : goalIcon(g)}<div><b>${esc(daily ? cap(GOALNAME[skin][g.type] || '') : goalText(g))}</b><span class="h">${esc(howTo(g))}</span></div></li>`).join('')}</ul>
