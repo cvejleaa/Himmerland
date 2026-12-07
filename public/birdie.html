@@ -138,6 +138,25 @@ body.jul .cell.sand2{background-color:#e3f0fd}
 .pc.pop{opacity:0}
 .pc.pop .chip{transform:scale(1.5);transition:transform .2s}
 .pc.born .chip{animation:born .35s ease-out}
+/* golfnet, regnbyger og mos */
+.pc .net{position:absolute;inset:6%;border-radius:22%;pointer-events:none;z-index:3;border:2px solid rgba(255,255,255,.95);
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.85) 0 1.5px,transparent 1.5px 7px),repeating-linear-gradient(-45deg,rgba(255,255,255,.85) 0 1.5px,transparent 1.5px 7px);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.pc .net.n2{border-width:3px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.95) 0 2.5px,transparent 2.5px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.95) 0 2.5px,transparent 2.5px 6px)}
+body.jul .pc .net{border-color:#e03b3b;background:linear-gradient(90deg,transparent 42%,#e03b3b 42% 58%,transparent 58%),linear-gradient(0deg,transparent 42%,#e03b3b 42% 58%,transparent 58%)}
+body.jul .pc .net.n2{background:linear-gradient(90deg,transparent 38%,#ffd54a 38% 62%,transparent 62%),linear-gradient(0deg,transparent 38%,#ffd54a 38% 62%,transparent 62%);border-color:#ffd54a}
+.pc.nethit .chip{animation:shake .25s}
+.pc .rain{position:absolute;right:-2%;top:-4%;z-index:4;min-width:46%;height:42%;padding:0 3px;border-radius:999px;background:#2f6fb5;color:#fff;font:800 clamp(10px,3.1vw,15px)/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:1px;box-shadow:0 1px 3px rgba(0,0,0,.35);border:1.5px solid #fff}
+.pc.rainy .chip{box-shadow:0 0 0 3px #2f6fb5,inset 0 -3px 0 rgba(0,0,0,.18),0 2px 4px rgba(0,0,0,.25)}
+body.jul .pc.rainy .chip{box-shadow:0 0 0 3px #6d93b8,inset 0 -3px 0 rgba(0,0,0,.18)}
+.pc .rain.low{background:#d93025;animation:beat .8s infinite}
+body.jul .pc .rain{background:#6d93b8}
+.cell.moss{background:#3d5e1a;background-image:radial-gradient(#b6e36a 1.8px,transparent 2.4px),radial-gradient(#6f9b2c 1.6px,transparent 2.2px);background-size:7px 7px,8px 8px;background-position:0 0,3px 4px;box-shadow:inset 0 0 0 2px #24380d;border-radius:30%!important}
+.pc.onmoss .chip{box-shadow:0 0 0 3px #b6e36a,0 0 0 5.5px #3d5e1a,inset 0 -3px 0 rgba(0,0,0,.18)}
+body.jul .pc.onmoss .chip{box-shadow:0 0 0 3px #fff,0 0 0 5.5px #7fb6e8,inset 0 -3px 0 rgba(0,0,0,.18)}
+body.jul .cell.moss{background:#cfe6f7;background-image:radial-gradient(#fff 1.6px,transparent 2.2px),radial-gradient(#9cc6e8 1.2px,transparent 1.8px);box-shadow:inset 0 0 0 2px #fff}
+.cell.grow{animation:grow .45s ease-out}
+@keyframes grow{0%{transform:scale(.4);opacity:.3}70%{transform:scale(1.08)}100%{transform:none}}
+.pc.locked .chip{animation:shake .3s}
 @keyframes born{0%{transform:scale(.3)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 .fx{position:absolute;inset:4px;z-index:5;pointer-events:none;overflow:hidden;border-radius:10px}
@@ -168,6 +187,16 @@ body.jul .shout span{background:linear-gradient(135deg,#c62828,#7f1010)}
 @keyframes starpop{0%{transform:scale(0) rotate(-60deg)}100%{transform:none}}
 .endbox .score{font-size:1.8rem;font-weight:900;font-variant-numeric:tabular-nums}
 .endbox .row{justify-content:center;margin-top:12px}
+#introov{position:fixed;z-index:60;border-radius:0;overflow:auto}
+.endbox.intro{text-align:left;max-width:360px;max-height:calc(100vh - 32px);overflow:auto}
+.endbox.intro h3{margin:0 0 2px;font-size:1.15rem}
+.endbox.intro .sub2{color:var(--muted);font-size:.85rem;margin-bottom:8px}
+.howto{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.howto li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start}
+.howto .gi,.howto .pc{width:26px!important;height:26px!important}
+.howto b{display:block;font-size:.92rem}
+.howto span.h{display:block;font-size:.82rem;color:var(--muted);line-height:1.35}
+.goal{cursor:pointer}
 .tools{display:flex;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70}
 @media (prefers-reduced-motion: reduce){.pc,.pc .chip,.beam,.ring,.flash,.float,.shout span,.c7 .chip,.c7 .chip svg,.pc.sp-bomb .chip,.pc.hint .chip{animation:none!important;transition:none!important}}
@@ -237,10 +266,15 @@ body.jul .shout span{background:linear-gradient(135deg,#c62828,#7f1010)}
         <li><strong>Fem på række</strong> giver en <em>hole in one</em>. Byt den med en brik, og alle brikker i den farve forsvinder.</li>
         <li><strong>Byt to specialbrikker</strong> med hinanden for store effekter: kryds, kæmpekryds, dobbeltbombe – og to hole in one rydder hele brættet.</li>
         <li><strong>Mål:</strong> point, saml et antal brikker, ryd alt sand (lav rækker oven på det), ryd buskene (lav rækker ved siden af dem) eller få pokalerne ned i bunden. Du har et begrænset antal træk.</li>
+        <li><strong>Golfnet</strong> (fra bane 31): en brik i net kan ikke byttes. Lav en række med den – eller ram den med en special – så ryger nettet. Dobbelt net skal rammes to gange.</li>
+        <li><strong>Mos:</strong> ligger under brikkerne og fjernes, når brikken oven på ryddes. Går du to træk i træk uden at rydde noget mos, vokser det til et nabofelt.</li>
+        <li><strong>Specialmål:</strong> lav et antal drives, bomber eller hole in one – eller byt to specialbrikker sammen et antal gange.</li>
+        <li><strong>Regnbyger:</strong> brikker med ☔ og et tal, der tæller ned for hvert træk. Når en byge når 0, er banen tabt – fjern den i tide ved at lave en række med den.</li>
+        <li><strong>Fra bane 46</strong> blander banerne 1–3 forskellige opgaver.</li>
         <li><strong>Pointbaner</strong> (🎯) spilles færdig: brug alle trækkene. Efter sidste træk udløses alle specialbrikker på brættet, og har du nok point til sidst, er banen klaret.</li>
         <li><strong>Birdie-bonus:</strong> På baner med andre mål (sand, buske, pokaler, saml brikker) slutter banen, så snart målet er nået. Først udløses alle specialbrikker på brættet én ad gangen – den mest værdifulde først: hole in one, så bomber, så drives. Derefter bliver dine sparede træk til drives, der fyrer af og giver ekstra point og flere stjerner.</li>
         <li><strong>Kædereaktioner</strong> giver mere og mere pr. brik: Par, Birdie, Eagle, Albatros.</li>
-        <li><strong>Dagens bane:</strong> 25 træk, så mange point som muligt. Efter sidste træk udløses alle specialbrikker på brættet. Ét forsøg; samme bræt og samme nye brikker for alle, der laver de samme træk.</li>
+        <li><strong>Dagens bane:</strong> 25 træk, så mange point som muligt – med forhindringer som sand, buske, golfnet eller mos, der giver ekstra point, når de ryddes. Efter sidste træk udløses alle specialbrikker på brættet. Ét forsøg; samme bræt og samme nye brikker for alle, der laver de samme træk.</li>
       </ul>
     </details>
   </section>
@@ -262,6 +296,7 @@ body.jul .shout span{background:linear-gradient(135deg,#c62828,#7f1010)}
       </div>
       <div class="shout" id="shout" hidden><span></span></div>
       <div class="endov" id="endov" hidden><div class="endbox" id="endbox"></div></div>
+      <div class="endov" id="introov" hidden><div class="endbox intro" id="introbox"></div></div>
     </div>
     <div class="tools">
       <button class="btn ghost" id="btnHome" type="button">← Oversigt</button>
@@ -328,18 +363,26 @@ const BUSH = {
   jul: lvl => `<svg viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" rx="10" fill="${lvl > 1 ? '#7fb6e8' : '#b5dbfa'}" stroke="#fff" stroke-width="4"/><path d="M26 30l14-8M28 44l22-14" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/></svg>`,
 };
 const WORDS = {golf: ['', '', 'Par!', 'Birdie!', 'Eagle!', 'Albatros!'], jul: ['', '', 'Hyggeligt!', 'Juleglæde!', 'Nissemagi!', 'Julemirakel!']};
-const GOALNAME = {golf: {sand: 'sand', bush: 'buske', cup: 'pokaler'}, jul: {sand: 'sne', bush: 'isblokke', cup: 'strømper'}};
+const GOALNAME = {golf: {sand: 'sand', bush: 'buske', cup: 'pokaler', net: 'golfnet', moss: 'mos', rain: 'regnbyger', rain1: 'regnbyge'}, jul: {sand: 'sne', bush: 'isblokke', cup: 'strømper', net: 'gavebånd', moss: 'rimfrost', rain: 'snestorme', rain1: 'snestorm'}};
+const MAKENAME = {drive: ['drive', 'drives'], bomb: ['bombe', 'bomber'], color: ['hole in one', 'hole in one']};
 let skin = LS.get('birdie-skin', new Date().getMonth() === 11 ? 'jul' : 'golf');
 let soundOn = LS.get('birdie-lyd', true);
 function pieceHTML(p){
   const art = p.c === 6 ? CUP[skin] : p.c === 7 ? BOMB[skin] : ICON[skin][p.c];
-  return `<div class="chip">${art}</div>`;
+  return `<div class="chip">${art}</div>${p.n ? `<i class="net n${p.n}"></i>` : ''}${p.t ? `<b class="rain${p.t <= 3 ? ' low' : ''}">${skin === 'jul' ? '❄' : '☔'}${p.t}</b>` : ''}`;
 }
+const pieceKey = p => `${p.c}|${p.n || 0}|${p.t || 0}|${skin}`;
 function goalIcon(g){
   if(g.type === 'collect') return `<div class="pc c${g.c}" style="position:static;width:24px;height:24px;transform:none"><div class="chip" style="width:100%;height:100%">${ICON[skin][g.c]}</div></div>`;
   if(g.type === 'cup') return `<span class="gi">${CUP[skin]}</span>`;
   if(g.type === 'bush') return `<span class="gi">${BUSH[skin](1)}</span>`;
   if(g.type === 'sand') return `<span class="gi" style="display:inline-block;border-radius:6px;background:var(--sand2)"></span>`;
+  if(g.type === 'net') return `<div class="pc c0" style="position:relative;width:24px;height:24px;transform:none"><div class="chip" style="width:100%;height:100%">${ICON[skin][0]}</div><i class="net" style="inset:0;border-width:1.5px"></i></div>`;
+  if(g.type === 'moss') return `<span class="gi cell moss" style="position:static;display:inline-block"></span>`;
+  if(g.type === 'rain') return `<span class="gi" style="font-size:18px;line-height:24px;text-align:center">${skin === 'jul' ? '❄️' : '☔'}</span>`;
+  if(g.type === 'combo') return `<span class="gi" style="font-size:18px;line-height:24px;text-align:center">✖️</span>`;
+  if(g.type === 'make'){ const cls = g.s === 'drive' ? 'sp-row' : g.s === 'bomb' ? 'sp-bomb' : ''; const c = g.s === 'color' ? 7 : 0;
+    return `<div class="pc c${c} ${cls}" style="position:static;width:24px;height:24px;transform:none"><div class="chip" style="width:100%;height:100%">${g.s === 'color' ? BOMB[skin] : ICON[skin][0]}</div></div>`; }
   return '';
 }
 
@@ -387,19 +430,22 @@ function saveGame(){ if(!game) return; if(game.kind === 'dag') LS.set(KEY_DAY(ga
 
 function startLevel(n){
   const cur = LS.get(KEY_CUR, null);
-  const st = cur && cur.n === n && !cur.st.done ? cur.st : E.create(E.level(n), E.levelSeed(n));
+  const resume = cur && cur.n === n && !cur.st.done;
+  const st = resume ? cur.st : E.create(E.level(n), E.levelSeed(n));
   openGame({kind: 'bane', n, st});
+  if(!resume) showIntro(st);
 }
 function startDaily(){
   const d = E.daily(today());
   const saved = LS.get(KEY_DAY(d.dato), null);
   if(!saved && cloudToday()){ toast('Du har allerede spillet dagens bane'); return; }
   openGame({kind: 'dag', dato: d.dato, st: saved || E.create(d.def, d.seed)});
+  if(!saved) showIntro(game.st);
 }
 function openGame(g){
   game = g; sel = -1; busy = false; lastScore = g.st.score;
   $('home').hidden = true; $('play').hidden = false; scrollTo(0, 0);
-  $('endov').hidden = true;
+  $('endov').hidden = true; $('introov').hidden = true;
   $('pTitle').textContent = g.kind === 'dag' ? 'Dagens bane · ' + fmtDate(g.dato) : `Bane ${g.n} · ${g.st.def.navn}`;
   $('pSub').textContent = g.kind === 'dag' ? 'flest point vinder' : '';
   $('btnRetry').hidden = g.kind === 'dag';
@@ -433,14 +479,15 @@ function renderCells(f){
   for(let i = 0; i < 64; i++){
     const d = $('cell' + i), m = game.st.mask[i];
     d.style.visibility = m ? '' : 'hidden';
-    d.className = 'cell ' + (f.sand[i] >= 2 ? 'sand2' : f.sand[i] === 1 ? 'sand1' : ((E.R(i) + E.C(i)) % 2 ? 'b' : 'a'));
+    const grow = f.spread === i;
+    d.className = 'cell ' + (f.moss && f.moss[i] ? 'moss' : f.sand[i] >= 2 ? 'sand2' : f.sand[i] === 1 ? 'sand1' : ((E.R(i) + E.C(i)) % 2 ? 'b' : 'a')) + (grow ? ' grow' : '');
     const b = $('bush' + i), lv = f.bush[i];
     if(lv){ if(b.dataset.lv !== String(lv)){ if(b.dataset.lv){ b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } b.dataset.lv = lv; b.innerHTML = BUSH[skin](lv); } b.hidden = false; }
     else if(!b.hidden){ b.hidden = true; b.dataset.lv = ''; }
   }
 }
 function renderPieces(f, spawned){
-  const seen = new Set();
+  const seen = new Set(), moss = f.moss || (game && game.st.moss) || [];
   // nye brikker starter over brættet (i samme rækkefølge) og falder ned
   const fallN = {};
   if(spawned) f.grid.forEach((p, i) => { if(p && spawned.includes(p.id) && !els.has(p.id)) fallN[E.C(i)] = (fallN[E.C(i)] || 0) + 1; });
@@ -448,9 +495,9 @@ function renderPieces(f, spawned){
     if(!p) return;
     seen.add(p.id);
     let el = els.get(p.id);
-    const cls = `pc c${p.c}${p.s ? ' sp-' + p.s : ''}`;
+    const cls = `pc c${p.c}${p.s ? ' sp-' + p.s : ''}${p.t ? ' rainy' : ''}${moss[i] ? ' onmoss' : ''}`;
     if(!el){
-      el = document.createElement('div'); el.dataset.id = p.id; el.dataset.c = p.c;
+      el = document.createElement('div'); el.dataset.id = p.id; el.dataset.k = pieceKey(p);
       el.innerHTML = pieceHTML(p);
       Object.assign(el.style, {width: cellPx + 'px', height: cellPx + 'px'});
       const col = E.C(i);
@@ -459,7 +506,7 @@ function renderPieces(f, spawned){
       $('pieces').appendChild(el); els.set(p.id, el);
       if(spawned && spawned.includes(p.id)){ void el.offsetWidth; el.style.transition = ''; }
     }
-    if(String(el.dataset.c) !== String(p.c)){ el.dataset.c = p.c; el.innerHTML = pieceHTML(p); }
+    if(el.dataset.k !== pieceKey(p)){ el.dataset.k = pieceKey(p); el.innerHTML = pieceHTML(p); }
     el.className = cls; el.dataset.i = i;
     el.style.transform = pos(i);
   });
@@ -491,7 +538,49 @@ function goalText(g){
   if(g.type === 'sand') return `Ryd alt ${nm.sand}`;
   if(g.type === 'bush') return `Ryd alle ${nm.bush}`;
   if(g.type === 'cup') return `Få ${g.n} ${nm.cup} ned i bunden`;
+  if(g.type === 'net') return `Befri alle brikker fra ${nm.net}`;
+  if(g.type === 'moss') return `Fjern al ${nm.moss}`;
+  if(g.type === 'make') return `Lav ${g.n} ${MAKENAME[g.s][g.n === 1 ? 0 : 1]}`;
+  if(g.type === 'combo') return `Byt to specialbrikker sammen ${g.n === 1 ? 'én gang' : g.n + ' gange'}`;
+  if(g.type === 'rain') return `Fjern ${g.n} ${nm.rain}, før de når 0`;
   return '';
+}
+// Sådan løses opgaverne – vises, når en bane starter, og når man trykker på en opgave øverst
+function howTo(g){
+  const nm = GOALNAME[skin];
+  if(g.type === 'score') return 'Lav rækker og kædereaktioner. Specialbrikker og kombinationer af dem giver flest point.';
+  if(g.type === 'collect') return 'Lav rækker med netop den brik. En drive eller bombe i rækken samler mange på én gang.';
+  if(g.type === 'sand') return `${cap(nm.sand)} ligger under brikkerne. Lav rækker oven på felterne – det mørke skal ryddes to gange.`;
+  if(g.type === 'bush') return `${cap(nm.bush)} kan ikke flyttes. Lav rækker lige ved siden af dem, eller ram dem med en special. De mørke skal rammes to gange.`;
+  if(g.type === 'cup') return `${cap(nm.cup)} skal ned i nederste række. Ryd brikkerne under dem, så falder de – en drive i kolonnen hjælper.`;
+  if(g.type === 'net') return `Brikker i ${nm.net} kan ikke byttes. Byt andre brikker, så der kommer tre ens på række sammen med brikken – eller ram den med en special. Dobbelt ${nm.net} skal rammes to gange.`;
+  if(g.type === 'moss') return `${cap(nm.moss)} ligger under brikkerne og forsvinder, når brikken oven på ryddes. Ryd lidt mindst hvert andet træk, ellers breder den sig.`;
+  if(g.type === 'make') return g.s === 'drive' ? 'En drive får du ved at lave fire ens på række.' : g.s === 'bomb' ? 'En bombe får du ved at lave et L eller T af fem ens.' : 'En hole in one får du ved at lave fem ens på række.';
+  if(g.type === 'combo') return 'Lav to specialbrikker (drive, bombe eller hole in one) ved siden af hinanden, og byt dem med hinanden.';
+  if(g.type === 'rain') return `Brikker med ${skin === 'jul' ? '❄' : '☔'} tæller ned for hvert træk. Lav en række med brikken, før tallet når 0 – ellers er banen tabt. Tag den med det laveste tal først.`;
+  return '';
+}
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+// Forhindringer på dagens bane (den har ingen mål, men kan have sand, buske, net og mos)
+function obstacleGoals(st){
+  const out = [];
+  if(st.sand.some(Boolean)) out.push({type: 'sand'});
+  if(st.bush.some(Boolean)) out.push({type: 'bush'});
+  if(st.grid.some(p => p && p.n)) out.push({type: 'net'});
+  if(st.moss.some(Boolean)) out.push({type: 'moss'});
+  return out;
+}
+function showIntro(st, help){
+  const daily = game && game.kind === 'dag';
+  const goals = daily ? obstacleGoals(st) : (st.def.goals || []);
+  if(daily && !goals.length && !help) return;
+  const title = daily ? 'Dagens bane' : `Bane ${game.n} · ${esc(st.def.navn)}`;
+  const sub = daily ? `${st.def.moves} træk – flest point vinder. Forhindringerne giver ekstra point, når de ryddes.` : `${st.def.moves} træk. ${goals.length > 1 ? 'Klar alle opgaverne' : 'Klar opgaven'} for at vinde banen.`;
+  $('introbox').innerHTML = `<h3>${title}</h3><div class="sub2">${sub}</div>
+    <ul class="howto">${goals.map(g => `<li>${g.type === 'score' ? '<span class="gi" style="font-size:20px">🎯</span>' : goalIcon(g)}<div><b>${esc(daily ? cap(GOALNAME[skin][g.type] || '') : goalText(g))}</b><span class="h">${esc(howTo(g))}</span></div></li>`).join('')}</ul>
+    <div class="row"><button class="btn primary big" type="button" id="introGo">${help ? 'Fortsæt' : 'Spil'}</button></div>`;
+  $('introov').hidden = false;
+  $('introGo').addEventListener('click', () => { $('introov').hidden = true; });
 }
 function renderAll(st){ renderCells(st); renderPieces(st); renderHud(st); }
 
@@ -536,7 +625,9 @@ async function playFrames(frames){
       if(f.combo) shout(f.combo + '!', 'purple');
       else if(f.cascade >= 2 && WORDS[skin][Math.min(5, f.cascade)]) shout(WORDS[skin][Math.min(5, f.cascade)], f.cascade >= 4 ? 'gold' : '');
       maxCascade = Math.max(maxCascade, f.cascade || 1);
-      renderCells(f); renderHud(Object.assign({}, game.st, {score: f.score, moves: f.moves, sand: f.sand, bush: f.bush}));
+      renderCells(f); renderHud(Object.assign({}, game.st, {score: f.score, moves: f.moves, sand: f.sand, bush: f.bush, moss: f.moss || game.st.moss}));
+      // net, der ryger, rystes kort
+      (f.netHit || []).forEach(id => { const el = els.get(id); if(el){ el.classList.remove('nethit'); void el.offsetWidth; el.classList.add('nethit'); } });
       // nye specials får en lille "født"-animation
       await wait(REDUCED ? 60 : 230);
       renderPieces(f);
@@ -546,6 +637,8 @@ async function playFrames(frames){
     if(f.spawned){ renderPieces(f, f.spawned); renderCells(f); await wait(REDUCED ? 60 : 250); continue; }
     if(f.bonusMark){ renderPieces(f); $('hMovesN').textContent = Math.max(0, f.moves); await wait(REDUCED ? 30 : bonusSlow ? 320 : 130); continue; }
     if(f.shuffled){ shout('Blander…'); renderPieces(f); await wait(500); continue; }
+    if(f.spread !== undefined){ renderCells(f); await wait(REDUCED ? 60 : 380); continue; }
+    if(f.rainOut !== undefined){ renderPieces(f); sound.lose(); shout(skin === 'jul' ? 'Snestormen kom!' : 'Regnbygen nåede ned!', ''); await wait(1300); continue; }
     if(f.final){ renderHud(game.st); continue; }
     renderPieces(f); renderCells(f);
   }
@@ -558,7 +651,16 @@ async function doSwap(a, b){
   sel = -1; markSel();
   const before = game.st.score;
   const r = E.trySwap(game.st, a, b);
-  if(!r.ok){ if(r.frames){ sound.bad(); await playFrames(r.frames); } armHint(); return; }
+  if(!r.ok){
+    if(r.locked !== undefined){
+      sound.bad();
+      const p = game.st.grid[r.locked], el = p && els.get(p.id);
+      if(el){ el.classList.remove('locked'); void el.offsetWidth; el.classList.add('locked'); }
+      toast(skin === 'jul' ? 'Brikken er bundet med gavebånd – lav en række med den' : 'Brikken sidder i et golfnet – lav en række med den');
+    }
+    if(r.frames){ sound.bad(); await playFrames(r.frames); }
+    armHint(); return;
+  }
   saveGame();
   const wasDone = game.st.done;
   const idx = wasDone ? r.frames.findIndex(f => f.bonusMark) : -1;
@@ -583,7 +685,7 @@ let down = null;
 function cellAt(ev){ const r = $('pieces').getBoundingClientRect(); const c = Math.floor((ev.clientX - r.left) / cellPx), rr = Math.floor((ev.clientY - r.top) / cellPx); return c >= 0 && c < 8 && rr >= 0 && rr < 8 ? rr * 8 + c : -1; }
 function markSel(){ els.forEach(el => el.classList.toggle('sel', +el.dataset.i === sel)); }
 $('boardwrap').addEventListener('pointerdown', ev => {
-  if(busy || !game || game.st.done || !$('endov').hidden) return;
+  if(busy || !game || game.st.done || !$('endov').hidden || !$('introov').hidden || ev.target.closest('.endov')) return;
   const i = cellAt(ev); if(i < 0 || !game.st.grid[i]) return;
   down = {i, x: ev.clientX, y: ev.clientY, moved: false};
   try{ $('boardwrap').setPointerCapture(ev.pointerId); }catch(e){}
@@ -638,6 +740,7 @@ function finish(){
 }
 function showEnd(){
   const st = game.st, box = $('endbox');
+  $('introov').hidden = true;
   $('endov').hidden = false;
   if(game.kind === 'dag'){
     const r = me && dayRows ? dayRows.find(x => x.uid === me.uid) : null;
@@ -653,7 +756,7 @@ function showEnd(){
       <div class="row" style="margin-top:6px"><button class="btn ghost" type="button" id="endHome">Oversigt</button></div>`;
   }else{
     const miss = E.goalStatus(st).filter(x => !x.done).map(x => goalText(x.g)).join(', ');
-    box.innerHTML = `<div class="big">Ingen flere træk</div><div class="muted" style="margin:6px 0">Mangler: ${esc(miss)}</div><div class="score">${fmt(st.score)}</div>
+    box.innerHTML = `<div class="big">${st.failed === 'rain' ? (skin === 'jul' ? 'Snestormen kom!' : 'Regnbygen nåede ned!') : 'Ingen flere træk'}</div><div class="muted" style="margin:6px 0">Mangler: ${esc(miss)}</div><div class="score">${fmt(st.score)}</div>
       <div class="row"><button class="btn primary" type="button" id="endRetry">↺ Prøv igen</button><button class="btn ghost" type="button" id="endHome">Oversigt</button></div>`;
   }
   const on = (id, fn) => { const b = $(id); if(b) b.addEventListener('click', fn); };
@@ -810,6 +913,7 @@ $('btnNext').addEventListener('click', () => startLevel(+$('btnNext').dataset.n)
 $('btnMore').addEventListener('click', () => { showUpTo += 20; renderHome(); });
 $('btnHome').addEventListener('click', () => { if(busy) return; goHome(); });
 $('btnRetry').addEventListener('click', () => { if(busy || !game || game.kind === 'dag') return; if(game.st.movesUsed && !game.st.done && !confirm('Start banen forfra?')) return; LS.del(KEY_CUR); startLevel(game.n); });
+$('hGoals').addEventListener('click', () => { if(game && !busy) showIntro(game.st, true); });
 const toggleSound = () => { soundOn = !soundOn; LS.set('birdie-lyd', soundOn); renderSettings(); if(soundOn) sound.pop(1); };
 $('btnSound').addEventListener('click', toggleSound);
 $('btnSound2').addEventListener('click', toggleSound);
