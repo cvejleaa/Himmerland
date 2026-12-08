@@ -493,8 +493,8 @@
   // Birdie-bonus: først udløses specials på brættet, så bliver resterende træk til drives, der fyrer af
   function bonus(st, frames){
     st.specialsFired = fireSpecials(st, frames);
-    const n = Math.min(st.moves, 15);
-    for(let k = 0; k < n; k++){
+    // Alle sparede træk bliver til drives (ingen øvre grænse)
+    while(st.moves > 0){
       const cand = []; st.grid.forEach((p, i) => { if(p && p.c < COLORS && !p.s) cand.push(i); });
       if(!cand.length) break;
       const i = cand[rint(st, cand.length)];
@@ -507,7 +507,9 @@
       cascadeLoop(st, frames, null, 2);
     }
     st.specialsFired += fireSpecials(st, frames);
-    st.score += Math.max(0, st.moves) * 500; st.moves = 0;
+    // Nødudgang: er der ingen almindelige brikker at gøre til drives, tælles resten ned (500 point hver)
+    while(st.moves > 0){ st.moves--; st.score += 500; frames.push(snapshot(st, {tick: true})); }
+    st.moves = 0;
     frames.push(snapshot(st, {final: true}));
   }
   function stars(st){ const s = st.def.stars || [0, 0, 0]; return !st.won ? 0 : st.score >= s[2] ? 3 : st.score >= s[1] ? 2 : 1; }
@@ -571,8 +573,8 @@
     {"navn":"Bunkeren","moves":18,"colors":5,"layout":["########","########","##ssss##","##ssss##","##ssss##","##ssss##","########","########"],"goals":[{"type":"sand"}],"stars":[17900,26800,34400]},
     {"navn":"Flag og tees","moves":13,"colors":5,"layout":["######..","######..","########","########","########","########","..######","..######"],"goals":[{"type":"collect","c":1,"n":20},{"type":"collect","c":2,"n":20}],"stars":[8200,16300,20800]},
     {"navn":"Buskadset","moves":12,"colors":5,"layout":["########","########","########","##bbbb##","########","########","########","########"],"goals":[{"type":"bush"}],"stars":[10300,11700,15800]},
-    {"navn":"Pokalen","moves":31,"colors":5,"goals":[{"type":"cup","n":1,"max":1}],"stars":[31600,44300,55800]},
-    {"navn":"Dyb bunker","moves":24,"colors":5,"layout":["########","#ssssss#","#sSSSSs#","#sS##Ss#","#sS##Ss#","#sSSSSs#","#ssssss#","########"],"goals":[{"type":"sand"}],"stars":[26300,52700,59900]},
+    {"navn":"Pokalen","moves":31,"colors":5,"goals":[{"type":"cup","n":1,"max":1}],"stars":[34600,46000,60300]},
+    {"navn":"Dyb bunker","moves":24,"colors":5,"layout":["########","#ssssss#","#sSSSSs#","#sS##Ss#","#sS##Ss#","#sSSSSs#","#ssssss#","########"],"goals":[{"type":"sand"}],"stars":[26300,52700,60400]},
     {"navn":"Dogleg","moves":18,"colors":6,"layout":["#####...","#####...","#####...","########","########","...#####","...#####","...#####"],"goals":[{"type":"score","n":8500}],"stars":[8500,11400,14100]},
     {"navn":"Hul 10","moves":14,"colors":5,"layout":["########","#b####b#","########","##ssss##","##ssss##","########","#b####b#","########"],"goals":[{"type":"sand"},{"type":"bush"}],"stars":[8800,23700,38300]},
     {"navn":"Timeglasset","moves":18,"colors":5,"layout":["########",".######.","..####..","...##...","...##...","..####..",".######.","########"],"goals":[{"type":"score","n":10500}],"stars":[10500,13000,17900]},
@@ -581,46 +583,46 @@
     {"navn":"Hækken","moves":13,"colors":5,"layout":["########","########","bbbbbbbb","########","########","bbbbbbbb","########","########"],"goals":[{"type":"bush"}],"stars":[11500,17600,29300]},
     {"navn":"Strandbunker","moves":16,"colors":5,"layout":["########","ssssssss","########","########","########","########","ssssssss","########"],"goals":[{"type":"sand"}],"stars":[19100,41800,52300]},
     {"navn":"Krydset","moves":20,"colors":6,"layout":["...##...","...##...","...##...","########","########","...##...","...##...","...##..."],"goals":[{"type":"score","n":6500}],"stars":[6500,7900,9400]},
-    {"navn":"Pokal i buskene","moves":36,"colors":5,"layout":["########","########","########","b##bb##b","########","########","########","########"],"goals":[{"type":"cup","n":2,"max":1},{"type":"bush"}],"stars":[34800,63800,82300]},
+    {"navn":"Pokal i buskene","moves":36,"colors":5,"layout":["########","########","########","b##bb##b","########","########","########","########"],"goals":[{"type":"cup","n":2,"max":1},{"type":"bush"}],"stars":[37500,64600,83000]},
     {"navn":"Dobbeltsand","moves":31,"colors":6,"layout":["########","#sSSSSs#","#ssssss#","########","########","#ssssss#","#sSSSSs#","########"],"goals":[{"type":"sand"}],"stars":[15200,28600,35300]},
     {"navn":"Skoven","moves":20,"colors":6,"layout":["#b####b#","##B##B##","########","B######B","B######B","########","##B##B##","#b####b#"],"goals":[{"type":"bush"}],"stars":[14600,16800,24300]},
     {"navn":"Hul 20","moves":24,"colors":6,"layout":["########","#ssbbss#","#ssbbss#","########","########","#ssbbss#","#ssbbss#","########"],"goals":[{"type":"sand"},{"type":"bush"}],"stars":[17400,22900,28900]},
     {"navn":"Tragten","moves":26,"colors":5,"layout":["########","########",".######.",".######.","..####..","..####..","...##...","...##..."],"goals":[{"type":"cup","n":3,"max":3}],"stars":[18100,24100,30700]},
     {"navn":"Søjlerne","moves":35,"colors":6,"layout":["#.#..#.#","########","########","########","########","########","########","#.#..#.#"],"goals":[{"type":"collect","c":0,"n":30},{"type":"collect","c":3,"n":30}],"stars":[20900,31000,32900]},
-    {"navn":"Sandslottet","moves":40,"colors":6,"layout":["########","sss##sss","sss##sss","########","########","sss##sss","sss##sss","########"],"goals":[{"type":"sand"}],"stars":[20700,34300,41200]},
+    {"navn":"Sandslottet","moves":40,"colors":6,"layout":["########","sss##sss","sss##sss","########","########","sss##sss","sss##sss","########"],"goals":[{"type":"sand"}],"stars":[21700,35200,42600]},
     {"navn":"Labyrinten","moves":28,"colors":6,"layout":["########","#BBBBBB#","########","#B####B#","#B####B#","########","#BBBBBB#","########"],"goals":[{"type":"bush"}],"stars":[18200,26200,31000]},
-    {"navn":"Pokaljagt","moves":36,"colors":6,"layout":[".######.","########","########","##bbbb##","########","########","########",".######."],"goals":[{"type":"cup","n":2,"max":2},{"type":"bush"}],"stars":[26300,34500,38800]},
+    {"navn":"Pokaljagt","moves":36,"colors":6,"layout":[".######.","########","########","##bbbb##","########","########","########",".######."],"goals":[{"type":"cup","n":2,"max":2},{"type":"bush"}],"stars":[27500,35500,39600]},
     {"navn":"Diamanten","moves":23,"colors":6,"layout":["...##...","..####..",".#SSSS#.","##SSSS##","##SSSS##",".#SSSS#.","..####..","...##..."],"goals":[{"type":"sand"}],"stars":[9400,11800,13500]},
-    {"navn":"Alt på én gang","moves":42,"colors":6,"layout":["########","#sbssbs#","########","#S####S#","#S####S#","########","#sbssbs#","########"],"goals":[{"type":"sand"},{"type":"bush"},{"type":"cup","n":1,"max":1}],"stars":[25100,38400,42800]},
+    {"navn":"Alt på én gang","moves":42,"colors":6,"layout":["########","#sbssbs#","########","#S####S#","#S####S#","########","#sbssbs#","########"],"goals":[{"type":"sand"},{"type":"bush"},{"type":"cup","n":1,"max":1}],"stars":[26200,39300,43700]},
     {"navn":"Hjertet","moves":28,"colors":6,"layout":[".##..##.","########","########","########",".######.","..####..","...##...","...##..."],"goals":[{"type":"collect","c":0,"n":22},{"type":"collect","c":1,"n":22},{"type":"collect","c":2,"n":22},{"type":"collect","c":3,"n":22},{"type":"collect","c":4,"n":22},{"type":"collect","c":5,"n":22}],"stars":[16900,20400,23800]},
     {"navn":"Muren","moves":36,"colors":6,"layout":["########","########","BBBBBBBB","SSSSSSSS","SSSSSSSS","BBBBBBBB","########","########"],"goals":[{"type":"sand"},{"type":"bush"}],"stars":[28500,37500,46300]},
-    {"navn":"Mesterskabet","moves":41,"colors":6,"layout":["#s####s#","sbSssSbs","#s####s#","##sBBs##","##sBBs##","#s####s#","sbSssSbs","#s####s#"],"goals":[{"type":"sand"},{"type":"bush"},{"type":"cup","n":1,"max":1}],"stars":[34200,39900,49000]},
+    {"navn":"Mesterskabet","moves":41,"colors":6,"layout":["#s####s#","sbSssSbs","#s####s#","##sBBs##","##sBBs##","#s####s#","sbSssSbs","#s####s#"],"goals":[{"type":"sand"},{"type":"bush"},{"type":"cup","n":1,"max":1}],"stars":[34200,39900,49300]},
     // 31–45: de nye udfordringer (golfnet, mos, specialmål, regnbyger) introduceres én ad gangen og blandes så
-    {"navn":"Golfnettet","moves":23,"colors":5,"layout":["########","########","##nnnn##","##nnnn##","########","########","########","########"],"goals":[{"type":"net"}],"stars":[22700,39800,44000]},
+    {"navn":"Golfnettet","moves":23,"colors":5,"layout":["########","########","##nnnn##","##nnnn##","########","########","########","########"],"goals":[{"type":"net"}],"stars":[23200,41000,44900]},
     {"navn":"Mos på greenen","moves":16,"colors":5,"layout":["########","########","#m####m#","##mmmm##","##mmmm##","#m####m#","########","########"],"goals":[{"type":"moss"}],"stars":[13000,40100,54400]},
     {"navn":"Bombemageren","moves":20,"colors":5,"goals":[{"type":"make","s":"bomb","n":3}],"stars":[19900,37600,55700]},
-    {"navn":"Regnvejr","moves":19,"colors":5,"goals":[{"type":"rain","n":4,"t":10,"max":2}],"stars":[19200,31700,44200]},
-    {"navn":"Drivebanen","moves":30,"colors":6,"layout":["#####...","#####...","#####...","########","########","...#####","...#####","...#####"],"goals":[{"type":"make","s":"drive","n":4}],"stars":[15100,18300,20900]},
-    {"navn":"Dobbeltnet","moves":35,"colors":5,"layout":["########","#nNNNNn#","########","########","########","########","#nNNNNn#","########"],"goals":[{"type":"net"}],"stars":[47900,68800,85900]},
-    {"navn":"Mos i bunkeren","moves":24,"colors":6,"layout":["########","#ssssss#","#ssssss#","########","#mm##mm#","########","########","########"],"goals":[{"type":"sand"},{"type":"moss"}],"stars":[17900,25700,32200]},
-    {"navn":"Krydsfeltet","moves":30,"colors":5,"layout":[".######.","########","########","########","########","########","########",".######."],"goals":[{"type":"combo","n":1},{"type":"make","s":"drive","n":2}],"stars":[31300,40500,58200]},
-    {"navn":"Skybrud","moves":37,"colors":6,"goals":[{"type":"rain","n":5,"t":10,"max":2},{"type":"collect","c":2,"n":18}],"stars":[19900,27900,34300]},
-    {"navn":"Hole in one-jagten","moves":36,"colors":5,"goals":[{"type":"make","s":"color","n":2}],"stars":[38000,61300,78200]},
-    {"navn":"Net i buskene","moves":48,"colors":6,"layout":["########","#b####b#","##nnnn##","##nnnn##","##nnnn##","##nnnn##","#b####b#","########"],"goals":[{"type":"net"},{"type":"bush"}],"stars":[29800,37500,47000]},
-    {"navn":"Mos og pokaler","moves":29,"colors":5,"layout":["########","########","#m####m#","########","########","#m####m#","########","########"],"goals":[{"type":"moss"},{"type":"cup","n":2,"max":2}],"stars":[21500,48200,63000]},
-    {"navn":"Byger over nettet","moves":48,"colors":6,"layout":["########","########","########","nn####nn","nn####nn","########","########","########"],"goals":[{"type":"rain","n":4,"t":9,"max":2},{"type":"net"}],"stars":[34200,43800,52400]},
-    {"navn":"Specialisten","moves":54,"colors":6,"goals":[{"type":"make","s":"bomb","n":2},{"type":"make","s":"drive","n":3},{"type":"combo","n":1}],"stars":[33600,48800,55100]},
-    {"navn":"Stormen","moves":52,"colors":6,"layout":["########","###r####","########","##nnnn##","##nnnn##","###mm###","########","########"],"goals":[{"type":"net"},{"type":"moss"},{"type":"rain","n":2,"t":15,"max":1}],"stars":[34300,42000,51000]}
+    {"navn":"Regnvejr","moves":19,"colors":5,"goals":[{"type":"rain","n":4,"t":10,"max":2}],"stars":[22700,32300,44200]},
+    {"navn":"Drivebanen","moves":30,"colors":6,"layout":["#####...","#####...","#####...","########","########","...#####","...#####","...#####"],"goals":[{"type":"make","s":"drive","n":4}],"stars":[15800,18800,21400]},
+    {"navn":"Dobbeltnet","moves":35,"colors":5,"layout":["########","#nNNNNn#","########","########","########","########","#nNNNNn#","########"],"goals":[{"type":"net"}],"stars":[50700,69300,86400]},
+    {"navn":"Mos i bunkeren","moves":24,"colors":6,"layout":["########","#ssssss#","#ssssss#","########","#mm##mm#","########","########","########"],"goals":[{"type":"sand"},{"type":"moss"}],"stars":[18200,25700,32200]},
+    {"navn":"Krydsfeltet","moves":30,"colors":5,"layout":[".######.","########","########","########","########","########","########",".######."],"goals":[{"type":"combo","n":1},{"type":"make","s":"drive","n":2}],"stars":[33700,44100,58900]},
+    {"navn":"Skybrud","moves":37,"colors":6,"goals":[{"type":"rain","n":5,"t":10,"max":2},{"type":"collect","c":2,"n":18}],"stars":[22300,29500,37700]},
+    {"navn":"Hole in one-jagten","moves":36,"colors":5,"goals":[{"type":"make","s":"color","n":2}],"stars":[49500,62700,79400]},
+    {"navn":"Net i buskene","moves":48,"colors":6,"layout":["########","#b####b#","##nnnn##","##nnnn##","##nnnn##","##nnnn##","#b####b#","########"],"goals":[{"type":"net"},{"type":"bush"}],"stars":[33100,40700,49200]},
+    {"navn":"Mos og pokaler","moves":29,"colors":5,"layout":["########","########","#m####m#","########","########","#m####m#","########","########"],"goals":[{"type":"moss"},{"type":"cup","n":2,"max":2}],"stars":[21500,48200,63600]},
+    {"navn":"Byger over nettet","moves":48,"colors":6,"layout":["########","########","########","nn####nn","nn####nn","########","########","########"],"goals":[{"type":"rain","n":4,"t":9,"max":2},{"type":"net"}],"stars":[37800,47100,54100]},
+    {"navn":"Specialisten","moves":54,"colors":6,"goals":[{"type":"make","s":"bomb","n":2},{"type":"make","s":"drive","n":3},{"type":"combo","n":1}],"stars":[39500,51300,56600]},
+    {"navn":"Stormen","moves":52,"colors":6,"layout":["########","###r####","########","##nnnn##","##nnnn##","###mm###","########","########"],"goals":[{"type":"net"},{"type":"moss"},{"type":"rain","n":2,"t":15,"max":1}],"stars":[36800,43400,53200]}
   ];
   // Seks nye udfordringer introduceres langsomt – én for hver 20. bane – med hver sin håndlavede introbane.
   // Fra introbanen kan typen også dukke op i de blandede baner (UNLOCK).
   const INTRO = {
     60: {"navn":"Skattekisterne","moves":14,"colors":6,"layout":["########","#K####K#","########","##KkkK##","##KkkK##","########","#K####K#","########"],"goals":[{"type":"chest"}],"stars":[19900,24800,30100]},
-    80: {"navn":"Kædereaktionen","moves":38,"colors":6,"goals":[{"type":"chain","k":4,"n":2}],"stars":[25200,29300,32500]},
+    80: {"navn":"Kædereaktionen","moves":38,"colors":6,"goals":[{"type":"chain","k":4,"n":2}],"stars":[27500,30100,33500]},
     100: {"navn":"Frost på greenen","moves":29,"colors":6,"layout":["########","########","#iIIIIi#","#IJJJJI#","#iIIIIi#","########","########","########"],"goals":[{"type":"ice"}],"stars":[16500,22400,25900]},
     120: {"navn":"Gåsejagten","moves":16,"colors":6,"goals":[{"type":"goose","n":8,"max":2}],"stars":[11200,16800,22900]},
     140: {"navn":"Transportbåndet","moves":21,"colors":6,"layout":["########","########",">>>>>>>>","########","########","<<<<<<<<","########","########"],"goals":[{"type":"collect","c":1,"n":35},{"type":"collect","c":4,"n":35}],"stars":[29200,34400,44400]},
-    160: {"navn":"Hullet i fairwayen","moves":35,"colors":6,"layout":["########","########","########","########","########","########","########","..######"],"portals":[[2,5]],"goals":[{"type":"cup","n":2,"max":2}],"stars":[26100,42300,51200]}
+    160: {"navn":"Hullet i fairwayen","moves":35,"colors":6,"layout":["########","########","########","########","########","########","########","..######"],"portals":[[2,5]],"goals":[{"type":"cup","n":2,"max":2}],"stars":[26700,42500,53300]}
   };
   const UNLOCK = {chest: 60, chain: 80, ice: 100, goose: 120, belt: 140, portal: 160};
   const TEMPLATES = L => [
