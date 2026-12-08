@@ -507,7 +507,9 @@
       cascadeLoop(st, frames, null, 2);
     }
     st.specialsFired += fireSpecials(st, frames);
-    st.score += Math.max(0, st.moves) * 500; st.moves = 0;
+    // Træk ud over de 15 drives tælles ned ét ad gangen (500 point hver), så tælleren ikke springer til 0
+    while(st.moves > 0){ st.moves--; st.score += 500; frames.push(snapshot(st, {tick: true})); }
+    st.moves = 0;
     frames.push(snapshot(st, {final: true}));
   }
   function stars(st){ const s = st.def.stars || [0, 0, 0]; return !st.won ? 0 : st.score >= s[2] ? 3 : st.score >= s[1] ? 2 : 1; }

@@ -710,6 +710,7 @@ async function playFrames(frames, partial){
     if(f.belt){ $('cells').classList.remove('beltmove'); void $('cells').offsetWidth; $('cells').classList.add('beltmove'); renderPieces(f); await wait(REDUCED ? 60 : 360); continue; }
     if(f.geese){ renderPieces(f); await wait(REDUCED ? 40 : 260); continue; }
     if(f.rainOut !== undefined){ renderPieces(f); sound.lose(); shout(skin === 'jul' ? 'Snestormen kom!' : 'Regnbygen nåede ned!', ''); await wait(1300); continue; }
+    if(f.tick){ renderHud(Object.assign({}, game.st, {score: f.score, moves: f.moves})); floatScore(f.score - lastScore, []); lastScore = f.score; sound.tone(880 + 40 * (f.moves % 6), 0.05, 'triangle', 0.06); await wait(REDUCED ? 20 : 110); continue; }
     if(f.final){ renderHud(game.st); continue; }
     renderPieces(f); renderCells(f);
   }
