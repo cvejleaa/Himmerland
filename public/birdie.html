@@ -675,7 +675,8 @@ function shout(text, cls){
 }
 
 /* ---------- afspilning af et træk ---------- */
-async function playFrames(frames){
+// partial: der kommer flere billeder bagefter (fx Birdie-bonus) – vis ikke slutstillingen endnu
+async function playFrames(frames, partial){
   busy = true; clearHint();
   let maxCascade = 1;
   for(const f of frames){
@@ -710,7 +711,7 @@ async function playFrames(frames){
     if(f.final){ renderHud(game.st); continue; }
     renderPieces(f); renderCells(f);
   }
-  renderAll(game.st); lastScore = game.st.score;
+  if(!partial){ renderAll(game.st); lastScore = game.st.score; }
   busy = false;
   return maxCascade;
 }
@@ -735,7 +736,7 @@ async function doSwap(a, b){
   if(idx >= 0){
     // Finalen: vis udråb, inden specials og de sidste træk fyrer af
     if(idx > 0){
-      await playFrames(r.frames.slice(0, idx));
+      await playFrames(r.frames.slice(0, idx), true);
       // Tydeligt: opgaven er overstået; specials udløses, og resterende træk bliver til point – de forsvinder ikke
       const n = game.st.bonusMoves || 0, goalLevel = !E.scoreOnly(game.st) && !game.st.def.endless;
       const bn = skin === 'jul' ? 'Julebonus' : 'Birdie-bonus';
