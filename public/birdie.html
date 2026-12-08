@@ -159,8 +159,10 @@ body.jul .pc.rainy .chip{box-shadow:0 0 0 3px #6d93b8,inset 0 -3px 0 rgba(0,0,0,
 body.jul .pc .rain{background:#6d93b8}
 .cell.moss{background:#3d5e1a;background-image:radial-gradient(#b6e36a 1.8px,transparent 2.4px),radial-gradient(#6f9b2c 1.6px,transparent 2.2px);background-size:7px 7px,8px 8px;background-position:0 0,3px 4px;box-shadow:inset 0 0 0 2px #24380d;border-radius:30%!important}
 .pc.onmoss .chip{box-shadow:0 0 0 3px #b6e36a,0 0 0 5.5px #3d5e1a,inset 0 -3px 0 rgba(0,0,0,.18)}
-body.jul .pc.onmoss .chip{box-shadow:0 0 0 3px #fff,0 0 0 5.5px #7fb6e8,inset 0 -3px 0 rgba(0,0,0,.18)}
-body.jul .cell.moss{background:#cfe6f7;background-image:radial-gradient(#fff 1.6px,transparent 2.2px),radial-gradient(#9cc6e8 1.2px,transparent 1.8px);box-shadow:inset 0 0 0 2px #fff}
+/* jul: rimfrost skal kunne ses på det lyse bræt – mørkeblå ring, hvide iskrystaller og et ❄ i hjørnet */
+body.jul .pc.onmoss .chip{box-shadow:0 0 0 2.5px #fff,0 0 0 6px #1f4f8a,inset 0 -3px 0 rgba(0,0,0,.18)}
+body.jul .pc.onmoss::before{content:"❄";position:absolute;right:-4%;bottom:-6%;z-index:4;width:40%;height:40%;border-radius:50%;background:#1f4f8a;color:#fff;font-size:clamp(9px,2.8vw,13px);line-height:1;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;pointer-events:none}
+body.jul .cell.moss{background:#1f4f8a;background-image:radial-gradient(#fff 1.6px,transparent 2.3px),radial-gradient(#9cc6e8 1.3px,transparent 1.9px);box-shadow:inset 0 0 0 2px #fff}
 .cell.grow{animation:grow .45s ease-out}
 @keyframes grow{0%{transform:scale(.4);opacity:.3}70%{transform:scale(1.08)}100%{transform:none}}
 .pc.locked .chip{animation:shake .3s}
