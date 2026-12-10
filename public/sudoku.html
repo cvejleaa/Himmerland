@@ -114,6 +114,14 @@ tr.me td{background:var(--green-3);font-weight:700}
 .brow .s{font-size:.78rem;color:var(--muted)}
 .brow .t{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
 .brow .t small{display:block;font-weight:500;font-size:.72rem;color:var(--muted)}
+.bsum{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 0;font-size:.85rem;color:var(--muted)}
+.linkbtn{background:none;border:0;padding:4px 0;color:var(--green-2);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+tr.pick{cursor:pointer}
+tr.pick:hover td{background:var(--green-3)}
+tr.pick td:first-child{white-space:nowrap}
+tr.pick td:first-child::after{content:' ›';color:var(--muted);font-weight:700}
+.streak > div.pick{cursor:pointer}
+.streak > div.pick:hover{border-color:var(--green-2)}
 input.codein{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 1rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase}
 .err{color:var(--danger);font-size:.85rem;min-height:1.2em;margin:6px 0 0}
 .cont{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--green);background:var(--green-3);border-radius:12px;margin-top:10px}
@@ -273,9 +281,9 @@ details summary{cursor:pointer;font-weight:600}
   </section>
 
   <section class="card" id="codeCard">
-    <h2>Baner <span class="hint">søg i dine – eller spil en kode</span></h2>
+    <h2>Baner <span class="hint">søg i dine (* = alle) – eller spil en kode</span></h2>
     <form class="row" id="codeForm" autocomplete="off">
-      <input class="codein" type="text" id="codeInput" placeholder="Kode, fx S-K7PM2" maxlength="10" spellcheck="false" aria-label="Banekode">
+      <input class="codein" type="text" id="codeInput" placeholder="Kode, fx S-K7PM2 – eller S-*" maxlength="30" spellcheck="false" aria-label="Banekode">
       <button class="btn primary" type="submit">Spil</button>
     </form>
     <p class="err" id="codeErr"></p>
@@ -317,6 +325,7 @@ details summary{cursor:pointer;font-weight:600}
         <li><strong>Start forfra.</strong> Knappen under pladen rydder alle tal og noter (efter en bekræftelse). Uret kører altid videre. I træning og omspil nulstilles fejl og hints; i dagens sudoku og på første forsøg på en bane tæller de stadig, så ranglisten forbliver fair.</li>
         <li><strong>Fremhævning.</strong> Tryk på et felt med et tal – eller på et tal i tastaturet, når intet tomt felt er valgt – så fremhæves alle de samme tal og hjælpetal på pladen.</li>
         <li><strong>Banekoder.</strong> Hver bane har en kode – fx <span class="code">S-K7PM2</span> (L/M/S/E/X for niveauet) og <span class="code">D-261119</span> for dagens sudoku. Samme kode giver altid samme bane. Skriv en kode under <em>Baner</em> for at spille den eller finde den i din historik, og tryk på koden over pladen for at dele den.</li>
+        <li><strong>Find dine resultater.</strong> Søgefeltet under <em>Baner</em> forstår <span class="code">*</span> som jokertegn: <span class="code">*</span> viser alle dine baner, <span class="code">S-*</span> alle svære træningsbaner og <span class="code">D-2612*</span> dagens sudokuer fra december 2026. Du kan også skrive et niveau og <em>dagens</em> eller <em>træning</em>, fx <em>dagens svær</em>. Tryk på et niveau eller <em>Dagens løst</em> i statistikken for at se de baner. Tryk på en bane for at se alle dine forsøg.</li>
         <li><strong>Rangliste pr. bane.</strong> Første gang du løser en bane, mens du er logget ind, kommer du på banens rangliste – med samme straf som dagens sudoku (30 sek. pr. fejl, 60 sek. pr. hint). Spiller du den igen, er det et omspil, der kun tæller i din egen historik.</li>
         <li><strong>Træning.</strong> Fejlmarkering og hint kan bruges frit, men så tæller opgaven som <em>løst med hjælp</em> og ikke i dine bedste tider.</li>
         <li><strong>Uden login.</strong> Alt kan spilles uden login og gemmes på telefonen. Log ind for at komme på highscorelisten og have din statistik med på andre telefoner.</li>
@@ -1094,9 +1103,23 @@ function renderBane(){
   $('btnBanePlay').textContent = todayDay ? (cur && cur.done ? 'Se dagens plade' : cur ? 'Fortsæt dagens' : 'Spil dagens sudoku') : mine.length ? 'Spil igen (omspil)' : 'Spil banen';
   $('btnBanePlay').disabled = todayDay && !cur && !!cloudToday();
 }
-// Egne baner: én række pr. kode med bedste resultat; feltet filtrerer listen
+// Egne baner: én række pr. kode med bedste resultat; feltet filtrerer listen.
+// Søgeord (alle skal passe): dele af en kode, * og ? som jokertegn (S-* = alle svære træningsbaner),
+// et niveau (let, mellem, svær, ekspert, ekstrem) samt "dagens" eller "træning".
+const fold = t => t.toUpperCase().replace(/Æ/g, 'AE').replace(/Ø/g, 'OE').replace(/Å/g, 'AA');
+function baneMatch(b, term){
+  const kode = b.kode.replace('-', ''), day = S.isDayCode(b.kode);
+  if(/[*?]/.test(term)){
+    const re = new RegExp('^' + term.replace(/[^A-Z0-9*?]/g, '').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
+    return re.test(kode);
+  }
+  const t = fold(term).replace(/-/g, '');
+  if(!t) return true;
+  return kode.includes(t) || fold(S.LEVEL_NAMES[b.niveau] || '').startsWith(t) || (day && 'DAGENS'.startsWith(t)) || (!day && 'TRAENING'.startsWith(t));
+}
 function renderBaneList(){
-  const q = $('codeInput').value.toUpperCase().replace(/[\s-]/g, '');
+  const raw = $('codeInput').value.trim().toUpperCase();
+  const terms = raw.split(/\s+/).filter(Boolean);
   const by = new Map();
   myGames.filter(g => g.kode).forEach(g => {
     const b = by.get(g.kode) || {kode: g.kode, niveau: g.niveau, n: 0, best: null, sidst: 0};
@@ -1105,12 +1128,22 @@ function renderBaneList(){
     by.set(g.kode, b);
   });
   let rows = [...by.values()].sort((a, b) => b.sidst - a.sidst);
-  if(q) rows = rows.filter(b => b.kode.replace('-', '').includes(q) || S.LEVEL_NAMES[b.niveau].toUpperCase().startsWith(q));
-  const shown = rows.slice(0, q ? 50 : 8);
+  if(terms.length) rows = rows.filter(b => terms.every(t => baneMatch(b, t)));
+  const shown = terms.length ? rows : rows.slice(0, 8);
+  const tries = rows.reduce((n, b) => n + b.n, 0);
+  const sum = terms.length
+    ? (rows.length ? `<div class="bsum"><span>${rows.length} ${rows.length === 1 ? 'bane' : 'baner'} · ${tries} forsøg</span><button class="linkbtn" type="button" data-filter="">Ryd søgning</button></div>` : '')
+    : rows.length > shown.length ? `<div class="bsum"><span>${rows.length - shown.length} flere</span><button class="linkbtn" type="button" data-filter="*">Vis alle ${rows.length}</button></div>` : '';
   $('baneList').innerHTML = shown.length
-    ? shown.map(b => `<button class="brow" type="button" data-kode="${esc(b.kode)}"><span class="code">${esc(b.kode)}</span><span>${badge(b.niveau)} <span class="s">${esc(new Date(b.sidst).toLocaleDateString('da-DK', {day: 'numeric', month: 'short'}))}${b.n > 1 ? ` · ${b.n} forsøg` : ''}</span></span><span class="t">${fmtT(b.best)}<small>bedste</small></span></button>`).join('') + (rows.length > shown.length ? `<p class="muted" style="margin:4px 0 0">${rows.length - shown.length} flere – søg på koden.</p>` : '')
-    : `<p class="muted" style="margin:0">${q ? 'Ingen af dine baner matcher – tryk Spil for at prøve koden.' : 'Dine spillede baner kommer her med kode og bedste tid.'}</p>`;
+    ? shown.map(b => `<button class="brow" type="button" data-kode="${esc(b.kode)}"><span class="code">${esc(b.kode)}</span><span>${badge(b.niveau)} <span class="s">${esc(new Date(b.sidst).toLocaleDateString('da-DK', {day: 'numeric', month: 'short'}))}${b.n > 1 ? ` · ${b.n} forsøg` : ''}</span></span><span class="t">${fmtT(b.best)}<small>bedste</small></span></button>`).join('') + sum
+    : `<p class="muted" style="margin:0">${terms.length ? 'Ingen af dine baner matcher – tryk Spil for at prøve koden.' : 'Dine spillede baner kommer her med kode og bedste tid.'}</p>`;
   $('baneList').querySelectorAll('.brow').forEach(b => b.addEventListener('click', () => openBane(b.dataset.kode)));
+  $('baneList').querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => setBaneFilter(b.dataset.filter, false)));
+}
+// Sæt søgningen (fx fra et klik i statistikken) og vis listen
+function setBaneFilter(q, scroll){
+  $('codeInput').value = q; $('codeErr').textContent = ''; renderBaneList();
+  if(scroll) $('codeCard').scrollIntoView({behavior: REDUCED ? 'auto' : 'smooth', block: 'start'});
 }
 
 /* ---------- Tegning: forsiden ---------- */
@@ -1207,21 +1240,27 @@ function streaks(){
 function renderStats(){
   $('statHint').textContent = me ? 'følger dit login' : 'gemt på denne telefon';
   const st = streaks();
-  $('streak').innerHTML = `<div><div class="v">${st.days}</div><div class="l">Dagens løst</div></div><div><div class="v">${st.cur}</div><div class="l">Dage i træk</div></div><div><div class="v">${st.best}</div><div class="l">Længste stime</div></div><div><div class="v">${myGames.reduce((n, g) => n + (g.svaere || 0), 0)}</div><div class="l">Svære tal ⭐</div></div>`;
+  $('streak').innerHTML = `<div class="pick" data-filter="dagens" role="button" tabindex="0" title="Vis dine dagens sudokuer"><div class="v">${st.days}</div><div class="l">Dagens løst</div></div><div><div class="v">${st.cur}</div><div class="l">Dage i træk</div></div><div><div class="v">${st.best}</div><div class="l">Længste stime</div></div><div><div class="v">${myGames.reduce((n, g) => n + (g.svaere || 0), 0)}</div><div class="l">Svære tal ⭐</div></div>`;
   const tr = myGames.filter(g => g.type === 'traening');
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   if(!tr.length) $('statTrain').innerHTML = '<p class="muted" style="margin:0">Ingen træningsopgaver løst endnu.</p>';
   else $('statTrain').innerHTML = `<table><thead><tr><th>Træning</th><th class="n">Løst</th><th class="n">Uden hjælp</th><th class="n">Bedste</th><th class="n">Snit</th></tr></thead><tbody>${S.LEVELS.map(l => {
     const all = tr.filter(g => g.niveau === l), clean = all.filter(g => !g.hjaelp).map(g => g.tid);
-    return `<tr><td>${badge(l)}</td><td class="n">${all.length}</td><td class="n">${clean.length}</td><td class="n">${clean.length ? fmtT(Math.min(...clean)) : '–'}</td><td class="n">${clean.length ? fmtT(avg(clean)) : '–'}</td></tr>`;
+    return `<tr${all.length ? ` class="pick" data-filter="træning ${S.LEVEL_NAMES[l].toLowerCase()}" role="button" tabindex="0"` : ''}><td>${badge(l)}</td><td class="n">${all.length}</td><td class="n">${clean.length}</td><td class="n">${clean.length ? fmtT(Math.min(...clean)) : '–'}</td><td class="n">${clean.length ? fmtT(avg(clean)) : '–'}</td></tr>`;
   }).join('')}</tbody></table><p class="muted" style="margin:6px 0 0;font-size:.75rem">Bedste og snit tæller kun opgaver løst uden hjælp.</p>`;
   const dg = myGames.filter(g => g.type === 'dag');
   if(!dg.length) $('statDaily').innerHTML = '';
   else $('statDaily').innerHTML = `<table><thead><tr><th>Dagens</th><th class="n">Dage</th><th class="n">Bedste</th><th class="n">Snit</th></tr></thead><tbody>${S.LEVELS.map(l => {
     const t = dg.filter(g => g.niveau === l).map(g => g.total);
-    return t.length ? `<tr><td>${badge(l)}</td><td class="n">${t.length}</td><td class="n">${fmtT(Math.min(...t))}</td><td class="n">${fmtT(avg(t))}</td></tr>` : '';
+    return t.length ? `<tr class="pick" data-filter="dagens ${S.LEVEL_NAMES[l].toLowerCase()}" role="button" tabindex="0"><td>${badge(l)}</td><td class="n">${t.length}</td><td class="n">${fmtT(Math.min(...t))}</td><td class="n">${fmtT(avg(t))}</td></tr>` : '';
   }).join('')}</tbody></table><p class="muted" style="margin:6px 0 0;font-size:.75rem">Samlet tid inkl. straf for fejl og hints.</p>`;
 }
+// Klik på et niveau eller "Dagens løst" i statistikken viser de baner i listen
+['streak', 'statTrain', 'statDaily'].forEach(id => {
+  const pick = e => { const el = e.target.closest('[data-filter]'); if(el) setBaneFilter(el.dataset.filter, true); };
+  $(id).addEventListener('click', pick);
+  $(id).addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); pick(e); } });
+});
 
 /* ---------- Knapper og taster ---------- */
 $('btnDaily').addEventListener('click', startDaily);
@@ -1234,6 +1273,10 @@ $('codeInput').addEventListener('input', () => { $('codeErr').textContent = ''; 
 $('codeForm').addEventListener('submit', e => {
   e.preventDefault();
   const kode = S.normalizeCode($('codeInput').value);
+  // En søgning, ikke en kode: matcher den præcis én af dine baner, åbnes den; ellers vises bare listen
+  const hits = $('baneList').querySelectorAll('.brow');
+  if(!kode && hits.length === 1){ openBane(hits[0].dataset.kode); return; }
+  if(!kode && hits.length){ $('codeInput').blur(); return; }
   if(!kode){ $('codeErr').textContent = 'Ugyldig kode. En bane-kode ser sådan ud: S-K7PM2 (eller D-261119 for dagens).'; return; }
   if(S.isDayCode(kode) && S.dateOfCode(kode) > today()){ $('codeErr').textContent = 'Den dags sudoku er ikke kommet endnu.'; return; }
   $('codeInput').value = kode; renderBaneList(); openBane(kode);
