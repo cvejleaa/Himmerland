@@ -1135,7 +1135,7 @@ function renderBaneList(){
     ? (rows.length ? `<div class="bsum"><span>${rows.length} ${rows.length === 1 ? 'bane' : 'baner'} · ${tries} forsøg</span><button class="linkbtn" type="button" data-filter="">Ryd søgning</button></div>` : '')
     : rows.length > shown.length ? `<div class="bsum"><span>${rows.length - shown.length} flere</span><button class="linkbtn" type="button" data-filter="*">Vis alle ${rows.length}</button></div>` : '';
   $('baneList').innerHTML = shown.length
-    ? shown.map(b => `<button class="brow" type="button" data-kode="${esc(b.kode)}"><span class="code">${esc(b.kode)}</span><span>${badge(b.niveau)} <span class="s">${esc(new Date(b.sidst).toLocaleDateString('da-DK', {day: 'numeric', month: 'short'}))}${b.n > 1 ? ` · ${b.n} forsøg` : ''}</span></span><span class="t">${fmtT(b.best)}<small>bedste</small></span></button>`).join('') + sum
+    ? shown.map(b => `<button class="brow" type="button" data-kode="${esc(b.kode)}"><span class="code">${esc(b.kode)}</span><span>${badge(b.niveau)} <span class="s">${esc(new Date(b.sidst).toLocaleDateString('da-DK', {day: 'numeric', month: 'short'}))}</span></span><span class="t">${fmtT(b.best)}<small>${b.n > 1 ? `bedste af ${b.n}` : 'tid'}</small></span></button>`).join('') + sum
     : `<p class="muted" style="margin:0">${terms.length ? 'Ingen af dine baner matcher – tryk Spil for at prøve koden.' : 'Dine spillede baner kommer her med kode og bedste tid.'}</p>`;
   $('baneList').querySelectorAll('.brow').forEach(b => b.addEventListener('click', () => openBane(b.dataset.kode)));
   $('baneList').querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => setBaneFilter(b.dataset.filter, false)));
