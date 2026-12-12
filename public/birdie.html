@@ -105,6 +105,7 @@ tr.me td{background:var(--green-3);font-weight:700}
 .goal{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:2px 8px 2px 4px;font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums;background:var(--card)}
 .goal .gi{width:24px;height:24px;flex:0 0 auto}
 .goal.done{border-color:var(--green);background:var(--green-3);color:var(--green)}
+.goal.extra{border-style:dashed}
 .title{font-weight:700;font-size:.95rem;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
 .boardwrap{position:relative;width:min(100%,460px);margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
 .board{position:relative;width:100%;aspect-ratio:1/1;border-radius:14px;background:var(--boardEdge);padding:4px;box-shadow:inset 0 2px 8px rgba(0,0,0,.25)}
@@ -581,11 +582,13 @@ function renderHud(st){
     $('starfill').style.width = Math.min(100, 100 * st.score / max) + '%';
     [...$('starbar').querySelectorAll('em')].forEach((e, k) => { e.style.left = (100 * s[k] / max) + '%'; e.classList.toggle('on', st.score >= s[k] && E.goalsDone(st)); });
   }else $('starbar').hidden = true;
-  const gs = E.goalStatus(st);
+  // Dagens bane har ingen opgaver, men forhindringerne vises (stiplet) med hvor mange der er tilbage – de giver ekstra point
+  const extra = game && game.kind === 'dag';
+  const gs = extra ? E.goalStatus(Object.assign({}, st, {def: Object.assign({}, st.def, {goals: dailyObstacles(st)})})) : E.goalStatus(st);
   $('hGoals').innerHTML = gs.map(x => {
     const left = x.g.type === 'score' ? fmt(Math.max(0, x.need - x.have)) : Math.max(0, x.need - x.have);
     const label = x.g.type === 'score' ? '🎯' : goalIcon(x.g);
-    return `<span class="goal ${x.done ? 'done' : ''}" title="${esc(goalText(x.g))}">${label}${x.done ? '✓' : left}</span>`;
+    return `<span class="goal ${x.done ? 'done' : ''}${extra ? ' extra' : ''}" title="${esc((extra ? 'Ekstra point: ' : '') + goalText(x.g))}">${label}${x.done ? '✓' : left}</span>`;
   }).join('');
 }
 function goalText(g){
@@ -639,13 +642,22 @@ function obstacleGoals(st){
   if(st.moss.some(Boolean)) out.push({type: 'moss'});
   return out;
 }
+// Forhindringer, dagens bane startede med (også dem, der allerede er ryddet)
+function dailyObstacles(st){
+  const out = [];
+  if(st.sandTotal) out.push({type: 'sand'});
+  if(st.bushTotal) out.push({type: 'bush'});
+  if(st.netTotal) out.push({type: 'net'});
+  if(st.mossCleared || st.moss.some(Boolean)) out.push({type: 'moss'});
+  return out;
+}
 function boardFeatures(st){ const out = []; if(st.belt && st.belt.some(Boolean)) out.push({type: 'belt'}); if((st.def.portals || []).length) out.push({type: 'portal'}); return out; }
 function showIntro(st, help){
   const daily = game && game.kind === 'dag';
   const goals = (daily ? obstacleGoals(st) : (st.def.goals || [])).concat(boardFeatures(st));
   if(daily && !goals.length && !help) return;
   const title = daily ? 'Dagens bane' : esc(levelTitle(game.n, st.def));
-  const sub = daily ? `${st.def.moves} træk – flest point vinder. Forhindringerne giver ekstra point, når de ryddes.` : `${st.def.moves} træk. ${goals.length > 1 ? 'Klar alle opgaverne' : 'Klar opgaven'} for at vinde banen.`;
+  const sub = daily ? `${st.def.moves} træk – flest point vinder. Forhindringerne giver ekstra point, når de ryddes${st.sandTotal && !st.def.sandPts ? ` (dog ikke ${GOALNAME[skin].sand}, der først giver point fra 13. december)` : ''}.` : `${st.def.moves} træk. ${goals.length > 1 ? 'Klar alle opgaverne' : 'Klar opgaven'} for at vinde banen.`;
   $('introbox').innerHTML = `<h3>${title}</h3><div class="sub2">${sub}</div>
     <ul class="howto">${goals.map(g => `<li>${g.type === 'score' ? '<span class="gi" style="font-size:20px">🎯</span>' : goalIcon(g)}<div><b>${esc(daily ? cap(GOALNAME[skin][g.type] || '') : goalText(g))}</b><span class="h">${esc(howTo(g))}</span></div></li>`).join('')}</ul>
     <div class="row"><button class="btn primary big" type="button" id="introGo">${help ? 'Fortsæt' : 'Spil'}</button></div>`;
