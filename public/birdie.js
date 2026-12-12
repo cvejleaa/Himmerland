@@ -222,7 +222,7 @@
       popped.push(p.id);
       st.score += PTS * cascade;
       if(p.c < COLORS) st.collected[p.c]++;
-      if(st.sand[i] > 0) st.sand[i]--;
+      if(st.sand[i] > 0){ st.sand[i]--; if(st.def.sandPts) st.score += st.def.sandPts; }   // sand giver point på dagens bane (fra SANDPTS_FROM)
       if(st.moss[i] > 0){ st.moss[i] = 0; st.mossCleared++; st.mossHit = true; st.score += 80; }
       if(p.t > 0){ st.rainCleared++; st.score += 300; }
       st.grid[i] = null;
@@ -712,7 +712,7 @@
   const levelSeed = n => 'birdie-bane-' + n;
   // Dagens bane: 25 træk, så mange point som muligt. Samme bræt og samme påfyldning for alle
   function todayKey(date){ try{ return (date || new Date()).toLocaleDateString('sv-SE', {timeZone: 'Europe/Copenhagen'}); }catch(e){ return new Date().toISOString().slice(0, 10); } }
-  const FINALE_FROM = '2026-12-06', OBSTACLES_FROM = '2026-12-08';
+  const FINALE_FROM = '2026-12-06', OBSTACLES_FROM = '2026-12-08', SANDPTS_FROM = '2026-12-13';
   function daily(key){
     key = key || todayKey();
     const st = {rnd: hashString('birdie-dag-' + key)};
@@ -735,7 +735,10 @@
       tpl = lay.map(r => r.join(''));
     }
     // Finalen (specials udløses efter sidste træk) gælder fra FINALE_FROM, så en dag, der allerede er i gang, forbliver fair
-    return {def: {navn: 'Dagens bane', moves: 25, colors, layout: tpl, goals: [], endless: true, finale: key >= FINALE_FROM}, seed: 'birdie-dag-' + key, dato: key};
+    const def = {navn: 'Dagens bane', moves: 25, colors, layout: tpl, goals: [], endless: true, finale: key >= FINALE_FROM};
+    // Sand gav ingen point før SANDPTS_FROM; fra da giver hvert lag 80 point som golfnet og mos (en dag i gang forbliver fair)
+    if(key >= SANDPTS_FROM) def.sandPts = 80;
+    return {def, seed: 'birdie-dag-' + key, dato: key};
   }
 
   /* ---------- computerspiller (til at afprøve og kalibrere baner) ---------- */
