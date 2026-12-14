@@ -75,7 +75,7 @@ service cloud.firestore {
     }
 
     // Dagens sudoku: ét resultat pr. spiller pr. dag (dokument-id = dato_uid). Kan kun oprettes,
-    // aldrig rettes eller slettes. Samlet tid = tid + 30 sek. pr. fejl + 60 sek. pr. hint.
+    // aldrig rettes eller slettes. Samlet tid = tid + 60 sek. pr. fejl og pr. hint (30 sek. pr. fejl før 15/12-2026).
     match /sudokuResultater/{id} {
       function d(){ return request.resource.data; }
       allow read: if request.auth != null;
@@ -88,7 +88,8 @@ service cloud.firestore {
         && d().tid is int && d().tid >= 20 && d().tid < 86400
         && d().fejl is int && d().fejl >= 0 && d().fejl <= 1000
         && d().hints is int && d().hints >= 0 && d().hints <= 81
-        && d().total == d().tid + d().fejl * 30 + d().hints * 60;
+        && (d().total == d().tid + d().fejl * 60 + d().hints * 60
+          || d().total == d().tid + d().fejl * 30 + d().hints * 60);   // fejl kostede 30 sek. før 15/12-2026
       allow update, delete: if false;
     }
 
@@ -118,7 +119,8 @@ service cloud.firestore {
         && t().tid is int && t().tid >= 20 && t().tid < 86400
         && t().fejl is int && t().fejl >= 0 && t().fejl <= 1000
         && t().hints is int && t().hints >= 0 && t().hints <= 81
-        && t().total == t().tid + t().fejl * 30 + t().hints * 60;
+        && (t().total == t().tid + t().fejl * 60 + t().hints * 60
+          || t().total == t().tid + t().fejl * 30 + t().hints * 60);   // fejl kostede 30 sek. før 15/12-2026
       allow update, delete: if false;
     }
 
