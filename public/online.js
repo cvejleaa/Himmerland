@@ -4,7 +4,7 @@
    (window.__onlineBackend). Firebase indlæses først når Online.init() kaldes. */
 (function(){
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
-  const COL = {users: 'brugere', games: 'terningspil', settings: 'indstillinger', sudoku: 'sudokuResultater', baner: 'sudokuBaner', baneTider: 'sudokuBaneTider', birdie: 'birdieDag'};
+  const COL = {users: 'brugere', games: 'terningspil', settings: 'indstillinger', sudoku: 'sudokuResultater', baner: 'sudokuBaner', baneTider: 'sudokuBaneTider', birdie: 'birdieDag', chip: 'chipDag'};
   const SKIP_AFTER_MS = 3 * 24 * 3600 * 1000;   // efter 3 dage kan de andre springe turen over
 
   /* ---------- Firebase-backend ---------- */
@@ -361,6 +361,38 @@
       const us = await this.backend.db.list(COL.users);
       return us.filter(u => u.birdie && u.birdie.stars).map(u => {
         const st = u.birdie.stars; let baner = 0; while(st[baner + 1]) baner++;
+        return {uid: u.id, navn: u.navn || '?', stjerner: Object.values(st).reduce((a, b) => a + b, 0), baner};
+      }).filter(r => r.stjerner > 0).sort((a, b) => b.stjerner - a.stjerner || b.baner - a.baner);
+    },
+
+    /* ---- Chip (bobleskyder): dagens bane og fremskridt – samme opbygning som Birdie ---- */
+    async chipSubmit(r){
+      const uid = this.user.uid;
+      const data = {uid, navn: this.shortName(this.profile && this.profile.navn), dato: r.dato, score: r.score | 0, skud: r.skud | 0, tidspunkt: Date.now()};
+      return this.backend.db.txn(`${COL.chip}/${r.dato}_${uid}`, cur => cur ? undefined : data);
+    },
+    chipMine(dato){ return this.backend.db.get(`${COL.chip}/${dato}_${this.user.uid}`); },
+    watchChipDay(dato, cb){
+      return this.backend.db.watchList(COL.chip, 'dato', '==', dato, rows => {
+        const s = rows.slice().sort((a, b) => b.score - a.score || (a.tidspunkt || 0) - (b.tidspunkt || 0));
+        let plads = 0, prev = null; s.forEach((r, i) => { if(r.score !== prev) plads = i + 1; prev = r.score; r.plads = plads; });
+        cb(s);
+      });
+    },
+    async chipSync(local){
+      let merged = this.birdieMerge({}, local);
+      await this.backend.db.txn(`${COL.users}/${this.user.uid}`, u => {
+        if(!u) return undefined;
+        merged = this.birdieMerge(u.chip, local);
+        if(JSON.stringify(merged) === JSON.stringify(this.birdieMerge(u.chip, {}))) return undefined;
+        return Object.assign({}, u, {chip: merged});
+      });
+      return merged;
+    },
+    async chipBoard(){
+      const us = await this.backend.db.list(COL.users);
+      return us.filter(u => u.chip && u.chip.stars).map(u => {
+        const st = u.chip.stars; let baner = 0; while(st[baner + 1]) baner++;
         return {uid: u.id, navn: u.navn || '?', stjerner: Object.values(st).reduce((a, b) => a + b, 0), baner};
       }).filter(r => r.stjerner > 0).sort((a, b) => b.stjerner - a.stjerner || b.baner - a.baner);
     },
