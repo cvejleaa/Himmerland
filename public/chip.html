@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chip – bobleskyderen</title>
+<meta name="description" content="Chip: bobleskyder med golftema. Dagens bane med fælles highscore og baner med mål og stjerner.">
+<meta name="theme-color" content="#0d5c3f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#08160f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🫧</text></svg>">
+<link rel="manifest" href="chip.webmanifest">
+<link rel="apple-touch-icon" href="ikoner/chip-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chip">
+<style>
+:root{
+  --green:#0d5c3f; --green-2:#12784f; --green-3:#e8f4ee; --green-deep:#0a4630; --on-accent:#fff;
+  --ink:#16241d; --muted:#5d6f66; --line:#d8e2db; --card:#fff; --bg:#f2f6f3;
+  --gold:#b8860b; --gold-bg:#fff7dc; --gold-line:#e5c765; --danger:#b91c1c; --danger-bg:#fee2e2;
+  --toast-bg:#16241d; --toast-fg:#fff;
+  --radius:14px; --shadow:0 1px 2px rgba(16,40,30,.06),0 6px 20px rgba(16,40,30,.07);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --green:#3f9d72; --green-2:#5cbc8e; --green-3:#172b23; --green-deep:#08160f; --on-accent:#07150f;
+    --ink:#e6efe9; --muted:#93a89e; --line:#2b3a33; --card:#16211c; --bg:#0e1613;
+    --gold:#d9b44a; --gold-bg:#2a2410; --gold-line:#7a6428; --danger:#f08a8a; --danger-bg:#3b1a1a;
+    --toast-bg:#e6efe9; --toast-fg:#0e1613; --shadow:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --green:#3f9d72; --green-2:#5cbc8e; --green-3:#172b23; --green-deep:#08160f; --on-accent:#07150f;
+  --ink:#e6efe9; --muted:#93a89e; --line:#2b3a33; --card:#16211c; --bg:#0e1613;
+  --gold:#d9b44a; --gold-bg:#2a2410; --gold-line:#7a6428; --danger:#f08a8a; --danger-bg:#3b1a1a;
+  --toast-bg:#e6efe9; --toast-fg:#0e1613; --shadow:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{color-scheme:light dark}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px 60px}
+a{color:var(--green-2)}
+button{font:inherit}
+[hidden]{display:none!important}
+header.top{background:linear-gradient(160deg,var(--green-deep) 0%,#061009 100%);color:#fff;padding:18px 0 16px;margin-bottom:14px}
+body.jul header.top{background:linear-gradient(160deg,#8a1c1c 0%,#2a0a0a 100%)}
+header.top .wrap{padding-bottom:0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:1.45rem;letter-spacing:.2px}
+h1 .em{opacity:.85;font-weight:400}
+.sub{margin:4px 0 0;opacity:.8;font-size:.85rem}
+header.top .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff;text-decoration:none;white-space:nowrap}
+header.top .who{font-size:.8rem;opacity:.85;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+.card > h2{margin:0 0 6px;font-size:1.05rem}
+.card > h2 .hint{font-weight:400;font-size:.78rem;color:var(--muted);margin-left:6px}
+.help{margin:0 0 10px;color:var(--muted);font-size:.82rem}
+.muted{color:var(--muted);font-size:.85rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.9rem;font-weight:600;cursor:pointer;min-height:42px;text-decoration:none}
+.btn:hover{border-color:var(--green-2);color:var(--green-2)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--green);border-color:var(--green);color:var(--on-accent)}
+.btn.big{font-size:1.05rem;padding:14px 18px;min-height:56px;flex:1 1 auto}
+.btn.ghost{background:transparent}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--green);color:var(--on-accent);border-color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+th{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{background:var(--green-3);font-weight:700}
+.foot{color:var(--muted);font-size:.8rem;text-align:center;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--toast-bg);color:var(--toast-fg);padding:10px 16px;border-radius:10px;font-size:.85rem;opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stats > div{flex:1 1 56px;border:1px solid var(--line);border-radius:12px;padding:8px 8px;min-width:0}
+.stats .v{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
+.stats .l{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.map{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.lv{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:6px 2px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:1.05rem;line-height:1.1;min-height:54px}
+.lv small{font-size:.7rem;letter-spacing:1px;color:var(--gold);font-weight:700;min-height:1em}
+.lv.cur{border-color:var(--green);background:var(--green-3);box-shadow:0 0 0 2px var(--green) inset}
+.lv:disabled{opacity:.35;cursor:default}
+.daily .when{font-size:1.1rem;font-weight:700}
+/* ---------- spillet ---------- */
+.title{font-weight:700;font-size:.95rem;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.hud{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-bottom:8px}
+.hud .moves{text-align:center;border-radius:12px;background:var(--green);color:var(--on-accent);padding:4px 12px;min-width:64px}
+.hud .moves b{display:block;font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.hud .moves span{font-size:.65rem;text-transform:uppercase;letter-spacing:.08em}
+.hud .moves.low{background:var(--danger);color:#fff;animation:beat 1s infinite}
+@keyframes beat{50%{transform:scale(1.06)}}
+.hud .sc{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
+.starbar{position:relative;height:8px;border-radius:4px;background:var(--line);margin-top:4px;overflow:visible}
+.starbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--gold-line),var(--gold));transition:width .4s}
+.starbar em{position:absolute;top:-8px;font-style:normal;font-size:.9rem;transform:translateX(-50%);filter:grayscale(1);opacity:.5;transition:.3s}
+.starbar em.on{filter:none;opacity:1}
+.goals{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.goal{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:2px 8px 2px 4px;font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums;background:var(--card);cursor:pointer}
+.goal img,.goal .gi{width:24px;height:24px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
+.goal.done{border-color:var(--green);background:var(--green-3);color:var(--green)}
+.boardwrap{position:relative;width:min(100%,440px);margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#cv{display:block;width:100%;border-radius:14px;box-shadow:inset 0 2px 8px rgba(0,0,0,.25);touch-action:none;cursor:crosshair}
+.shout{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.shout span{display:inline-block;font-size:clamp(1.8rem,10vw,3rem);font-weight:900;color:#fff;padding:.12em .5em;border-radius:18px;background:linear-gradient(135deg,#12784f,#0a4630);box-shadow:0 10px 30px rgba(0,0,0,.35);animation:shout 1.2s cubic-bezier(.2,.9,.3,1.3) forwards}
+.shout.gold span{background:linear-gradient(135deg,#f2b705,#b8860b)}
+body.jul .shout span{background:linear-gradient(135deg,#c62828,#7f1010)}
+body.jul .shout.gold span{background:linear-gradient(135deg,#f2b705,#b8860b)}
+@keyframes shout{0%{opacity:0;transform:scale(.3) rotate(-8deg)}20%{opacity:1;transform:scale(1.1) rotate(2deg)}35%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+.endov{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(6,16,10,.72);border-radius:14px;padding:16px}
+.endbox{background:var(--card);border-radius:16px;padding:18px 16px;text-align:center;width:100%;max-width:320px;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.endbox .big{font-size:1.5rem;font-weight:900}
+.endbox .stars{font-size:2.4rem;letter-spacing:6px;margin:6px 0}
+.endbox .stars i{font-style:normal;display:inline-block;filter:grayscale(1);opacity:.3}
+.endbox .stars i.on{filter:none;opacity:1;animation:starpop .5s cubic-bezier(.2,.9,.3,1.5) both}
+.endbox .stars i.on:nth-child(2){animation-delay:.25s}.endbox .stars i.on:nth-child(3){animation-delay:.5s}
+@keyframes starpop{0%{transform:scale(0) rotate(-60deg)}100%{transform:none}}
+.endbox .score{font-size:1.8rem;font-weight:900;font-variant-numeric:tabular-nums}
+.endbox .row{justify-content:center;margin-top:12px}
+#introov{position:fixed;z-index:60;border-radius:0;overflow:auto}
+.endbox.intro{text-align:left;max-width:360px;max-height:calc(100vh - 32px);overflow:auto}
+.endbox.intro h3{margin:0 0 2px;font-size:1.15rem}
+.endbox.intro .sub2{color:var(--muted);font-size:.85rem;margin-bottom:8px}
+.howto{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.howto li{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start}
+.howto img,.howto .gi{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:20px}
+.howto b{display:block;font-size:.92rem}
+.howto span.h{display:block;font-size:.82rem;color:var(--muted);line-height:1.35}
+.tools{display:flex;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70}
+@media (prefers-reduced-motion: reduce){.shout span,.hud .moves.low{animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>🫧 Chip <span class="em">– bobleskyderen</span></h1>
+      <p class="sub">Skyd boblerne ned – tre ens forsvinder. Dagens bane og <span id="lvCount">30</span>+ baner med mål.</p>
+    </div>
+    <div style="display:grid;gap:4px;justify-items:end">
+      <a class="btn" id="btnLogin" href="spil.html?next=chip.html">Log ind</a>
+      <span class="who" id="who" hidden></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+<div id="home">
+  <section class="card daily">
+    <h2>Dagens bane <span class="hint">samme bane til alle · 40 skud · flest point vinder</span></h2>
+    <div class="row" style="justify-content:space-between"><span class="when" id="dWhen"></span></div>
+    <div id="dStatus" class="muted" style="margin:4px 0 10px"></div>
+    <div class="row"><button class="btn primary big" id="btnDaily" type="button">Spil dagens bane</button></div>
+    <p class="help" style="margin:8px 0 0">Ét forsøg pr. dag. Spillet gemmes efter hvert skud, så du kan fortsætte senere.</p>
+  </section>
+
+  <section class="card">
+    <h2>Highscore</h2>
+    <div class="tabs" role="tablist" id="hsTabs">
+      <button type="button" data-tab="dag" role="tab" aria-selected="true">Dagens top</button>
+      <button type="button" data-tab="samlet" role="tab" aria-selected="false">Flest stjerner</button>
+    </div>
+    <div id="hsList"></div>
+  </section>
+
+  <section class="card">
+    <h2>Baner <span class="hint" id="mapHint"></span></h2>
+    <div class="row" style="margin-bottom:10px"><button class="btn primary big" id="btnNext" type="button"></button></div>
+    <div class="map" id="map"></div>
+    <div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost" id="btnMore" type="button">Vis flere baner</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Din statistik <span class="hint" id="statHint"></span></h2>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="card">
+    <h2>Indstillinger</h2>
+    <div class="tabs" role="tablist" id="skinTabs">
+      <button type="button" data-skin="golf" role="tab" aria-selected="true">⛳ Golf</button>
+      <button type="button" data-skin="jul" role="tab" aria-selected="false">🎄 Jul</button>
+    </div>
+    <div class="row"><button class="btn" id="btnSound" type="button"></button></div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary style="cursor:pointer;font-weight:600">Sådan spiller du</summary>
+      <ul style="font-size:.9rem;padding-left:18px" id="rules"></ul>
+    </details>
+  </section>
+</div>
+
+<div id="play" hidden>
+  <section class="card" style="padding:12px">
+    <div class="title"><span id="pTitle"></span><span class="muted" id="pSub"></span></div>
+    <div class="hud">
+      <div class="moves" id="hShots"><b id="hShotsN">0</b><span>skud</span></div>
+      <div><div class="sc" id="hScore">0</div><div class="starbar" id="starbar"><i id="starfill"></i><em>⭐</em><em>⭐</em><em>⭐</em></div></div>
+      <div class="goals" id="hGoals"></div>
+    </div>
+    <div class="boardwrap" id="boardwrap">
+      <canvas id="cv" aria-label="Spillebrættet – sigt og slip for at skyde"></canvas>
+      <div class="shout" id="shout" hidden><span></span></div>
+      <div class="endov" id="endov" hidden><div class="endbox" id="endbox"></div></div>
+      <div class="endov" id="introov" hidden><div class="endbox intro" id="introbox"></div></div>
+    </div>
+    <div class="tools">
+      <button class="btn ghost" id="btnHome" type="button">← Oversigt</button>
+      <button class="btn ghost" id="btnSound2" type="button"></button>
+      <button class="btn ghost" id="btnRetry" type="button">↺ Forfra</button>
+    </div>
+  </section>
+</div>
+
+<p class="foot"><a href="spil.html">Online-spil</a> · <a href="birdie.html">Birdie</a> · <a href="sudoku.html">Sudoku</a> · <a href="backgammon.html">Backgammon</a> · <a href="mexico.html">Mexico</a> · <a href="10000.html">10.000</a> · <a href="index.html">Golf</a></p>
+</main>
+<div class="toast" id="toast"></div>
+<canvas id="confetti" hidden></canvas>
+
+<script src="chip.js"></script>
+<script src="firebase-config.js"></script>
+<script src="online.js"></script>
+<script>
+const E = window.ChipEngine;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('da-DK');
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} },
+};
+let toastTimer;
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const REDUCED = (() => { try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } })();
+const today = () => E.todayKey();
+function fmtDate(key){ const [y, m, d] = key.split('-').map(Number); const s = new Date(y, m - 1, d, 12).toLocaleDateString('da-DK', {weekday: 'long', day: 'numeric', month: 'long'}); return s.charAt(0).toUpperCase() + s.slice(1); }
+
+/* ---------- temaer ---------- */
+const COLORS = ['#2f7de1', '#e03b3b', '#f2b705', '#1f9d55', '#8e44ad', '#f07c1b'];
+const NAMES = {
+  golf: {ball: 'golfbold', balls: 'golfbolde', prize: 'flag', prizes: 'flag', stone: 'sten', stones: 'sten', bomb: 'bombe', rainbow: 'regnbuebold', words: ['Flot!', 'Birdie!', 'Eagle!', 'Albatros!', 'Hole in one!']},
+  jul: {ball: 'julekugle', balls: 'julekugler', prize: 'gave', prizes: 'gaver', stone: 'isklump', stones: 'isklumper', bomb: 'knaldbonbon', rainbow: 'glitterkugle', words: ['Hyggeligt!', 'Juleglæde!', 'Nissemagi!', 'Julemirakel!', 'Stjerneskud!']},
+};
+let skin = LS.get('chip-skin', new Date().getMonth() === 11 ? 'jul' : 'golf');
+let soundOn = LS.get('chip-lyd', true);
+
+/* ---------- tegning af én boble (gemmes som billede pr. størrelse) ---------- */
+const spriteCache = new Map();
+function shade(hex, f){ const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; const t = f < 0 ? 0 : 255, p = Math.abs(f); r = Math.round((t - r) * p + r); g = Math.round((t - g) * p + g); b = Math.round((t - b) * p + b); return `rgb(${r},${g},${b})`; }
+// Små hvide tegn i hver farve, så farverne også kan skelnes uden farvesyn
+function symbol(x, c, s){
+  x.save(); x.fillStyle = 'rgba(255,255,255,.55)'; x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = s * 0.05;
+  const r = s * 0.13; x.translate(s / 2, s / 2); x.beginPath();
+  if(c === 0) x.arc(0, 0, r, 0, 7);
+  else if(c === 1){ x.moveTo(0, -r * 1.2); x.lineTo(r * 1.1, r * 0.8); x.lineTo(-r * 1.1, r * 0.8); x.closePath(); }
+  else if(c === 2) x.rect(-r, -r, r * 2, r * 2);
+  else if(c === 3){ x.moveTo(0, -r * 1.3); x.lineTo(r * 1.1, 0); x.lineTo(0, r * 1.3); x.lineTo(-r * 1.1, 0); x.closePath(); }
+  else if(c === 4){ for(let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.55 : r * 1.3; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); }
+  else { x.rect(-r * 1.2, -r * 0.38, r * 2.4, r * 0.76); x.rect(-r * 0.38, -r * 1.2, r * 0.76, r * 2.4); }
+  x.fill(); x.restore();
+}
+function drawBubble(x, cell, s){
+  const c = cell.c, R = s * 0.47, m = s / 2;
+  if(c === E.STONE){
+    if(skin === 'jul'){
+      const g = x.createLinearGradient(0, 0, s, s); g.addColorStop(0, '#f4fbff'); g.addColorStop(1, '#8fc4ec');
+      x.fillStyle = g; x.strokeStyle = '#fff'; x.lineWidth = s * 0.05; x.beginPath(); x.roundRect ? x.roundRect(s * 0.08, s * 0.08, s * 0.84, s * 0.84, s * 0.16) : x.rect(s * 0.08, s * 0.08, s * 0.84, s * 0.84); x.fill(); x.stroke();
+      x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = s * 0.06; x.beginPath(); x.moveTo(s * 0.25, s * 0.35); x.lineTo(s * 0.45, s * 0.22); x.stroke();
+    }else{
+      const g = x.createRadialGradient(m * 0.8, m * 0.7, s * 0.05, m, m, R); g.addColorStop(0, '#b9b4ab'); g.addColorStop(1, '#6b665e');
+      x.fillStyle = g; x.beginPath(); x.moveTo(m - R, m); x.lineTo(m - R * 0.6, m - R * 0.85); x.lineTo(m + R * 0.5, m - R * 0.95); x.lineTo(m + R, m - R * 0.1); x.lineTo(m + R * 0.7, m + R * 0.85); x.lineTo(m - R * 0.55, m + R * 0.9); x.closePath(); x.fill();
+      x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = s * 0.03; x.stroke();
+    }
+    return;
+  }
+  if(c === E.BOMB){
+    if(skin === 'jul'){
+      // knaldbonbon
+      x.save(); x.translate(m, m); x.rotate(-0.5);
+      x.fillStyle = '#e03b3b'; x.fillRect(-R * 0.55, -R * 0.38, R * 1.1, R * 0.76);
+      x.fillStyle = '#ffd54a'; x.beginPath(); x.moveTo(-R * 0.55, 0); x.lineTo(-R, -R * 0.5); x.lineTo(-R, R * 0.5); x.closePath(); x.fill(); x.beginPath(); x.moveTo(R * 0.55, 0); x.lineTo(R, -R * 0.5); x.lineTo(R, R * 0.5); x.closePath(); x.fill();
+      x.fillStyle = '#fff'; x.fillRect(-R * 0.15, -R * 0.38, R * 0.3, R * 0.76); x.restore();
+    }else{
+      const g = x.createRadialGradient(m * 0.8, m * 0.85, s * 0.04, m, m * 1.05, R * 0.85); g.addColorStop(0, '#666'); g.addColorStop(1, '#111');
+      x.fillStyle = g; x.beginPath(); x.arc(m, m * 1.08, R * 0.8, 0, 7); x.fill();
+      x.fillStyle = '#444'; x.fillRect(m - R * 0.22, m * 1.08 - R * 0.98, R * 0.44, R * 0.3);
+      x.strokeStyle = '#c8a26a'; x.lineWidth = s * 0.05; x.beginPath(); x.moveTo(m, m * 1.08 - R * 0.95); x.quadraticCurveTo(m + R * 0.4, m - R * 1.1, m + R * 0.55, m - R * 0.75); x.stroke();
+      x.fillStyle = '#ffb300'; x.beginPath(); x.arc(m + R * 0.58, m - R * 0.72, s * 0.07, 0, 7); x.fill();
+    }
+    return;
+  }
+  if(c === E.RAINBOW){
+    let g; try{ g = x.createConicGradient(0, m, m); ['#e03b3b', '#f2b705', '#1f9d55', '#2f7de1', '#8e44ad', '#e03b3b'].forEach((col, k) => g.addColorStop(k / 5, col)); }catch(e){ g = '#f2b705'; }
+    x.fillStyle = g; x.beginPath(); x.arc(m, m, R, 0, 7); x.fill();
+    const h = x.createRadialGradient(m * 0.7, m * 0.6, 0, m, m, R); h.addColorStop(0, 'rgba(255,255,255,.85)'); h.addColorStop(0.35, 'rgba(255,255,255,.15)'); h.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = h; x.beginPath(); x.arc(m, m, R, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.font = `900 ${s * 0.42}px system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('★', m, m * 1.04);
+    return;
+  }
+  const col = COLORS[c];
+  const g = x.createRadialGradient(m * 0.72, m * 0.62, s * 0.03, m, m, R);
+  g.addColorStop(0, shade(col, 0.55)); g.addColorStop(0.45, col); g.addColorStop(1, shade(col, -0.35));
+  x.fillStyle = g; x.beginPath(); x.arc(m, m * (skin === 'jul' ? 1.05 : 1), R * (skin === 'jul' ? 0.95 : 1), 0, 7); x.fill();
+  if(skin === 'jul'){
+    // julekugle: lille top med hank og en glimmerstribe
+    x.fillStyle = '#d4af37'; x.fillRect(m - s * 0.09, m * 1.05 - R * 0.95 - s * 0.08, s * 0.18, s * 0.1);
+    x.strokeStyle = '#d4af37'; x.lineWidth = s * 0.025; x.beginPath(); x.arc(m, m * 1.05 - R * 0.95 - s * 0.1, s * 0.05, Math.PI, 0); x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = s * 0.05; x.beginPath(); x.ellipse(m, m * 1.1, R * 0.88, R * 0.22, 0, 0, Math.PI); x.stroke();
+  }else{
+    // golfbold: små fordybninger
+    x.fillStyle = 'rgba(0,0,0,.13)';
+    for(let k = 0; k < 14; k++){ const a = k * 2.4, rr = R * (0.25 + 0.55 * ((k * 37) % 10) / 10); x.beginPath(); x.arc(m + Math.cos(a) * rr, m + Math.sin(a) * rr, s * 0.035, 0, 7); x.fill(); }
+  }
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(m - R * 0.35, m - R * 0.4, R * 0.25, R * 0.15, -0.6, 0, 7); x.fill();
+  symbol(x, c, s);
+  if(cell.p){
+    if(skin === 'jul'){
+      // gave
+      const w = s * 0.42, y0 = m - w * 0.45;
+      x.fillStyle = '#fff'; x.fillRect(m - w / 2 - s * 0.02, y0 - s * 0.02, w + s * 0.04, w * 0.9 + s * 0.04);
+      x.fillStyle = '#e03b3b'; x.fillRect(m - w / 2, y0, w, w * 0.9);
+      x.fillStyle = '#ffd54a'; x.fillRect(m - s * 0.035, y0, s * 0.07, w * 0.9); x.fillRect(m - w / 2, y0 + w * 0.35, w, s * 0.06);
+    }else{
+      // flag på pind
+      x.strokeStyle = '#fff'; x.lineWidth = s * 0.06; x.beginPath(); x.moveTo(m - s * 0.08, m + s * 0.26); x.lineTo(m - s * 0.08, m - s * 0.28); x.stroke();
+      x.fillStyle = '#ffeb3b'; x.strokeStyle = '#333'; x.lineWidth = s * 0.02; x.beginPath(); x.moveTo(m - s * 0.06, m - s * 0.28); x.lineTo(m + s * 0.26, m - s * 0.17); x.lineTo(m - s * 0.06, m - s * 0.06); x.closePath(); x.fill(); x.stroke();
+    }
+  }
+}
+function sprite(cell, px){
+  const key = `${skin}|${cell.c}|${cell.p ? 1 : 0}|${px}`;
+  let cv = spriteCache.get(key);
+  if(!cv){ cv = document.createElement('canvas'); cv.width = cv.height = px; drawBubble(cv.getContext('2d'), cell, px); spriteCache.set(key, cv); }
+  return cv;
+}
+const iconURL = (cell, px) => sprite(cell, px || 56).toDataURL();
+
+/* ---------- lyd ---------- */
+const sound = {
+  ctx: null,
+  tone(freq, dur, type, vol, delay){
+    if(!soundOn) return;
+    try{
+      this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = this.ctx.currentTime + (delay || 0), o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+    }catch(e){}
+  },
+  shoot(){ this.tone(520, 0.12, 'triangle', 0.08); this.tone(780, 0.1, 'sine', 0.05, 0.03); },
+  stick(){ this.tone(240, 0.08, 'square', 0.05); },
+  pop(n){ for(let k = 0; k < Math.min(6, n); k++) this.tone(600 * Math.pow(1.12, k), 0.1, 'triangle', 0.1, k * 0.04); },
+  drop(n){ for(let k = 0; k < Math.min(8, Math.ceil(n / 2)); k++) this.tone(900 - k * 60, 0.09, 'sine', 0.07, 0.1 + k * 0.05); },
+  boom(){ this.tone(110, 0.35, 'square', 0.12); this.tone(70, 0.4, 'sine', 0.15, 0.02); },
+  swap(){ this.tone(660, 0.06, 'sine', 0.06); this.tone(880, 0.06, 'sine', 0.06, 0.05); },
+  win(){ [523, 659, 784, 1047].forEach((f, k) => this.tone(f, 0.25, 'triangle', 0.14, k * 0.12)); },
+  lose(){ [392, 330, 262].forEach((f, k) => this.tone(f, 0.3, 'sine', 0.12, k * 0.18)); },
+};
+
+/* ---------- fremskridt ---------- */
+let me = null, online = false;
+const KEY_PROG = uid => 'chip-fremskridt-' + (uid || 'anon');
+let prog = {stars: {}, best: {}, dage: {}};
+function mergeProg(a, b){
+  const out = {stars: {}, best: {}, dage: {}};
+  for(const k of ['stars', 'best', 'dage']) for(const src of [a, b]) for(const [n, v] of Object.entries((src && src[k]) || {})) out[k][n] = Math.max(out[k][n] || 0, v);
+  return out;
+}
+function loadProg(){ prog = mergeProg(LS.get(KEY_PROG(me && me.uid), {}), {}); }
+function saveProg(){ LS.set(KEY_PROG(me && me.uid), prog); if(me && online) Online.chipSync(prog).then(p => { prog = p; LS.set(KEY_PROG(me.uid), p); }).catch(e => console.warn('chip-synk', e)); }
+const unlocked = () => { let n = 1; while(prog.stars[n]) n++; return n; };
+const totalStars = () => Object.values(prog.stars).reduce((a, b) => a + b, 0);
+// Banerne afstemmes af en computerspiller (tager et øjeblik) – resultatet gemmes på telefonen
+const KEY_LVL = 'chip-baner-v1';
+function getLevel(n){
+  const cache = LS.get(KEY_LVL, {});
+  if(cache[n]) return Object.assign({n}, cache[n]);
+  const d = E.level(n); const c2 = LS.get(KEY_LVL, {}); c2[n] = Object.assign({}, d); delete c2[n].n; LS.set(KEY_LVL, c2);
+  return d;
+}
+function prefetch(n){ setTimeout(() => { try{ if(!LS.get(KEY_LVL, {})[n]) getLevel(n); }catch(e){} }, 600); }
+
+/* ---------- spillet ---------- */
+let game = null;   // {kind: 'bane'|'dag', n, dato, st}
+const KEY_CUR = 'chip-bane-igang', KEY_DAY = d => 'chip-dag-' + d;
+function saveGame(){ if(!game) return; if(game.kind === 'dag') LS.set(KEY_DAY(game.dato), game.st); else LS.set(KEY_CUR, {n: game.n, st: game.st}); }
+function startLevel(n){
+  const cur = LS.get(KEY_CUR, null);
+  const resume = cur && cur.n === n && !cur.st.done;
+  const st = resume ? cur.st : E.create(getLevel(n), E.levelSeed(n));
+  openGame({kind: 'bane', n, st});
+  if(!resume) showIntro(st);
+  prefetch(n + 1);
+}
+function startDaily(){
+  const d = E.daily(today());
+  const saved = LS.get(KEY_DAY(d.dato), null);
+  if(!saved && cloudToday()){ toast('Du har allerede spillet dagens bane'); return; }
+  openGame({kind: 'dag', dato: d.dato, st: saved || E.create(d.def, d.seed)});
+  if(!saved) showIntro(game.st);
+}
+const levelTitle = n => `Bane ${n}`;
+function openGame(g){
+  game = g; busy = false; aim = null; fx = []; shown = E.clone(g.st.grid); cam = E.camTop(g.st); flyer = null;
+  $('home').hidden = true; $('play').hidden = false; scrollTo(0, 0);
+  $('endov').hidden = true; $('introov').hidden = true;
+  $('pTitle').textContent = g.kind === 'dag' ? 'Dagens bane · ' + fmtDate(g.dato) : levelTitle(g.n);
+  $('pSub').textContent = g.kind === 'dag' ? 'flest point vinder' : '';
+  $('btnRetry').hidden = g.kind === 'dag';
+  resize(); renderHud(g.st); startLoop();
+  saveGame();
+  if(g.st.done) showEnd();
+}
+function goHome(){ game = null; stopLoop(); $('play').hidden = true; $('home').hidden = false; scrollTo(0, 0); renderHome(); }
+
+/* ---------- lærredet ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let U = 40, DPR = 1, cam = 0, camGoal = null, shown = [], fx = [], flyer = null, aim = null, busy = false, raf = 0, lastT = 0;
+function resize(){
+  const w = $('boardwrap').getBoundingClientRect().width || 340;
+  DPR = Math.min(3, devicePixelRatio || 1); U = w / E.W;
+  cv.width = Math.round(w * DPR); cv.height = Math.round(U * E.VIEW_H * DPR); cv.style.height = (U * E.VIEW_H) + 'px';
+  spriteCache.clear();
+}
+function startLoop(){ if(!raf){ lastT = performance.now(); raf = requestAnimationFrame(loop); } }
+function stopLoop(){ cancelAnimationFrame(raf); raf = 0; }
+function loop(t){
+  const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  if(game){
+    // kameraet følger den nederste række – eller kuglen, hvis den flyver højere op end udsnittet
+    let goal = camGoal != null ? camGoal : E.camTop({grid: shown});
+    if(flyer && flyer.y - 1.2 < goal) goal = Math.max(0, flyer.y - 1.2);
+    cam += (goal - cam) * Math.min(1, dt * (REDUCED ? 30 : 7));
+    if(Math.abs(goal - cam) < 0.002) cam = goal;
+    draw(t / 1000, dt);
+  }
+  raf = requestAnimationFrame(loop);
+}
+const SX = x => x * U, SY = y => (y - cam) * U;
+function drawBackground(){
+  const w = cv.width / DPR, h = cv.height / DPR;
+  if(skin === 'jul'){
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0d2747'); g.addColorStop(1, '#1c4a7a'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,.18)';
+    for(let k = 0; k < 40; k++){ const x = (k * 97) % w, y = ((k * 53 + cam * U * 0.3) % h + h) % h; ctx.beginPath(); ctx.arc(x, y, 1 + (k % 3) * 0.6, 0, 7); ctx.fill(); }
+  }else{
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3e8e41'); g.addColorStop(1, '#2f7333'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    // klippede striber på fairwayen, der ruller med
+    ctx.fillStyle = 'rgba(255,255,255,.05)';
+    const band = U * 1.6, off = ((-cam * U) % (band * 2) + band * 2) % (band * 2);
+    for(let y = off - band * 2; y < h; y += band * 2) ctx.fillRect(0, y, w, band);
+  }
+  // loftet
+  const top = SY(0);
+  if(top > -4){ ctx.fillStyle = skin === 'jul' ? '#1f6f3a' : '#f5f0e1'; ctx.fillRect(0, top - 6, w, 6); if(skin === 'jul'){ ctx.fillStyle = '#e03b3b'; for(let x = 6; x < w; x += 18){ ctx.beginPath(); ctx.arc(x, top, 3, 0, 7); ctx.fill(); } } }
+}
+function drawCell(cell, x, y, scale, alpha){
+  const px = Math.round(U * DPR), sp = sprite(cell, px), s = U * (scale || 1);
+  if(alpha != null) ctx.globalAlpha = Math.max(0, alpha);
+  ctx.drawImage(sp, SX(x) - s / 2, SY(y) - s / 2, s, s);
+  ctx.globalAlpha = 1;
+}
+function draw(time, dt){
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawBackground();
+  const h = cv.height / DPR;
+  // boblerne i udsnittet
+  const r0 = Math.max(0, Math.floor((cam - 1) / E.RH)), r1 = Math.min(shown.length - 1, Math.ceil((cam + E.VIEW_H) / E.RH));
+  for(let r = r0; r <= r1; r++) (shown[r] || []).forEach((cell, c) => { if(cell) drawCell(cell, E.cx(r, c), E.cy(r)); });
+  // sigtelinjen
+  const st = game.st;
+  if(aim && !busy && !st.done){
+    const t = E.trace(st, aim.a), col = st.cur === E.RAINBOW ? '#fff' : COLORS[st.cur];
+    ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1;
+    let dist = (time * 2.2) % 0.55;
+    for(let k = 0; k < t.path.length - 1; k++){
+      const a = t.path[k], b = t.path[k + 1], L = Math.hypot(b.x - a.x, b.y - a.y);
+      for(; dist < L; dist += 0.55){ const x = a.x + (b.x - a.x) * dist / L, y = a.y + (b.y - a.y) * dist / L; ctx.beginPath(); ctx.arc(SX(x), SY(y), U * 0.09, 0, 7); ctx.fill(); ctx.stroke(); }
+      dist -= L;
+    }
+    // hvor kuglen lander
+    ctx.globalAlpha = 0.45; drawCell({c: st.cur === E.RAINBOW ? E.RAINBOW : st.cur}, E.cx(t.land.r, t.land.c), E.cy(t.land.r)); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(SX(E.cx(t.land.r, t.land.c)), SY(E.cy(t.land.r)), U * 0.47, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // effekter: sprængte, faldende, point
+  fx = fx.filter(f => {
+    f.t += dt;
+    if(f.k === 'pop'){ const p = f.t / 0.25; if(p >= 1) return false; drawCell(f.cell, f.x, f.y, 1 + p * 0.5, 1 - p); return true; }
+    if(f.k === 'fall'){ if(f.t < f.d) { drawCell(f.cell, f.x, f.y); return true; } f.vy += 30 * dt; f.y += f.vy * dt; f.x += f.vx * dt; drawCell(f.cell, f.x, f.y); return SY(f.y) < h + U; }
+    if(f.k === 'blast'){ const p = f.t / 0.4; if(p >= 1) return false; ctx.strokeStyle = `rgba(255,214,74,${1 - p})`; ctx.lineWidth = 6 * (1 - p) + 1; ctx.beginPath(); ctx.arc(SX(f.x), SY(f.y), U * (0.5 + p * 1.4), 0, 7); ctx.stroke(); return true; }
+    if(f.k === 'float'){ const p = f.t / 1.0; if(p >= 1) return false; ctx.globalAlpha = 1 - p; ctx.font = `900 ${Math.round(U * 0.55)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.strokeText(f.text, SX(f.x), SY(f.y) - p * U * 1.2); ctx.fillStyle = '#fff'; ctx.fillText(f.text, SX(f.x), SY(f.y) - p * U * 1.2); ctx.globalAlpha = 1; return true; }
+    return false;
+  });
+  // kanonen nederst
+  const gy = cam + E.GUN_Y, gx = E.W / 2;
+  ctx.fillStyle = skin === 'jul' ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.16)';
+  ctx.beginPath(); ctx.ellipse(SX(gx), SY(gy) + U * 0.5, U * 1.1, U * 0.28, 0, 0, 7); ctx.fill();
+  if(aim && !busy && !st.done){ ctx.save(); ctx.translate(SX(gx), SY(gy)); ctx.rotate(-aim.a); ctx.fillStyle = skin === 'jul' ? '#d4af37' : '#e8e2cf'; ctx.fillRect(U * 0.3, -U * 0.09, U * 0.55, U * 0.18); ctx.restore(); }
+  if(!st.done || flyer){
+    if(!flyer) drawCell({c: st.cur}, gx, gy, 1.05);
+    drawCell({c: st.next}, gx + 1.6, gy + 0.2, 0.7);
+    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = `700 ${Math.round(U * 0.3)}px system-ui,sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText('⇄', SX(gx + 0.85), SY(gy + 0.3));
+  }
+  if(flyer) drawCell({c: flyer.c}, flyer.x, flyer.y, 1.05);
+}
+
+/* ---------- sigte og skyde ---------- */
+function toWorld(ev){ const r = cv.getBoundingClientRect(); return {x: (ev.clientX - r.left) / U, y: (ev.clientY - r.top) / U + cam}; }
+function aimAt(p){
+  const gy = cam + E.GUN_Y, dx = p.x - E.W / 2, dy = gy - p.y;
+  if(dy < 0.25) return null;
+  return {a: Math.min(E.MAX_A, Math.max(E.MIN_A, Math.atan2(dy, dx)))};
+}
+const overGun = p => { const gy = cam + E.GUN_Y; return Math.hypot(p.x - E.W / 2, p.y - gy) < 0.75 || Math.hypot(p.x - (E.W / 2 + 1.6), p.y - (gy + 0.2)) < 0.6; };
+let downAt = null;
+cv.addEventListener('pointerdown', ev => {
+  if(!game || busy || game.st.done || !$('endov').hidden || !$('introov').hidden) return;
+  const p = toWorld(ev);
+  try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+  if(overGun(p)){ downAt = {gun: true}; return; }
+  downAt = {gun: false}; aim = aimAt(p);
+});
+cv.addEventListener('pointermove', ev => {
+  if(!game || busy || game.st.done) return;
+  const p = toWorld(ev);
+  if(downAt && !downAt.gun) aim = aimAt(p) || aim;
+  else if(!downAt && ev.pointerType === 'mouse') aim = aimAt(p);
+});
+cv.addEventListener('pointerup', ev => {
+  if(!downAt || !game) return;
+  const d = downAt; downAt = null;
+  if(busy || game.st.done) return;
+  const p = toWorld(ev);
+  if(d.gun){ if(overGun(p)){ E.doSwap(game.st); sound.swap(); saveGame(); } return; }
+  const a = aimAt(p);
+  if(a){ aim = a; fire(a.a); } else if(ev.pointerType !== 'mouse') aim = null;
+});
+cv.addEventListener('pointercancel', () => { downAt = null; if(game && !busy) aim = null; });
+cv.addEventListener('pointerleave', ev => { if(ev.pointerType === 'mouse' && !downAt) aim = null; });
+
+async function fire(angle){
+  if(busy || !game || game.st.done) return;
+  busy = true;
+  const st = game.st, ball = st.cur;
+  const res = E.shoot(st, angle);
+  saveGame();
+  sound.shoot();
+  // kuglen flyver langs banen
+  const speed = REDUCED ? 60 : 24;
+  flyer = {x: res.path[0].x, y: res.path[0].y, c: ball};
+  for(let k = 0; k < res.path.length - 1; k++){
+    const a = res.path[k], b = res.path[k + 1], L = Math.hypot(b.x - a.x, b.y - a.y), T = L / speed * 1000, t0 = performance.now();
+    await new Promise(done => { const step = () => { const p = Math.min(1, (performance.now() - t0) / T); flyer.x = a.x + (b.x - a.x) * p; flyer.y = a.y + (b.y - a.y) * p; if(p < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); });
+  }
+  flyer = null;
+  const {r, c} = res.land;
+  while(shown.length <= r) shown.push(new Array(E.rowLen(shown.length)).fill(null));
+  shown[r][c] = {c: res.color};
+  sound.stick();
+  if(res.popped.length){
+    await wait(70);
+    res.popped.forEach(p => { if(shown[p.r]) shown[p.r][p.c] = null; fx.push({k: 'pop', cell: p.cell, x: E.cx(p.r, p.c), y: E.cy(p.r), t: 0}); });
+    res.blasts.forEach(b => fx.push({k: 'blast', x: E.cx(b.r, b.c), y: E.cy(b.r), t: 0}));
+    if(res.blasts.length) sound.boom(); else sound.pop(res.popped.length);
+    res.dropped.forEach((p, k) => { if(shown[p.r]) shown[p.r][p.c] = null; fx.push({k: 'fall', cell: p.cell, x: E.cx(p.r, p.c), y: E.cy(p.r), vx: (Math.random() - 0.5) * 2, vy: -2 - Math.random() * 2, d: 0.08 + (k % 8) * 0.015, t: 0}); });
+    if(res.dropped.length) sound.drop(res.dropped.length);
+    const tot = res.popped.length + res.dropped.length;
+    fx.push({k: 'float', text: '+' + fmt(res.gain), x: E.cx(r, c), y: E.cy(r), t: 0});
+    const words = NAMES[skin].words, lvl = tot >= 40 ? 4 : tot >= 25 ? 3 : tot >= 15 ? 2 : tot >= 9 ? 1 : res.streak >= 3 && res.streak % 3 === 0 ? 0 : -1;
+    if(lvl >= 0) shout(lvl === 0 && tot < 9 ? `${res.streak} i træk!` : words[lvl], lvl >= 3 ? 'gold' : '');
+    if(res.prizes) setTimeout(() => shout(res.prizes > 1 ? `${res.prizes} ${NAMES[skin].prizes} fri!` : `${NAMES[skin].prize === 'flag' ? 'Flag' : 'Gave'} fri!`, 'gold'), lvl >= 0 ? 900 : 0);
+  }
+  shown = E.clone(st.grid);
+  renderHud(Object.assign({}, st, {score: res.score - res.bonus}));
+  await wait(res.dropped.length ? 380 : 120);
+  if(st.done){
+    if(res.bonus){
+      // sparede skud tælles ned til point
+      const n = st.bonusShots || 0, per = res.bonus / Math.max(1, n);
+      shout(game.kind === 'dag' ? 'Banen er ryddet!' : 'Klaret!', 'gold'); await wait(900);
+      for(let k = 1; k <= n; k++){ renderHud(Object.assign({}, st, {shots: n - k, score: st.score - res.bonus + Math.round(per * k)})); sound.tone(880 + 40 * (k % 6), 0.05, 'triangle', 0.06); await wait(REDUCED ? 15 : Math.max(30, 110 - k * 4)); }
+    }
+    renderHud(st);
+    busy = false;
+    finish(); return;
+  }
+  busy = false;
+}
+
+/* ---------- HUD, intro og slut ---------- */
+const GOALS = {clear: 'Ryd alle bobler', prize: 'Befri alle', score: 'Få point'};
+function goalText(x){
+  const N = NAMES[skin];
+  if(x.g.type === 'clear') return `Ryd alle ${N.balls}${game && game.st.grid.some(row => row.some(c => c && c.c === E.STONE)) ? ` – også ${N.stones}` : ''}`;
+  if(x.g.type === 'prize') return `Befri alle ${x.need} ${N.prizes} – spræng dem eller få dem til at falde`;
+  if(x.g.type === 'score') return `Få ${fmt(x.g.n)} point med dine skud`;
+  return '';
+}
+function goalIcon(g){
+  if(g.type === 'prize') return `<img src="${iconURL({c: 3, p: 1})}" alt="">`;
+  if(g.type === 'score') return '<span class="gi">🎯</span>';
+  return `<img src="${iconURL({c: 0})}" alt="">`;
+}
+function renderHud(st){
+  $('hShotsN').textContent = Math.max(0, st.shots);
+  $('hShots').classList.toggle('low', st.shots <= 3 && !st.done);
+  $('hScore').textContent = fmt(st.score);
+  const s = st.def.stars;
+  if(s && game.kind !== 'dag'){
+    $('starbar').hidden = false;
+    const max = s[2] * 1.08;
+    $('starfill').style.width = Math.min(100, 100 * st.score / max) + '%';
+    [...$('starbar').querySelectorAll('em')].forEach((e, k) => { e.style.left = (100 * s[k] / max) + '%'; e.classList.toggle('on', E.goalsDone(st) && (st.won || !E.scoreOnly(st) ? (k === 0 || st.score >= s[k]) : st.score >= s[k])); });
+  }else $('starbar').hidden = true;
+  const gs = game.kind === 'dag' ? (st.prizesTotal ? [{g: {type: 'prize'}, left: st.prizesTotal - st.prizes, need: st.prizesTotal, done: st.prizes >= st.prizesTotal, extra: true}] : []) : E.goalStatus(st);
+  $('hGoals').innerHTML = gs.map(x => `<span class="goal ${x.done ? 'done' : ''}" style="${x.extra ? 'border-style:dashed' : ''}" title="${esc((x.extra ? 'Ekstra point: ' : '') + goalText(x))}">${goalIcon(x.g)}${x.done ? '✓' : x.g.type === 'score' ? fmt(x.left) : x.left}</span>`).join('');
+}
+let shoutTimer;
+function shout(text, cls){
+  const s = $('shout'); s.hidden = false; s.className = 'shout ' + (cls || '');
+  s.innerHTML = `<span>${esc(text)}</span>`;
+  clearTimeout(shoutTimer); shoutTimer = setTimeout(() => { s.hidden = true; }, 1250);
+}
+function features(st){
+  const has = fn => st.grid.some(row => row.some(x => x && fn(x)));
+  const N = NAMES[skin], out = [];
+  if(has(x => x.c === E.BOMB)) out.push({cell: {c: E.BOMB}, t: cap(N.bomb), h: 'Springer, når en boble ved siden af sprænges, og tager alle sine naboer med – også ' + N.stones + '.'});
+  if(has(x => x.c === E.STONE)) out.push({cell: {c: E.STONE}, t: cap(N.stones), h: 'Kan ikke sprænges med farver. Få dem til at falde ved at fjerne det, de hænger i – eller brug en ' + N.bomb + '.'});
+  return out;
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function showIntro(st, help){
+  const daily = game && game.kind === 'dag', N = NAMES[skin];
+  const goals = daily ? [] : E.goalStatus(st);
+  const items = goals.map(x => ({icon: goalIcon(x.g), t: x.g.type === 'clear' ? 'Ryd banen' : x.g.type === 'prize' ? `Befri ${x.need} ${N.prizes}` : `Få ${fmt(x.g.n)} point`, h: goalText(x)}));
+  if(daily && st.prizesTotal) items.push({icon: goalIcon({type: 'prize'}), t: `${cap(N.prizes)} giver ekstra point`, h: `Befri dem ved at sprænge dem eller få dem til at falde (300 point hver).`});
+  features(st).forEach(f => items.push({icon: `<img src="${iconURL(f.cell)}" alt="">`, t: f.t, h: f.h}));
+  items.push({icon: `<img src="${iconURL({c: E.RAINBOW})}" alt="">`, t: cap(N.rainbow), h: 'Hvert 3. skud i træk, der sprænger noget, giver en ' + N.rainbow + ', der passer til alle farver.'});
+  items.push({icon: '<span class="gi">⇄</span>', t: 'Byt kugle', h: 'Tryk på kuglen i kanonen (eller den lille ved siden af) for at bytte med den næste.'});
+  const title = daily ? 'Dagens bane' : levelTitle(game.n);
+  const sub = daily ? `${st.def.shots} skud – flest point vinder. Rydder du hele banen, giver hvert sparet skud 1.000 point.` : `${st.def.shots} skud. ${goals.some(x => x.g.type === 'score') ? 'Brug alle skuddene.' : 'Sparede skud giver 500 point hver.'} Træk fingeren for at sigte, slip for at skyde.`;
+  $('introbox').innerHTML = `<h3>${esc(title)}</h3><div class="sub2">${esc(sub)}</div>
+    <ul class="howto">${items.map(i => `<li>${i.icon}<div><b>${esc(i.t)}</b><span class="h">${esc(i.h)}</span></div></li>`).join('')}</ul>
+    <div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary big" type="button" id="introGo">${help ? 'Fortsæt' : 'Spil'}</button></div>`;
+  $('introov').hidden = false;
+  $('introGo').addEventListener('click', () => { $('introov').hidden = true; });
+}
+function finish(){
+  const st = game.st;
+  if(game.kind === 'bane'){
+    if(st.won){
+      const s = E.stars(st);
+      prog.stars[game.n] = Math.max(prog.stars[game.n] || 0, s);
+      prog.best[game.n] = Math.max(prog.best[game.n] || 0, st.score);
+      saveProg(); sound.win(); if(s === 3) confetti.start();
+    }else sound.lose();
+    LS.del(KEY_CUR);
+  }else{
+    prog.dage[game.dato] = Math.max(prog.dage[game.dato] || 0, st.score);
+    saveProg(); sound.win(); confetti.start();
+    submitDay(game.dato, st);
+  }
+  showEnd();
+}
+function showEnd(){
+  const st = game.st, box = $('endbox'), N = NAMES[skin];
+  $('introov').hidden = true; $('endov').hidden = false;
+  if(game.kind === 'dag'){
+    const r = me && dayRows ? dayRows.find(x => x.uid === me.uid) : null;
+    box.innerHTML = `<div class="big">🫧 Dagens bane klaret</div><div class="score">${fmt(st.score)}</div><div class="muted">point på ${st.shotsUsed} skud${st.cleared ? ` · banen ryddet (+${fmt(st.score - st.scoreBeforeBonus)})` : ''}</div>
+      <div style="margin-top:6px;font-weight:700" id="endRank">${!me ? `<a href="spil.html?next=chip.html">Log ind</a> for at komme på dagens liste` : r ? `Nr. ${r.plads} af ${dayRows.length} i dag` : 'Sendes…'}</div>
+      <div class="row"><button class="btn primary" type="button" id="endHome">Til oversigten</button></div>`;
+  }else if(st.won){
+    const s = E.stars(st), n = game.n;
+    box.innerHTML = `<div class="big">${s === 3 ? N.words[4] : s === 2 ? N.words[1] : 'Klaret!'}</div>
+      <div class="stars">${[1, 2, 3].map(k => `<i class="${k <= s ? 'on' : ''}">⭐</i>`).join('')}</div>
+      <div class="score">${fmt(st.score)}</div>${st.bonusShots ? `<div class="muted">heraf ${fmt(st.score - st.scoreBeforeBonus)} for ${st.bonusShots} sparede skud</div>` : ''}<div class="muted">Bane ${n}${prog.best[n] && prog.best[n] > st.score ? ` · din bedste: ${fmt(prog.best[n])}` : ''}</div>
+      <div class="row"><button class="btn" type="button" id="endRetry">↺ Igen</button><button class="btn primary" type="button" id="endNext">Bane ${n + 1} →</button></div>
+      <div class="row" style="margin-top:6px"><button class="btn ghost" type="button" id="endHome">Oversigt</button></div>`;
+  }else{
+    const miss = E.goalStatus(st).filter(x => !x.done).map(x => x.g.type === 'clear' ? `${x.left} ${N.balls} tilbage` : x.g.type === 'prize' ? `${x.left} ${N.prizes} mangler` : `${fmt(x.left)} point mangler`).join(', ');
+    box.innerHTML = `<div class="big">Ikke flere skud</div><div class="muted" style="margin:6px 0">${esc(miss)}</div><div class="score">${fmt(st.score)}</div>
+      <div class="row"><button class="btn primary" type="button" id="endRetry">↺ Prøv igen</button><button class="btn ghost" type="button" id="endHome">Oversigt</button></div>`;
+  }
+  const on = (id, fn) => { const b = $(id); if(b) b.addEventListener('click', fn); };
+  on('endHome', goHome);
+  on('endRetry', () => { LS.del(KEY_CUR); startLevel(game.n); });
+  on('endNext', () => { startLevel(game.n + 1); });
+}
+const confetti = {
+  start(){
+    if(REDUCED) return;
+    const c = $('confetti'); c.hidden = false; const x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+    c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+    const colors = skin === 'jul' ? ['#e03b3b', '#ffffff', '#1f9d55', '#ffd54a'] : ['#ffd54a', '#1f9d55', '#2f7de1', '#ffffff', '#e03b3b'];
+    const parts = Array.from({length: 180}, (_, k) => ({x: Math.random() * c.width, y: -Math.random() * c.height * .7, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 3) * dpr, w: (6 + Math.random() * 6) * dpr, h: (8 + Math.random() * 8) * dpr, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: colors[k % colors.length]}));
+    const t0 = performance.now();
+    const step = now => { const el = now - t0, fade = Math.max(0, 1 - Math.max(0, el - 3000) / 1200);
+      x.clearRect(0, 0, c.width, c.height); x.globalAlpha = fade;
+      parts.forEach(p => { p.x += p.vx + Math.sin(p.y / 40) * dpr * .6; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); });
+      if(fade > 0) requestAnimationFrame(step); else { x.clearRect(0, 0, c.width, c.height); c.hidden = true; } };
+    requestAnimationFrame(step);
+  },
+};
+
+/* ---------- forsiden ---------- */
+let showUpTo = 0, hsTab = 'dag', dayRows = null, unsubDay = null, myCloudDay = null, boardRows = null, shownDay = today();
+const cloudToday = () => myCloudDay && myCloudDay.dato === today() ? myCloudDay : null;
+function renderHome(){
+  const key = today();
+  $('dWhen').textContent = fmtDate(key);
+  const saved = LS.get(KEY_DAY(key), null);
+  const btn = $('btnDaily');
+  if(saved && saved.done){
+    const r = me && dayRows ? dayRows.find(x => x.uid === me.uid) : null;
+    $('dStatus').innerHTML = `Spillet: <b>${fmt(saved.score)}</b> point${r ? ` – nr. ${r.plads} af ${dayRows.length}` : ''}${!me ? ' · <a href="spil.html?next=chip.html">log ind</a> for at komme på listen' : ''}`;
+    btn.textContent = 'Se resultatet'; btn.disabled = false;
+  }else if(saved){
+    $('dStatus').innerHTML = `I gang – <b>${fmt(saved.score)}</b> point, ${saved.shots} skud tilbage`;
+    btn.textContent = 'Fortsæt dagens bane'; btn.disabled = false;
+  }else if(cloudToday()){
+    $('dStatus').innerHTML = `Spillet: <b>${fmt(cloudToday().score)}</b> point (på en anden telefon)`;
+    btn.textContent = 'Allerede spillet'; btn.disabled = true;
+  }else{
+    $('dStatus').textContent = 'Ikke spillet endnu.';
+    btn.textContent = 'Spil dagens bane'; btn.disabled = false;
+  }
+  const top = unlocked();
+  showUpTo = Math.max(showUpTo, Math.max(30, Math.ceil((top + 5) / 5) * 5));
+  $('lvCount').textContent = Math.max(30, top);
+  $('mapHint').textContent = `${totalStars()} ⭐ · ${top - 1} klaret`;
+  const cur = LS.get(KEY_CUR, null);
+  $('btnNext').textContent = cur && !cur.st.done ? `Fortsæt bane ${cur.n}` : `Spil bane ${top}`;
+  $('btnNext').dataset.n = cur && !cur.st.done ? cur.n : top;
+  let h = '';
+  for(let n = 1; n <= showUpTo; n++){
+    const s = prog.stars[n] || 0;
+    h += `<button class="lv ${n === top ? 'cur' : ''}" type="button" data-n="${n}" ${n > top ? 'disabled' : ''}>${n}<small>${s ? '★'.repeat(s) : n === top ? '▶' : ''}</small></button>`;
+  }
+  $('map').innerHTML = h;
+  $('map').querySelectorAll('.lv').forEach(b => b.addEventListener('click', () => startLevel(+b.dataset.n)));
+  prefetch(top);
+  renderStats(); renderHs(); renderSettings(); renderRules();
+}
+function renderRules(){
+  const N = NAMES[skin];
+  $('rules').innerHTML = [
+    `<strong>Sigt og skyd:</strong> træk fingeren hen over brættet – den prikkede linje viser, hvor kuglen lander. Slip for at skyde. Kuglen kan prelle af på siderne.`,
+    `<strong>Tre ens forsvinder:</strong> rammer kuglen bobler i samme farve, så der er mindst tre sammen, springer de. Bobler, der så ikke længere hænger fast i toppen, falder ned og giver ekstra point.`,
+    `<strong>Byt kugle:</strong> tryk på kuglen i kanonen for at bytte med den næste.`,
+    `<strong>Høje baner:</strong> mange baner er højere end skærmen. Brættet ruller ned, efterhånden som du rydder det – og følger med op, hvis kuglen flyver højt.`,
+    `<strong>Point:</strong> 10 pr. sprængt boble og 25 pr. boble, der falder (dobbelt, når 10 eller flere falder på én gang). Skud i træk, der sprænger noget, ganger pointene op (×1,5, ×2 …).`,
+    `<strong>${cap(N.rainbow)}:</strong> hvert 3. skud i træk, der sprænger noget, giver en ${N.rainbow}, der passer til alle farver.`,
+    `<strong>Mål:</strong> ryd hele banen, befri alle ${N.prizes} eller få et antal point – med et begrænset antal skud. Sparede skud giver 500 point hver.`,
+    `<strong>${cap(N.bomb)}</strong> (fra bane 12) springer, når en boble ved siden af sprænges, og tager alle naboerne med. <strong>${cap(N.stones)}</strong> (fra bane 20) kan ikke sprænges med farver – få dem til at falde.`,
+    `<strong>Dagens bane:</strong> samme høje bane til alle, 40 skud og flest point vinder. ${cap(N.prizes)} giver 300 point ekstra. Rydder du hele banen, giver hvert sparet skud 1.000 point. Ét forsøg pr. dag.`,
+  ].map(t => `<li>${t}</li>`).join('');
+}
+function renderStats(){
+  const days = Object.keys(prog.dage);
+  const best = days.length ? Math.max(...days.map(d => prog.dage[d])) : 0;
+  const three = Object.values(prog.stars).filter(s => s === 3).length;
+  $('statHint').textContent = me ? 'følger dit login' : 'gemt på denne telefon';
+  $('stats').innerHTML = [[unlocked() - 1, 'Baner klaret'], [totalStars(), 'Stjerner'], [three, 'Med 3 ⭐'], [days.length, 'Dagens spillet'], [fmt(best), 'Bedste dagens']]
+    .map(([v, l]) => `<div><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+}
+function renderHs(){
+  document.querySelectorAll('#hsTabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === hsTab)));
+  const login = `<p class="muted" style="margin:0"><a href="spil.html?next=chip.html">Log ind</a> for at se listerne og komme på dem.</p>`;
+  if(!me){ $('hsList').innerHTML = login; return; }
+  if(!online){ $('hsList').innerHTML = '<p class="muted" style="margin:0">Listerne kræver forbindelse til nettet.</p>'; return; }
+  const medal = p => p === 1 ? '🥇' : p === 2 ? '🥈' : p === 3 ? '🥉' : p;
+  if(hsTab === 'dag'){
+    if(!dayRows){ $('hsList').innerHTML = '<p class="muted" style="margin:0">Henter…</p>'; return; }
+    if(!dayRows.length){ $('hsList').innerHTML = '<p class="muted" style="margin:0">Ingen har spillet dagens bane endnu – vær den første.</p>'; return; }
+    $('hsList').innerHTML = `<table><tbody>${dayRows.map(r => `<tr class="${r.uid === me.uid ? 'me' : ''}"><td>${medal(r.plads)}</td><td>${esc(r.navn)}</td><td class="n">${fmt(r.score)}</td></tr>`).join('')}</tbody></table>`;
+  }else{
+    if(!boardRows){ $('hsList').innerHTML = '<p class="muted" style="margin:0">Henter…</p>'; Online.chipBoard().then(rows => { boardRows = rows; renderHs(); }).catch(() => { boardRows = []; renderHs(); }); return; }
+    if(!boardRows.length){ $('hsList').innerHTML = '<p class="muted" style="margin:0">Ingen stjerner endnu.</p>'; return; }
+    $('hsList').innerHTML = `<table><thead><tr><th>#</th><th>Spiller</th><th class="n">⭐</th><th class="n">Baner</th></tr></thead><tbody>${boardRows.map((r, k) => `<tr class="${r.uid === me.uid ? 'me' : ''}"><td>${medal(k + 1)}</td><td>${esc(r.navn)}</td><td class="n">${r.stjerner}</td><td class="n">${r.baner}</td></tr>`).join('')}</tbody></table>`;
+  }
+}
+function renderSettings(){
+  document.querySelectorAll('#skinTabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.skin === skin)));
+  document.body.classList.toggle('jul', skin === 'jul');
+  $('btnSound').textContent = soundOn ? '🔊 Lyd til' : '🔇 Lyd fra'; $('btnSound2').textContent = soundOn ? '🔊' : '🔇';
+}
+
+/* ---------- online ---------- */
+function watchDay(){
+  if(unsubDay){ unsubDay(); unsubDay = null; }
+  dayRows = null;
+  if(!me || !online) return;
+  const d = today();
+  unsubDay = Online.watchChipDay(d, rows => {
+    if(d !== today()) return;
+    dayRows = rows;
+    const mine = rows.find(r => r.uid === me.uid); if(mine) myCloudDay = mine;
+    if(game && game.kind === 'dag' && game.st.done){ const el = $('endRank'); if(el && mine) el.textContent = `Nr. ${mine.plads} af ${rows.length} i dag`; }
+    if(!game) renderHome();
+  });
+}
+function submitDay(dato, st){
+  const pend = LS.get('chip-dag-afventer', {});
+  pend[dato] = {dato, score: st.score, skud: st.shotsUsed};
+  LS.set('chip-dag-afventer', pend);
+  submitPending();
+}
+let submitting = false;
+async function submitPending(){
+  if(!me || !online || submitting) return;
+  submitting = true;
+  try{
+    const pend = LS.get('chip-dag-afventer', {});
+    for(const r of Object.values(pend)){
+      try{ const ok = await Online.chipSubmit(r); if(!ok && game && game.kind === 'dag') toast('Du havde allerede et resultat for i dag – det første tæller'); }
+      catch(e){ console.warn('chip-resultat', e); continue; }
+      const p = LS.get('chip-dag-afventer', {}); delete p[r.dato]; LS.set('chip-dag-afventer', p);
+    }
+  }finally{ submitting = false; }
+}
+function renderWho(){ $('btnLogin').hidden = !!me; $('who').hidden = !me; if(me) $('who').textContent = me.navn; }
+async function startOnline(){
+  if(!window.Online || !window.FIREBASE_CONFIG && !window.__onlineBackend) return;
+  try{ await Online.init(); online = true; }catch(e){ console.warn('online', e); return; }
+  Online.onAuth((user, profile) => {
+    me = user ? {uid: user.uid, navn: (profile && profile.navn) || Online.shortName(user.navn || user.email)} : null;
+    myCloudDay = null; boardRows = null;
+    renderWho();
+    if(me){
+      const anon = LS.get(KEY_PROG(null), null);
+      prog = mergeProg(LS.get(KEY_PROG(me.uid), {}), anon || {});
+      LS.set(KEY_PROG(me.uid), prog); if(anon) LS.del(KEY_PROG(null));
+      Online.chipSync(prog).then(p => { prog = p; LS.set(KEY_PROG(me.uid), p); if(!game) renderHome(); }).catch(e => console.warn('chip-synk', e));
+      Online.chipMine(today()).then(r => { if(r && r.dato === today()){ myCloudDay = r; if(!game) renderHome(); } }).catch(() => {});
+      submitPending();
+    }else loadProg();
+    watchDay();
+    if(!game) renderHome();
+  });
+}
+function checkNewDay(){ const t = today(); if(t === shownDay) return; shownDay = t; myCloudDay = null; watchDay(); if(!game) renderHome(); }
+
+/* ---------- knapper ---------- */
+$('btnDaily').addEventListener('click', startDaily);
+$('btnNext').addEventListener('click', () => startLevel(+$('btnNext').dataset.n));
+$('btnMore').addEventListener('click', () => { showUpTo += 20; renderHome(); });
+$('btnHome').addEventListener('click', () => { if(busy) return; goHome(); });
+$('btnRetry').addEventListener('click', () => { if(busy || !game || game.kind === 'dag') return; if(game.st.shotsUsed && !game.st.done && !confirm('Start banen forfra?')) return; LS.del(KEY_CUR); startLevel(game.n); });
+$('hGoals').addEventListener('click', () => { if(game && !busy) showIntro(game.st, true); });
+const toggleSound = () => { soundOn = !soundOn; LS.set('chip-lyd', soundOn); renderSettings(); if(soundOn) sound.swap(); };
+$('btnSound').addEventListener('click', toggleSound);
+$('btnSound2').addEventListener('click', toggleSound);
+document.querySelectorAll('#hsTabs button').forEach(b => b.addEventListener('click', () => { hsTab = b.dataset.tab; renderHs(); }));
+document.querySelectorAll('#skinTabs button').forEach(b => b.addEventListener('click', () => { skin = b.dataset.skin; LS.set('chip-skin', skin); spriteCache.clear(); renderSettings(); renderRules(); }));
+addEventListener('resize', () => { if(game) resize(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ checkNewDay(); if(!game) renderHome(); } });
+setInterval(checkNewDay, 60000);
+if('serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+
+/* ---------- start ---------- */
+loadProg();
+renderSettings();
+renderWho();
+renderHome();
+startOnline();
+</script>
+</body>
+</html>

@@ -241,6 +241,22 @@ Byt to nabobrikker – stryg eller tryk-tryk – så tre eller flere ens på ræ
 
 Motoren (`public/birdie.js`) er ren og deterministisk, så tilstanden kan gemmes som JSON midt i et spil; hvert træk giver en række billeder, som siden animerer.
 
+## 🫧 Chip – bobleskyderen
+
+`/chip.html` er en bobleskyder med golftema (golfbolde) og et jule-tema (julekugler), samme opbygning som Birdie: dagens bane med fælles highscore og egne baner med stjerner.
+
+| Del | Hvordan |
+|-----|---------|
+| Spillet | Boblerne sidder i et sekskantet net (9 og 8 pr. række). Træk fingeren for at sigte – en prikket linje viser banen og hvor kuglen lander – og slip for at skyde. Kuglen preller af på siderne. Tre eller flere ens forsvinder, og bobler, der ikke længere hænger fast i toppen, falder. Tryk på kanonen for at bytte med næste kugle. |
+| Høje baner | Banerne er højere end skærmen. Udsnittet følger den nederste række, så brættet ruller ned, efterhånden som det ryddes – og følger med op, hvis kuglen flyver højere end udsnittet. |
+| Point | 10 pr. sprængt boble, 25 pr. faldende (dobbelt ved 10+ på én gang), ganget med stimen af skud i træk, der sprænger noget. Hvert 3. skud i træk giver en regnbuekugle/glitterkugle, der passer til alle farver. |
+| Mål og forhindringer | Ryd banen, befri alle flag/gaver eller få et antal point – med et begrænset antal skud. Sparede skud giver 500 point. Bomber/knaldbonbons (fra bane 12) springer, når en nabo sprænges; sten/isklumper (fra bane 20) kan kun fås til at falde. |
+| Banerne | Genereres ud fra banenummeret med mønstre (bånd, V'er, X'er, ruder, ringe …), flere rækker og farver jo længere frem. Antal skud og stjernegrænser afstemmes af en computerspiller (seks spil, hvoraf en fjerdedel af skuddene er tilfældige). Resultatet gemmes på telefonen. |
+| Dagens bane | 28–34 rækker, 40 skud, flest point vinder. Flag giver 300 point; ryddes banen, giver hvert sparet skud 1.000. Samme bane og samme kugler for alle, der skyder ens (frø ud fra datoen). Ét forsøg; gemmes efter hvert skud. |
+| Ranglister | Dagens top (`chipDag/{dato}_{uid}`, kun oprettelse) og flest stjerner (fra profilen `brugere/{uid}.chip`). Uden login gemmes alt på telefonen og sendes ved login. |
+
+Motoren (`public/chip.js`) er ren og deterministisk; tilstanden er JSON, så et spil kan gemmes midt i det. Siden tegner brættet på et lærred.
+
 ## ⚪ Backgammon
 
 `/backgammon.html` er backgammon efter de almindelige regler (internationale regler, som også bruges i Danmark).
@@ -265,7 +281,7 @@ rent kapløb bruges en kapløbsformel ud fra forventet antal slag.
 
 ## 📴 Terningspillene uden net
 
-Mexico, 10.000, sudokuen, Birdie og Backgammon (mod computeren og to på telefonen) kan spilles uden forbindelse. `public/sw.js` er en service worker, der ved første besøg gemmer
+Mexico, 10.000, sudokuen, Birdie, Chip og Backgammon (mod computeren og to på telefonen) kan spilles uden forbindelse. `public/sw.js` er en service worker, der ved første besøg gemmer
 spilsiderne, deres manifester og ikoner på telefonen. Derefter hentes siden fra nettet, når der er net (så
 en ny udgave slår igennem med det samme), og fra telefonen, når der ikke er. Golf-scorekortet og dets synk
 rører den ikke. Et igangværende spil ligger i forvejen i browserens localStorage.
@@ -344,8 +360,9 @@ Har du ikke lyst til at lægge config'en i repoet, kan den i stedet indsættes d
 | `public/10000.html` | Terningspillet 10.000 – selvstændig side uden synk |
 | `public/sudoku.html`, `public/sudoku.js` | Sudoku: side med træning, dagens udfordring og highscore – og motoren (generator, løser, sværhedsgrad) |
 | `public/birdie.html`, `public/birdie.js` | Birdie (tre på stribe): side og spilmotor med baner, generator og dagens bane |
+| `public/chip.html`, `public/chip.js` | Chip (bobleskyder): side og spilmotor med banegenerator, computerspiller og dagens bane |
 | `public/backgammon.html`, `public/backgammon.js` | Backgammon: side og spilmotor med regler, match, fordoblingsterning og computermodstander |
-| `public/sw.js`, `public/*.webmanifest`, `public/ikoner/` | Offline-cache og hjemmeskærms-apps for terningspillene, sudokuen, Birdie og Backgammon |
+| `public/sw.js`, `public/*.webmanifest`, `public/ikoner/` | Offline-cache og hjemmeskærms-apps for terningspillene, sudokuen, Birdie, Chip og Backgammon |
 | `public/spil.html`, `public/online.js` | Lobby og online-lag for terningspillene: login, spil i skyen, historik, statistik, push |
 | `functions/` | Cloud Function der sender "det er din tur"-beskeder |
 | `public/firebase-messaging-sw.js` | Service worker der viser push-beskeder |
