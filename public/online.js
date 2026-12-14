@@ -259,9 +259,11 @@
 
     /* ---- sudoku: dagens udfordring og egen statistik ---- */
     // Dagens resultat: ét dokument pr. dag og spiller (dato_uid), kan kun oprettes – aldrig rettes.
-    // Samlet = tid + 30 sek. pr. fejl + 60 sek. pr. hint (reglerne tjekker regnestykket).
-    SUDOKU_STRAF: {fejl: 30, hint: 60},
-    sudokuTotal(r){ return (r.tid | 0) + (r.fejl | 0) * this.SUDOKU_STRAF.fejl + (r.hints | 0) * this.SUDOKU_STRAF.hint; },
+    // Samlet = tid + 60 sek. pr. hint + 60 sek. pr. fejl (30 sek. før 15/12-2026). Reglerne tjekker regnestykket.
+    // r.dato er dagens dato for dagens sudoku og den dag, banen blev løst, for baner.
+    SUDOKU_STRAF: {hint: 60},
+    sudokuFejl(dato){ return (dato || new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Copenhagen'})) >= '2026-12-15' ? 60 : 30; },
+    sudokuTotal(r){ return (r.tid | 0) + (r.fejl | 0) * this.sudokuFejl(r.dato) + (r.hints | 0) * this.SUDOKU_STRAF.hint; },
     async sudokuSubmit(r){
       const uid = this.user.uid;
       const data = {uid, navn: this.shortName(this.profile && this.profile.navn), dato: r.dato, niveau: r.niveau,
