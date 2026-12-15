@@ -379,7 +379,8 @@ function saveProg(){ LS.set(KEY_PROG(me && me.uid), prog); if(me && online) Onli
 const unlocked = () => { let n = 1; while(prog.stars[n]) n++; return n; };
 const totalStars = () => Object.values(prog.stars).reduce((a, b) => a + b, 0);
 // Banerne afstemmes af en computerspiller (tager et øjeblik) – resultatet gemmes på telefonen
-const KEY_LVL = 'chip-baner-v1';
+const KEY_LVL = 'chip-baner-v2';   // nyt nummer, når afstemningen ændres (v2: pointmål og flere skud)
+try{ localStorage.removeItem('chip-baner-v1'); }catch(e){}
 function getLevel(n){
   const cache = LS.get(KEY_LVL, {});
   if(cache[n]) return Object.assign({n}, cache[n]);
@@ -586,7 +587,7 @@ async function fire(angle){
     if(res.bonus){
       // sparede skud tælles ned til point
       const n = st.bonusShots || 0, per = res.bonus / Math.max(1, n);
-      shout(game.kind === 'dag' ? 'Banen er ryddet!' : 'Klaret!', 'gold'); await wait(900);
+      shout(game.kind === 'dag' || !st.won ? 'Banen er ryddet!' : 'Klaret!', 'gold'); await wait(900);
       for(let k = 1; k <= n; k++){ renderHud(Object.assign({}, st, {shots: n - k, score: st.score - res.bonus + Math.round(per * k)})); sound.tone(880 + 40 * (k % 6), 0.05, 'triangle', 0.06); await wait(REDUCED ? 15 : Math.max(30, 110 - k * 4)); }
     }
     renderHud(st);
@@ -688,7 +689,7 @@ function showEnd(){
       <div class="row" style="margin-top:6px"><button class="btn ghost" type="button" id="endHome">Oversigt</button></div>`;
   }else{
     const miss = E.goalStatus(st).filter(x => !x.done).map(x => x.g.type === 'clear' ? `${x.left} ${N.balls} tilbage` : x.g.type === 'prize' ? `${x.left} ${N.prizes} mangler` : `${fmt(x.left)} point mangler`).join(', ');
-    box.innerHTML = `<div class="big">Ikke flere skud</div><div class="muted" style="margin:6px 0">${esc(miss)}</div><div class="score">${fmt(st.score)}</div>
+    box.innerHTML = `<div class="big">${st.cleared ? 'Banen er ryddet' : 'Ikke flere skud'}</div><div class="muted" style="margin:6px 0">${esc(miss)}</div><div class="score">${fmt(st.score)}</div>
       <div class="row"><button class="btn primary" type="button" id="endRetry">↺ Prøv igen</button><button class="btn ghost" type="button" id="endHome">Oversigt</button></div>`;
   }
   const on = (id, fn) => { const b = $(id); if(b) b.addEventListener('click', fn); };

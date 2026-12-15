@@ -198,7 +198,8 @@
       return;
     }
     if(!scoreOnly(st) && goalsDone(st)){ st.done = true; st.won = true; st.scoreBeforeBonus = st.score; st.bonusShots = st.shots; res.bonus = st.shots * PTS_BONUS; st.score += res.bonus; st.shots = 0; return; }
-    if(st.shots <= 0 || cleared){ st.done = true; st.won = goalsDone(st); if(cleared && st.won && st.shots > 0){ st.scoreBeforeBonus = st.score; st.bonusShots = st.shots; res.bonus = st.shots * PTS_BONUS; st.score += res.bonus; st.shots = 0; } }
+    // Ryddes banen (også på en pointbane), bliver de sparede skud til point, før det afgøres, om målet er nået
+    if(st.shots <= 0 || cleared){ st.done = true; if(cleared && st.shots > 0){ st.scoreBeforeBonus = st.score; st.bonusShots = st.shots; res.bonus = st.shots * PTS_BONUS; st.score += res.bonus; st.shots = 0; st.cleared = true; } st.won = goalsDone(st); }
   }
   function stars(st){ const s = st.def.stars || [0, 0, 0]; return !st.won ? 0 : st.score >= s[2] ? 3 : st.score >= s[1] ? 2 : 1; }
 
@@ -300,7 +301,7 @@
   }
   // Afstem banen med en computerspiller: antal skud og stjernegrænser ud fra seks spil uden skudgrænse
   function calibrate(def, n){
-    const runs = [1, 2, 3, 4, 5, 6].map(k => botPlay(Object.assign({}, def, {goals: def.goals.map(g => g.type === 'score' ? {type: 'clear'} : g)}), levelSeed(n), 1.2, n * 10 + k, 300, 0.25));
+    const runs = [1, 2, 3, 4, 5, 6].map(k => botPlay(Object.assign({}, def, {goals: def.goals.map(g => g.type === 'score' ? {type: 'clear'} : g)}), levelSeed(n), 1.2, n * 10 + k, 300, 0.35));
     const used = runs.map(r => r.shots).sort((a, b) => a - b);
     const slack = 1.45 - Math.min(0.3, n * 0.006);
     const shots = Math.max(8, Math.round(used[3] * slack) + 2);
@@ -309,7 +310,8 @@
     const base = ends.length ? ends : runs.map(r => r.scoreBefore).sort((a, b) => a - b);
     const s = [base[0], base[Math.floor(base.length / 2)], base[base.length - 1]].map(x => Math.round(x / 100) * 100);
     s[1] = Math.max(s[1], s[0] + 500); s[2] = Math.max(s[2], s[1] + 1000);
-    if(def.goals[0].type === 'score'){ out.goals = [{type: 'score', n: s[0]}]; }
+    // pointmålet sættes lidt under computerens dårligste resultat, så et menneske kan nå det
+    if(def.goals[0].type === 'score'){ out.goals = [{type: 'score', n: Math.max(500, Math.round(s[0] * 0.75 / 100) * 100)}]; }
     out.stars = s;
     return out;
   }
