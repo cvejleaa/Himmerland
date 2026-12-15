@@ -301,17 +301,17 @@
   }
   // Afstem banen med en computerspiller: antal skud og stjernegrænser ud fra seks spil uden skudgrænse
   function calibrate(def, n){
-    const runs = [1, 2, 3, 4, 5, 6].map(k => botPlay(Object.assign({}, def, {goals: def.goals.map(g => g.type === 'score' ? {type: 'clear'} : g)}), levelSeed(n), 1.2, n * 10 + k, 300, 0.35));
+    const runs = [1, 2, 3, 4, 5, 6].map(k => botPlay(Object.assign({}, def, {goals: def.goals.map(g => g.type === 'score' ? {type: 'clear'} : g)}), levelSeed(n), 1.2, n * 10 + k, 300, 0.25));
     const used = runs.map(r => r.shots).sort((a, b) => a - b);
     const slack = 1.45 - Math.min(0.3, n * 0.006);
-    const shots = Math.max(8, Math.round(used[3] * slack) + 2);
+    const shots = Math.max(8, Math.round(used[3] * slack), used[5]) + 2;   // mindst lige så mange som computerens dårligste spil
     const out = Object.assign({}, def, {shots});
     const ends = runs.filter(r => r.won && r.shots <= shots).map(r => r.scoreBefore + (shots - r.shots) * PTS_BONUS).sort((a, b) => a - b);
     const base = ends.length ? ends : runs.map(r => r.scoreBefore).sort((a, b) => a - b);
     const s = [base[0], base[Math.floor(base.length / 2)], base[base.length - 1]].map(x => Math.round(x / 100) * 100);
     s[1] = Math.max(s[1], s[0] + 500); s[2] = Math.max(s[2], s[1] + 1000);
-    // pointmålet sættes lidt under computerens dårligste resultat, så et menneske kan nå det
-    if(def.goals[0].type === 'score'){ out.goals = [{type: 'score', n: Math.max(500, Math.round(s[0] * 0.75 / 100) * 100)}]; }
+    // pointmålet: lidt under computerens dårligste resultat på de første baner, derefter det fulde (svært, men muligt)
+    if(def.goals[0].type === 'score'){ out.goals = [{type: 'score', n: Math.max(500, Math.round(s[0] * Math.min(1, 0.8 + n * 0.007) / 100) * 100)}]; }
     out.stars = s;
     return out;
   }
