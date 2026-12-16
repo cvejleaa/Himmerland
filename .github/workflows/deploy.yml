@@ -34,6 +34,25 @@ jobs:
         with:
           path: public
 
+      # GitHub kan ikke altid finde pakken lige efter, den er lagt op ("Fetching artifact metadata failed").
+      # Derfor ventes et øjeblik, og mislykkes udgivelsen alligevel, prøves der igen efter et minut.
+      - name: Vent på pakken
+        run: sleep 20
+
       - name: Udgiv
-        id: deployment
+        id: forsoeg1
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+
+      - name: Vent og prøv igen
+        if: steps.forsoeg1.outcome == 'failure'
+        run: sleep 60
+
+      - name: Udgiv (andet forsøg)
+        id: forsoeg2
+        if: steps.forsoeg1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+      - name: Adresse
+        id: deployment
+        run: echo "page_url=${{ steps.forsoeg1.outputs.page_url || steps.forsoeg2.outputs.page_url }}" >> "$GITHUB_OUTPUT"
