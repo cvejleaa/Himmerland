@@ -186,7 +186,10 @@ details summary{cursor:pointer;font-weight:600}
 .tools .btn{flex-direction:column;gap:0;padding:6px 2px;min-height:54px;font-size:.8rem}
 .tools .btn .ic{font-size:1.15rem;line-height:1.2}
 .tools .btn small{font-size:.66rem;color:var(--muted);font-weight:500}
-.helpbtns{display:inline-flex;gap:6px;flex-wrap:wrap}
+.ctrlrow{flex:1 1 100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.ctrlrow .clock{justify-self:center}
+.ctrlrow #btnPause{justify-self:end}
+.helpbtns{display:flex;flex-direction:column;align-items:flex-start;gap:6px;justify-self:start}
 .btn.hintbtn{padding:6px 10px;min-height:38px;font-size:.85rem;white-space:nowrap}
 .btn.hintbtn small{font-size:.7rem;color:var(--muted);font-weight:500;margin-left:5px}
 .btn.hintbtn.fill{border-color:var(--gold-line, #e5c765);background:var(--gold-bg, #fff7dc)}
@@ -320,7 +323,7 @@ details summary{cursor:pointer;font-weight:600}
         <li><strong>Noter.</strong> Slå <em>Noter</em> til for at skrive små kandidattal i et felt. Når et tal sættes, fjernes det fra noterne i samme række, kolonne og felt. Tager du tallet væk igen – med <em>Slet</em>, ved at trykke på tallet igen, ved at skrive et andet tal eller med <em>Fortryd</em> – kommer noterne tilbage.</li>
         <li><strong>Dagens sudoku.</strong> Skifter sværhedsgrad efter ugedagen: mandag og torsdag let, tirsdag og fredag mellem, onsdag og lørdag svær, søndag ekspert. Forkerte tal vises med det samme. En fejl og et hint koster hver 60 sekunder. Lavest samlet tid vinder dagen.</li>
         <li><strong>Sidst i går?</strong> Blev du sidst på gårsdagens liste over dagens sudoku (og var I mindst to), kan du i dag trykke <em>Alle noter</em>, så alle tomme felter får de mulige tal skrevet ind som noter. Det koster det samme som et hint (60 sekunder).</li>
-        <li><strong>Hint i tre trin.</strong> Et hint finder det næste logiske træk og forklarer det: først hvor du skal kigge, så hvorfor tallet må stå dér (fx en skjult single, låste kandidater eller et par), og til sidst sættes tallet. Du kan lukke hintet efter første eller andet trin og selv finde tallet. Hint-knappen sidder øverst ved uret, så den ikke rammes ved et uheld.</li>
+        <li><strong>Hint i tre trin.</strong> Et hint finder det næste logiske træk og forklarer det: først hvor du skal kigge, så hvorfor tallet må stå dér (fx en skjult single, låste kandidater eller et par), og til sidst sættes tallet. Du kan lukke hintet efter første eller andet trin og selv finde tallet. Hint-knappen sidder øverst til venstre for uret (Pause til højre), så den ikke rammes ved et uheld.</li>
         <li><strong>Fejring.</strong> En færdig række, kolonne eller kasse glimter i guld – og når hele sudokuen er løst, kommer der fyrværkeri.</li>
         <li><strong>Svære tal.</strong> Sætter du et rigtigt tal, der kun kunne findes med en kandidat-teknik, får du en anerkendelse: ⭐ låste kandidater, ⭐⭐ par, ⭐⭐⭐ trippel eller X-wing og 🏅 for avanceret logik. Uden fejlvisning i træning kommer de først, når banen er løst, så de ikke afslører, om tallet er rigtigt.</li>
         <li><strong>Start forfra.</strong> Knappen under pladen rydder alle tal og noter (efter en bekræftelse). Uret kører altid videre. I træning og omspil nulstilles fejl og hints; i dagens sudoku og på første forsøg på en bane tæller de stadig, så ranglisten forbliver fair.</li>
@@ -345,14 +348,15 @@ details summary{cursor:pointer;font-weight:600}
         <div style="margin:2px 0 4px"><button class="codechip" id="pCode" type="button" title="Del banen"></button></div>
         <div class="chips" id="pChips"></div>
       </div>
-      <div class="row">
-        <span class="clock" id="pClock">0:00</span>
-        <button class="btn" id="btnPause" type="button"><i class="pz" aria-hidden="true"></i>Pause</button>
-        <!-- Hint og Alle noter koster tid, så de sidder heroppe – væk fra tallene og Noter, så de ikke rammes ved et uheld -->
+      <!-- Hint (og Alle noter) til venstre, uret i midten og Pause til højre – så Hint hverken rammes ved et uheld
+           i stedet for Pause eller i stedet for Noter og tallene under pladen -->
+      <div class="ctrlrow">
         <span class="helpbtns" id="helpBtns">
           <button class="btn hintbtn" id="btnHint" type="button">💡 Hint<small id="hintCost"></small></button>
           <button class="btn hintbtn fill" id="btnFill" type="button" hidden>📝 Alle noter<small id="fillCost"></small></button>
         </span>
+        <span class="clock" id="pClock">0:00</span>
+        <button class="btn" id="btnPause" type="button"><i class="pz" aria-hidden="true"></i>Pause</button>
       </div>
     </div>
     <div class="boardwrap" id="boardwrap">
