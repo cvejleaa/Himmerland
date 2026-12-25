@@ -2,6 +2,7 @@
 <html lang="da">
 <head>
 <meta charset="utf-8">
+<script src="tema.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sudoku – dagens udfordring og træning</title>
 <meta name="description" content="Sudoku i fem sværhedsgrader. Træn for din egen statistik, eller spil dagens sudoku og kom på den fælles highscoreliste.">
@@ -84,6 +85,7 @@ header.top .who{font-size:.8rem;opacity:.85;text-align:right;max-width:40vw;over
 .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:700;background:var(--green-3);color:var(--green);vertical-align:middle}
 .badge.let{background:#e3f3e8;color:#17663a}.badge.mellem{background:#e5eefb;color:#1f4f99}.badge.svaer{background:#fdf0db;color:#995c00}.badge.ekspert{background:#fbe3e3;color:#9b1c1c}.badge.ekstrem{background:#2b0f3a;color:#f3d9ff}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .badge.let{background:#173322;color:#8fd8a8}:root:not([data-theme="light"]) .badge.mellem{background:#172640;color:#9cc2ff}:root:not([data-theme="light"]) .badge.svaer{background:#3a2a10;color:#f0c071}:root:not([data-theme="light"]) .badge.ekspert{background:#3b1a1a;color:#f4a3a3}:root:not([data-theme="light"]) .badge.ekstrem{background:#e9c8ff;color:#2b0f3a}}
+:root[data-theme="dark"] .badge.let{background:#173322;color:#8fd8a8}:root[data-theme="dark"] .badge.mellem{background:#172640;color:#9cc2ff}:root[data-theme="dark"] .badge.svaer{background:#3a2a10;color:#f0c071}:root[data-theme="dark"] .badge.ekspert{background:#3b1a1a;color:#f4a3a3}:root[data-theme="dark"] .badge.ekstrem{background:#e9c8ff;color:#2b0f3a}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
 .tabs button{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--green);color:var(--on-accent);border-color:var(--green)}

@@ -362,6 +362,7 @@ Har du ikke lyst til at lægge config'en i repoet, kan den i stedet indsættes d
 | `public/birdie.html`, `public/birdie.js` | Birdie (tre på stribe): side og spilmotor med baner, generator og dagens bane |
 | `public/chip.html`, `public/chip.js` | Chip (bobleskyder): side og spilmotor med banegenerator, computerspiller og dagens bane |
 | `public/backgammon.html`, `public/backgammon.js` | Backgammon: side og spilmotor med regler, match, fordoblingsterning og computermodstander |
+| `public/tema.js` | Lyst/mørkt tema på alle sider: knappen nederst skifter mellem automatisk (følger telefonen), lyst og mørkt; valget huskes på telefonen |
 | `public/sw.js`, `public/*.webmanifest`, `public/ikoner/` | Offline-cache og hjemmeskærms-apps for terningspillene, sudokuen, Birdie, Chip og Backgammon |
 | `public/spil.html`, `public/online.js` | Lobby og online-lag for terningspillene: login, spil i skyen, historik, statistik, push |
 | `functions/` | Cloud Function der sender "det er din tur"-beskeder |
