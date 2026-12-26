@@ -2,6 +2,7 @@
 <html lang="da">
 <head>
 <meta charset="utf-8">
+<script src="tema.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Himmerland Golf Scorekort</title>
 <meta name="description" content="Scorekort til 2 runder golf for 2 spillere med Himmerland-reglerne, plus 5 valgfrie aktiviteter.">
@@ -118,7 +119,7 @@ h1 .em{opacity:.85;font-weight:400}
 }
 .trow .thead input.tdate{
   width:150px;padding:8px 10px;font-size:.85rem;border:1px solid var(--line);border-radius:9px;
-  background:var(--card);color:var(--ink);color-scheme:light dark
+  background:var(--card);color:var(--ink)
 }
 .trow .tmeta{margin-top:8px;font-size:.82rem;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .trow .tscore{font-weight:800}
@@ -181,7 +182,7 @@ section.panel.active{display:block}
 .useitem .lbl{flex:1;display:flex;align-items:center;gap:7px;cursor:pointer}
 .useitem input[type=checkbox]{width:19px;height:19px;accent-color:var(--green);flex:0 0 auto}
 .useitem.used .lbl{color:var(--muted);text-decoration:line-through}
-.useitem select{padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:.8rem;color:var(--ink);color-scheme:light dark}
+.useitem select{padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:.8rem;color:var(--ink)}
 .left{font-size:.78rem;color:var(--muted);margin-top:8px;border-top:1px dashed var(--line);padding-top:7px}
 .feetleft{
   margin-top:8px;border-top:1px dashed var(--line);padding-top:7px;
@@ -893,7 +894,7 @@ function buildRound(ri){
   cHcp.appendChild(el("p","help","Giv den ene spiller de ekstra slag, I er enige om. Hullet afgøres så på netto — og du kan altid justere det enkelte hul med “+ slag” nede i scorekortet."));
   const rowh = el("div","btnrow");
   const selP = el("select");
-  selP.style.cssText = "padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.88rem;font-weight:600;color-scheme:light dark";
+  selP.style.cssText = "padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.88rem;font-weight:600";
   [0,1].forEach(p => { const o = new Option(name(p), String(p)); o.dataset.pname = p; selP.appendChild(o); });
   selP.dataset.hcpsel = ri;
   const numH = el("input");
