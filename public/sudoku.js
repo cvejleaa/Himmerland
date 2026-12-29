@@ -197,6 +197,7 @@
   const BOX_NAMES = ['øverst til venstre', 'øverst i midten', 'øverst til højre', 'i midten til venstre', 'i midten', 'i midten til højre', 'nederst til venstre', 'nederst i midten', 'nederst til højre'];
   const unitName = u => u < 9 ? `række ${u + 1}` : u < 18 ? `kolonne ${u - 8}` : `boksen ${BOX_NAMES[u - 18]}`;
   const cellName = i => `feltet i række ${ROW(i) + 1}, kolonne ${COL(i) + 1}`;
+  const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
   const andList = a => a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' og ' + a[a.length - 1];
   const digitList = m => andList(digitsOf(m).map(String));
   const orList = m => { const a = digitsOf(m).map(String); return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' eller ' + a[a.length - 1]; };
@@ -273,6 +274,267 @@
         } } }
     return out;
   }
+  /* ---------- avancerede teknikker – kun til hintet ----------
+     findEliminations ovenfor bruges også til at bedømme banernes sværhedsgrad og må derfor ikke ændres
+     (så ville banekoder og dagens opgave give andre plader). Teknikkerne her bruges kun af hintet,
+     når de grundlæggende ikke rækker – i rækkefølge fra de letteste til de sværeste – før det tyr til
+     prøv-og-se. Hver giver samme slags fjernelser: {tech, area, cells, elim: [[felt, tal]], text}. */
+  const SEE = new Uint8Array(81 * 81);
+  for(let i = 0; i < 81; i++) for(const p of PEERS[i]) SEE[i * 81 + p] = 1;
+  const sees = (a, b) => SEE[a * 81 + b] === 1;
+  const pos = i => `(${ROW(i) + 1},${COL(i) + 1})`;
+  const posList = a => andList(a.map(pos));
+  const combos = (arr, k) => { const out = []; (function go(s, acc){ if(acc.length === k){ out.push(acc.slice()); return; } for(let i = s; i < arr.length; i++){ acc.push(arr[i]); go(i + 1, acc); acc.pop(); } })(0, []); return out; };
+  function advFinders(g, cand){
+    const has = (i, d) => !g[i] && (cand[i] & bit(d));
+    const placed = (u, d) => UNITS[u].some(i => g[i] === d);
+    const where = (u, d) => UNITS[u].filter(i => has(i, d));
+    const empties = []; for(let i = 0; i < 81; i++) if(!g[i]) empties.push(i);
+    const bival = empties.filter(i => popcount(cand[i]) === 2);
+    const other = (i, d) => digitsOf(cand[i] & ~bit(d))[0];
+    // fjern d fra felter med d, der ser alle felterne i 'eyes'
+    const seenBy = (d, eyes, skip) => empties.filter(i => has(i, d) && !(skip || eyes).includes(i) && eyes.every(e => sees(i, e))).map(i => [i, d]);
+    const mk = (tech, area, cells, elim, text) => {
+      const seen = new Set(), e = [];
+      elim.forEach(([i, d]) => { const k = i * 10 + d; if(!seen.has(k) && has(i, d)){ seen.add(k); e.push([i, d]); } });
+      return e.length ? {tech, area, cells, elim: e, text} : null;
+    };
+    const first = list => list.filter(Boolean);
+    return [
+      // skjult trippel
+      ['hiddenTriple', () => { const out = [];
+        for(let u = 0; u < 27; u++){
+          const ds = []; for(let d = 1; d <= 9; d++){ if(placed(u, d)) continue; const w = where(u, d); if(w.length >= 2 && w.length <= 3) ds.push(d); }
+          for(const t of combos(ds, 3)){
+            const cells = [...new Set(t.flatMap(d => where(u, d)))]; if(cells.length !== 3) continue;
+            const m = t.reduce((a, d) => a | bit(d), 0), elim = [];
+            cells.forEach(i => digitsOf(cand[i] & ~m).forEach(d => elim.push([i, d])));
+            out.push(mk('hiddenTriple', UNITS[u], cells, elim, `I ${unitName(u)} kan ${andList(t.map(String))} kun stå i de samme tre felter. Så må de tre felter være netop de tal, og alle andre kandidater i dem kan streges.`));
+          } }
+        return first(out); }],
+      // swordfish (3) og jellyfish (4): samme princip som X-wing med flere linjer
+      ...[[3, 'swordfish'], [4, 'jellyfish']].map(([n, tech]) => [tech, () => { const out = [];
+        for(const dir of [0, 9]){ const cover = dir === 0 ? 9 : 0;
+          for(let d = 1; d <= 9; d++){
+            const lines = []; for(let k = 0; k < 9; k++){ if(placed(dir + k, d)) continue; const cs = where(dir + k, d); if(cs.length >= 2 && cs.length <= n) lines.push({k, cs, at: cs.map(dir === 0 ? COL : ROW)}); }
+            for(const set of combos(lines, n)){
+              const at = [...new Set(set.flatMap(l => l.at))]; if(at.length !== n) continue;
+              const ks = set.map(l => l.k), elim = [];
+              at.forEach(x => UNITS[cover + x].forEach(i => { const ln = dir === 0 ? ROW(i) : COL(i); if(!ks.includes(ln) && has(i, d)) elim.push([i, d]); }));
+              const lw = dir === 0 ? 'rækker' : 'kolonner', cw = dir === 0 ? 'kolonner' : 'rækker';
+              out.push(mk(tech, set.flatMap(l => UNITS[dir + l.k]), set.flatMap(l => l.cs), elim,
+                `I ${andList(ks.map(k => unitName(dir + k)))} kan ${d} kun stå i ${andList(at.sort((a, b) => a - b).map(x => unitName(cover + x)))}. De ${n} ${lw} skal hver have et ${d}, og de kan kun ligge i de ${n} ${cw} – så ${d} kan ikke stå andre steder i de ${cw}.`));
+            } } }
+        return first(out); }]),
+      // skyskraber: to linjer med præcis to pladser til tallet, hvor den ene plads deles
+      ['skyscraper', () => { const out = [];
+        for(const dir of [0, 9]){ const cover = dir === 0 ? 9 : 0, cf = dir === 0 ? COL : ROW;
+          for(let d = 1; d <= 9; d++){
+            const lines = []; for(let k = 0; k < 9; k++){ if(placed(dir + k, d)) continue; const cs = where(dir + k, d); if(cs.length === 2) lines.push({k, cs}); }
+            for(const [A, B] of combos(lines, 2)){
+              const shared = A.cs.map(cf).filter(x => B.cs.map(cf).includes(x)); if(shared.length !== 1) continue;
+              const a = A.cs.find(i => cf(i) !== shared[0]), b = B.cs.find(i => cf(i) !== shared[0]);
+              out.push(mk('skyscraper', UNITS[dir + A.k].concat(UNITS[dir + B.k]), A.cs.concat(B.cs), seenBy(d, [a, b]),
+                `${d} kan kun stå to steder i ${unitName(dir + A.k)} og to steder i ${unitName(dir + B.k)}, og det ene sted ligger for begge i ${unitName(cover + shared[0])}. Højst ét af dem kan være ${d}, så ${d} må stå i ${pos(a)} eller ${pos(b)}. Derfor kan ${d} streges i felter, der ser dem begge.`));
+            } } }
+        return first(out); }],
+      // two-string kite: en række og en kolonne med præcis to pladser, forbundet i samme boks
+      ['kite', () => { const out = [];
+        for(let d = 1; d <= 9; d++){
+          const rows = [], cols = [];
+          for(let k = 0; k < 9; k++){ if(!placed(k, d)){ const w = where(k, d); if(w.length === 2) rows.push({u: k, cs: w}); } if(!placed(9 + k, d)){ const w = where(9 + k, d); if(w.length === 2) cols.push({u: 9 + k, cs: w}); } }
+          for(const R of rows) for(const C of cols) for(const x of R.cs) for(const y of C.cs){
+            if(x === y || BOX(x) !== BOX(y)) continue;
+            const xo = R.cs.find(i => i !== x), yo = C.cs.find(i => i !== y);
+            if(xo === y || yo === x || xo === yo) continue;
+            out.push(mk('kite', UNITS[R.u].concat(UNITS[C.u]), [x, y, xo, yo], seenBy(d, [xo, yo]),
+              `${d} kan kun stå to steder i ${unitName(R.u)} og to steder i ${unitName(C.u)}, og to af stederne ligger i samme boks, hvor ${d} kun kan stå ét af dem. Så må ${d} stå i ${pos(xo)} eller ${pos(yo)}, og ${d} kan streges i felter, der ser dem begge.`));
+          } }
+        return first(out); }],
+      // XY-wing: AB i midten, AC og BC som "kløer"
+      ['xyWing', () => { const out = [];
+        for(const P of bival){ const [a, b] = digitsOf(cand[P]);
+          for(const X of bival) for(const Y of bival){
+            if(X === P || Y === P || X >= Y || !sees(P, X) || !sees(P, Y)) continue;
+            for(const [p, q] of [[a, b], [b, a]]){
+              if(!(cand[X] & bit(p)) || !(cand[Y] & bit(q))) continue;
+              const c = other(X, p); if(c === a || c === b || other(Y, q) !== c) continue;
+              out.push(mk('xyWing', [P, X, Y], [P, X, Y], seenBy(c, [X, Y]),
+                `${cap1(cellName(P))} kan kun være ${a} eller ${b}. Er det ${p}, må ${pos(X)} være ${c}; er det ${q}, må ${pos(Y)} være ${c}. Ét af de to felter er altså ${c}, så ${c} kan streges i felter, der ser dem begge.`));
+            } } }
+        return first(out); }],
+      // XYZ-wing: ABC i midten, AC og BC som kløer – C fjernes, hvor alle tre ses
+      ['xyzWing', () => { const out = [];
+        for(const P of empties){ if(popcount(cand[P]) !== 3) continue;
+          for(const X of bival) for(const Y of bival){
+            if(X >= Y || !sees(P, X) || !sees(P, Y) || (cand[X] | cand[P]) !== cand[P] || (cand[Y] | cand[P]) !== cand[P] || (cand[X] | cand[Y]) !== cand[P]) continue;
+            const zm = cand[X] & cand[Y]; if(popcount(zm) !== 1) continue; const z = digitsOf(zm)[0];
+            out.push(mk('xyzWing', [P, X, Y], [P, X, Y], seenBy(z, [P, X, Y]),
+              `${cap1(cellName(P))} kan kun være ${orList(cand[P])}. ${pos(X)} kan kun være ${orList(cand[X])}, og ${pos(Y)} kan kun være ${orList(cand[Y])}. Uanset hvad midterfeltet bliver, ender ${z} i et af de tre felter, så ${z} kan streges i felter, der ser alle tre.`));
+          } }
+        return first(out); }],
+      // unikt rektangel (type 1): fire felter i to bokse – det fjerde felt må ikke kunne blive A eller B
+      ['ur', () => { const out = [];
+        for(const [r1, r2] of combos([0, 1, 2, 3, 4, 5, 6, 7, 8], 2)) for(const [c1, c2] of combos([0, 1, 2, 3, 4, 5, 6, 7, 8], 2)){
+          const q = [r1 * 9 + c1, r1 * 9 + c2, r2 * 9 + c1, r2 * 9 + c2];
+          if(q.some(i => g[i]) || new Set(q.map(BOX)).size !== 2) continue;
+          const pairs = q.filter(i => popcount(cand[i]) === 2); if(pairs.length !== 3) continue;
+          const m = cand[pairs[0]]; if(pairs.some(i => cand[i] !== m)) continue;
+          const D = q.find(i => !pairs.includes(i)); if((cand[D] & m) !== m) continue;
+          const [a, b] = digitsOf(m);
+          out.push(mk('ur', q, q, [[D, a], [D, b]],
+            `De fire felter danner et rektangel i to bokse, og tre af dem kan kun være ${a} eller ${b}. Kunne det fjerde, ${pos(D)}, også blive ${a} eller ${b}, kunne tallene byttes rundt, og sudokuen ville have to løsninger. Den har kun én, så ${a} og ${b} kan streges i ${pos(D)}.`));
+        }
+        return first(out); }],
+      // simpel farvning: farv tallets "kun to steder"-forbindelser skiftevis i to farver
+      ['coloring', () => { const out = [];
+        for(let d = 1; d <= 9; d++){
+          const adj = new Map();
+          for(let u = 0; u < 27; u++){ if(placed(u, d)) continue; const w = where(u, d); if(w.length !== 2) continue;
+            for(const [x, y] of [[w[0], w[1]], [w[1], w[0]]]){ if(!adj.has(x)) adj.set(x, new Set()); adj.get(x).add(y); } }
+          const color = new Map();
+          for(const start of adj.keys()){ if(color.has(start)) continue;
+            const comp = [start]; color.set(start, 0); let bad = false;
+            for(let k = 0; k < comp.length; k++){ const x = comp[k]; for(const y of adj.get(x)){ if(!color.has(y)){ color.set(y, 1 - color.get(x)); comp.push(y); } else if(color.get(y) === color.get(x)) bad = true; } }
+            if(bad || comp.length < 3) continue;
+            const A = comp.filter(i => color.get(i) === 0), B = comp.filter(i => color.get(i) === 1);
+            for(const [S, T] of [[A, B], [B, A]]){
+              if(S.some(x => S.some(y => x !== y && sees(x, y)))){
+                out.push(mk('coloring', comp, comp, S.map(i => [i, d]),
+                  `Farv felterne, hvor ${d} kun har to muligheder i en række, kolonne eller boks, skiftevis i to farver langs forbindelserne (markeret). Præcis én af farverne er ${d}. To felter med samme farve ser hinanden, så netop den farve kan ikke være ${d}, og ${d} streges i alle dens felter.`));
+              } }
+            const trap = empties.filter(i => has(i, d) && !comp.includes(i) && A.some(x => sees(i, x)) && B.some(x => sees(i, x))).map(i => [i, d]);
+            out.push(mk('coloring', comp, comp, trap,
+              `Farv felterne, hvor ${d} kun har to muligheder i en række, kolonne eller boks, skiftevis i to farver langs forbindelserne (markeret). Præcis én af farverne er ${d}. Et felt, der ser begge farver, kan derfor ikke være ${d}.`));
+          } }
+        return first(out); }],
+      // XY-kæde: felter med to kandidater, der tvinger hinanden i en kæde
+      ['xyChain', () => { let best = null;
+        for(const S of bival) for(const z of digitsOf(cand[S])){
+          (function dfs(cur, need, path){
+            if(best && path.length >= best.path.length) return;
+            for(const N of bival){
+              if(path.includes(N) || !sees(cur, N) || !(cand[N] & bit(need))) continue;
+              const nxt = other(N, need), p2 = path.concat([N]);
+              if(nxt === z && p2.length >= 3){ const e = seenBy(z, [S, N]); if(e.length && (!best || p2.length < best.path.length)) best = {path: p2, z, e}; continue; }
+              if(p2.length < 7) dfs(N, nxt, p2);
+            }
+          })(S, other(S, z), [S]);
+        }
+        if(!best) return [];
+        const S = best.path[0], E = best.path[best.path.length - 1];
+        return first([mk('xyChain', best.path, best.path, best.e,
+          `Følg kæden af felter med to kandidater: ${posList(best.path)}. Er ${pos(S)} ikke ${best.z}, tvinger hvert felt det næste, så ${pos(E)} bliver ${best.z}. Ét af endefelterne er altså ${best.z}, og ${best.z} kan streges i felter, der ser dem begge.`)]); }],
+      // AIC: skiftevis stærke ("en af dem er sand") og svage ("højst én er sand") forbindelser mellem kandidater
+      ['aic', () => {
+        const strong = (c, d) => { const out = [];
+          if(popcount(cand[c]) === 2) out.push([c, other(c, d)]);
+          for(const u of UNITS_OF[c]){ const w = where(u, d); if(w.length === 2) out.push([w[0] === c ? w[1] : w[0], d]); }
+          return out; };
+        const weak = (c, d) => { const out = [];
+          digitsOf(cand[c] & ~bit(d)).forEach(x => out.push([c, x]));
+          PEERS[c].forEach(p => { if(has(p, d)) out.push([p, d]); });
+          return out; };
+        const conclude = (A, E) => {
+          const [c1, d1] = A, [c2, d2] = E;
+          if(c1 !== c2 && d1 === d2) return seenBy(d1, [c1, c2]);
+          if(c1 === c2 && d1 !== d2) return digitsOf(cand[c1] & ~bit(d1) & ~bit(d2)).map(x => [c1, x]);
+          if(c1 !== c2 && sees(c1, c2)){ const e = []; if(has(c1, d2)) e.push([c1, d2]); if(has(c2, d1)) e.push([c2, d1]); return e; }
+          return [];
+        };
+        for(let maxLen = 4; maxLen <= 8; maxLen += 2){
+          let found = null;
+          for(const c of empties){ for(const d of digitsOf(cand[c])){
+            const key = (c, x) => c * 10 + x;
+            (function dfs(path, used){
+              if(found) return;
+              const [cc, cd] = path[path.length - 1];
+              // path har lige længde efter en stærk forbindelse: tjek konklusion
+              for(const [nc, nd] of strong(cc, cd)){
+                if(found || used.has(key(nc, nd))) continue;
+                const p2 = path.concat([[nc, nd]]);
+                if(p2.length >= 4){ const e = conclude(p2[0], [nc, nd]); if(e.length){ found = {path: p2, e}; return; } }
+                if(p2.length + 2 > maxLen) continue;
+                used.add(key(nc, nd));
+                for(const [wc, wd] of weak(nc, nd)){ if(found || used.has(key(wc, wd))) continue; used.add(key(wc, wd)); dfs(p2.concat([[wc, wd]]), used); used.delete(key(wc, wd)); }
+                used.delete(key(nc, nd));
+              }
+            })([[c, d]], new Set([key(c, d)]));
+            if(found) break; } if(found) break; }
+          if(found){
+            const p = found.path, cells = [...new Set(p.map(([c]) => c))], A = p[0], E = p[p.length - 1];
+            return first([mk('aic', cells, cells, found.e,
+              `Følg kæden (markeret): ${p.map(([c, d]) => `${d} i ${pos(c)}`).join(' → ')}. Hvert andet led er en "enten-eller"-forbindelse, så er det første led (${A[1]} i ${pos(A[0])}) ikke sandt, tvinges det sidste (${E[1]} i ${pos(E[0])}) til at være sandt. Mindst ét af dem er altså sandt, og det udelukker de kandidater, der streges.`)]);
+          }
+        }
+        return []; }],
+      // ALS-XZ: to næsten låste grupper (N felter med N+1 kandidater), der deler et "begrænset" tal X
+      ['als', () => {
+        const sets = [], seenKey = new Set();
+        for(let u = 0; u < 27; u++){ const cs = UNITS[u].filter(i => !g[i]);
+          for(let k = 1; k <= 3; k++) for(const s of combos(cs, k)){
+            const m = s.reduce((a, i) => a | cand[i], 0); if(popcount(m) !== k + 1) continue;
+            const key = s.slice().sort((a, b) => a - b).join(','); if(seenKey.has(key)) continue; seenKey.add(key); sets.push({cells: s, m, u});
+          } }
+        for(let a = 0; a < sets.length; a++) for(let b = a + 1; b < sets.length; b++){
+          const A = sets[a], B = sets[b]; if(A.cells.some(i => B.cells.includes(i))) continue;
+          const common = A.m & B.m; if(popcount(common) < 2) continue;
+          for(const x of digitsOf(common)){
+            const ax = A.cells.filter(i => cand[i] & bit(x)), bx = B.cells.filter(i => cand[i] & bit(x));
+            if(!ax.every(i => bx.every(j => sees(i, j)))) continue;
+            for(const z of digitsOf(common & ~bit(x))){
+              const zc = A.cells.concat(B.cells).filter(i => cand[i] & bit(z));
+              const e = empties.filter(i => has(i, z) && !A.cells.includes(i) && !B.cells.includes(i) && zc.every(j => sees(i, j))).map(i => [i, z]);
+              const r = mk('als', A.cells.concat(B.cells), A.cells.concat(B.cells), e,
+                `De to grupper (markeret: ${posList(A.cells)} og ${posList(B.cells)}) har hver ét kandidattal mere, end de har felter. Begge kan have ${x}, men alle deres ${x}-felter ser hinanden, så ${x} kan højst stå i den ene gruppe – og så låses den anden. Derfor må ${z} stå i mindst én af grupperne, og ${z} kan streges i felter, der ser alle ${z}-felterne i dem.`);
+              if(r) return [r];
+            } } }
+        return []; }],
+      // tvangskæder: følg hvert tal i et felt (eller hver plads til et tal i en enhed) – ender alle samme sted, er det sandt
+      ['forcing', () => {
+        const propagate = (i, d) => {
+          const h = g.slice(), c = cand.slice(), got = new Map();
+          const put = (k, v) => { h[k] = v; c[k] = 0; got.set(k, v); for(const p of PEERS[k]) c[p] &= ~bit(v); };
+          put(i, d);
+          for(let n = 0; n < 81; n++){
+            for(let k = 0; k < 81; k++) if(!h[k] && !c[k]) return null;          // modstrid
+            const ss = findSingles(h, c); if(!ss.length) break;
+            put(ss[0].i, ss[0].d);
+          }
+          return got;
+        };
+        const common = (branches, skip) => {
+          if(branches.some(b => !b)) return null;
+          for(const [k, v] of branches[0]) if(!skip.includes(k) && branches.every(b => b.get(k) === v)) return [k, v];
+          return null;
+        };
+        const tries = [];
+        for(const i of empties){ const n = popcount(cand[i]); if(n >= 2 && n <= 3) tries.push({kind: 'cell', i, opts: digitsOf(cand[i]).map(d => [i, d])}); }
+        for(let u = 0; u < 27; u++) for(let d = 1; d <= 9; d++){ if(placed(u, d)) continue; const w = where(u, d); if(w.length >= 2 && w.length <= 3) tries.push({kind: 'unit', u, d, opts: w.map(i => [i, d])}); }
+        tries.sort((a, b) => a.opts.length - b.opts.length);
+        for(const t of tries){
+          const res = common(t.opts.map(([i, d]) => propagate(i, d)), t.opts.map(([i]) => i));
+          if(!res) continue;
+          const [k, v] = res, e = digitsOf(cand[k] & ~bit(v)).map(x => [k, x]);
+          const intro = t.kind === 'cell' ? `${cap1(cellName(t.i))} kan kun være ${orList(cand[t.i])}. Prøv i tankerne hvert af tallene og sæt de tal, der så følger (kun ét sted).`
+            : `${t.d} kan kun stå ${t.opts.length} steder i ${unitName(t.u)} (${posList(t.opts.map(([i]) => i))}). Prøv i tankerne hvert sted og sæt de tal, der så følger (kun ét sted).`;
+          const r = mk('forcing', t.kind === 'cell' ? [t.i, k] : UNITS[t.u].concat([k]), (t.kind === 'cell' ? [t.i] : t.opts.map(([i]) => i)).concat([k]), e,
+            `${intro} Uanset hvilket du vælger, ender ${pos(k)} med at blive ${v} – så det må være rigtigt.`);
+          if(r) return [r];
+        }
+        return []; }],
+    ];
+  }
+  const ADV_NAMES = {hiddenTriple: 'en skjult trippel', swordfish: 'en swordfish', jellyfish: 'en jellyfish', skyscraper: 'en skyskraber', kite: 'en two-string kite',
+    xyWing: 'en XY-wing', xyzWing: 'en XYZ-wing', ur: 'et unikt rektangel', coloring: 'simpel farvning', xyChain: 'en XY-kæde', aic: 'en kæde af enten-eller-forbindelser (AIC)',
+    als: 'næsten låste grupper (ALS)', forcing: 'en tvangskæde'};
+  Object.assign(TECH, ADV_NAMES);
+  // Den letteste avancerede teknik, der kan stryge noget
+  function findAdvanced(g, cand){
+    for(const [, find] of advFinders(g, cand)){ const r = find(); if(r.length) return r; }
+    return [];
+  }
+
   // Hvorfor kan d kun stå i felt i i enheden u? Peger på de tal d, der spærrer de andre tomme felter
   function blockersFor(g, u, d, i){
     const others = UNITS[u].filter(j => j !== i && !g[j]);
@@ -332,7 +594,7 @@
     // 3) kandidat-teknikker, indtil en single dukker op
     const work = cand.slice(), used = [];
     for(let round = 0; round < 40; round++){
-      const elims = findEliminations(g, work); if(!elims.length) break;
+      let elims = findEliminations(g, work); if(!elims.length) elims = findAdvanced(g, work); if(!elims.length) break;
       let chosen = null, single = null;
       for(const e of elims){
         const trial = work.slice(); e.elim.forEach(([i, d]) => { trial[i] &= ~bit(d); });
@@ -360,7 +622,7 @@
     if(tr && tr.right === solution[tr.i]){
       const efter = tr.depth === 0 ? 'med det samme' : `efter ${tr.depth} træk med "kun ét sted"`;
       return {kind: 'prøv-og-se', cell: tr.i, digit: tr.right, steps: [
-        {text: `Her kommer du ikke videre med de almindelige teknikker. Kig på felterne, der kun kan have to tal – prøv det ene og se, om det går galt.`, area: UNITS[18 + BOX(tr.i)], focus: []},
+        {text: `Her kommer du ikke videre med nogen af teknikkerne – heller ikke kæder og tvangskæder. Sidste udvej: kig på felterne, der kun kan have to tal – prøv det ene og se, om det går galt.`, area: UNITS[18 + BOX(tr.i)], focus: []},
         {text: `${cap1(cellName(tr.i))} kan kun være ${tr.wrong} eller ${tr.right}. Sætter du ${tr.wrong}, går det galt ${efter}: et felt ender uden mulige tal, eller et tal kan ikke stå nogen steder i en række, kolonne eller kasse. Derfor kan det ikke være ${tr.wrong}.`, area: UNITS[18 + BOX(tr.i)], focus: [tr.i]},
         {text: `Der skal stå ${tr.right} i ${cellName(tr.i)}.`, area: [], focus: [tr.i]},
       ]};
@@ -375,7 +637,6 @@
       {text: `Der skal stå ${solution[best]} i ${cellName(best)}.`, area: [], focus: [best]},
     ]};
   }
-  const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 
   /* ---------- dagens opgave ---------- */
   function todayKey(date){
@@ -543,6 +804,6 @@
   // Niveau for en given plade efter den nyeste bedømmelse; fallback, hvis den falder mellem to niveauer
   function levelOfPuzzle(puzzle, solution, fallback){ return levelOf3(puzzle, solution) || fallback; }
 
-  const api = {LEVELS, LEVEL_NAMES, DAILY_LEVEL, PEERS, ROW, COL, BOX, rng, countSolutions, solve, grade, levelOf, generate, todayKey, dailyLevel, daily, explain, hardness, profile, levelOf2, levelOf3, levelOfPuzzle, VERSION, V2_FROM, V3_FROM, makeCode, normalizeCode, isDayCode, dayCode, dateOfCode, levelOfCode, fromCode};
+  const api = {advFinders, candidatesOf, findEliminations, LEVELS, LEVEL_NAMES, DAILY_LEVEL, PEERS, ROW, COL, BOX, rng, countSolutions, solve, grade, levelOf, generate, todayKey, dailyLevel, daily, explain, hardness, profile, levelOf2, levelOf3, levelOfPuzzle, VERSION, V2_FROM, V3_FROM, makeCode, normalizeCode, isDayCode, dayCode, dateOfCode, levelOfCode, fromCode};
   if(typeof module !== 'undefined' && module.exports) module.exports = api; else root.Sudoku = api;
 })(typeof self !== 'undefined' ? self : this);
