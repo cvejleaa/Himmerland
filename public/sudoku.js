@@ -570,7 +570,12 @@
       : `Der er kun ét ledigt felt tilbage til ${s.d} i ${unitName(s.unit)}.`;
     return {text: txt, focus: [s.i], marks: bl.blockers};
   }
-  function explain(values, solution, prefer){
+  // notes (valgfri): spillerens noter pr. felt (bitmaske). Hintet arbejder ud fra det, spilleren ser:
+  // har et tomt felt noter, er det dem, der er kandidaterne (minus tal, der allerede står i rækken,
+  // kolonnen eller boksen); uden noter regnes kandidaterne ud fra tallene på pladen. Hintet springer
+  // aldrig usynlige skridt over: giver en teknik ikke et tal med det samme, er hintet selve strygningen,
+  // og sidste trin stryger kandidaterne i noterne (data.strike).
+  function explain(values, solution, prefer, notes){
     const g = values.map((v, i) => v === solution[i] ? v : 0);
     const pick = list => list.find(s => s.i === prefer) || list[0];
     // 1) en fejl på pladen rettes først
@@ -583,9 +588,21 @@
         {text: `Der skal stå ${solution[w]} i ${cellName(w)}. Fejlen er rettet.`, area: [], focus: [w]},
       ]};
     }
-    const cand = candidatesOf(g);
-    // 2) en single direkte ud fra tallene på pladen
-    const singles = findSingles(g, cand);
+    const base = candidatesOf(g);
+    const noted = i => !!(notes && !g[i] && !values[i] && notes[i]);
+    const cand = base.map((m, i) => noted(i) ? notes[i] & m : m);
+    // 2) en note, der mangler det rigtige tal, rettes også først – ellers bygger hintet på noget forkert
+    const badNotes = []; for(let i = 0; i < 81; i++) if(noted(i) && !(notes[i] & bit(solution[i]))) badNotes.push(i);
+    if(badNotes.length){
+      const w = badNotes.includes(prefer) ? prefer : badNotes[0], d = solution[w];
+      return {kind: 'note mangler', cell: w, digit: 0, add: [[w, d]], steps: [
+        {text: `En af dine noter mangler et tal, der godt kan stå i feltet. Kig på ${cellName(w)}.`, area: PEERS[w].concat([w]), focus: [w]},
+        {text: `I ${cellName(w)} har du noterne ${digitList(notes[w])}, men ${d} kan også stå dér. Når den mangler, kan resten af dine noter føre dig på vildspor.`, area: PEERS[w].concat([w]), focus: [w]},
+        {text: `Noten ${d} er sat ind igen i ${cellName(w)}.`, area: [], focus: [w]},
+      ]};
+    }
+    // 3) en single direkte ud fra tallene på pladen
+    const singles = findSingles(g, base);
     if(singles.length){
       const s = pick(singles), why = singleWhy(g, s);
       const look = s.type === 'nøgen'
@@ -597,42 +614,57 @@
         {text: `Derfor skal der stå ${s.d} i ${cellName(s.i)}.`, area: [], focus: [s.i]},
       ]};
     }
-    // 3) kandidat-teknikker, indtil en single dukker op
-    const work = cand.slice(), used = [];
-    for(let round = 0; round < 40; round++){
-      let elims = findEliminations(g, work); if(!elims.length) elims = findAdvanced(g, work); if(!elims.length) break;
-      let chosen = null, single = null;
-      for(const e of elims){
-        const trial = work.slice(); e.elim.forEach(([i, d]) => { trial[i] &= ~bit(d); });
-        const ss = findSingles(g, trial); if(ss.length){ chosen = e; single = pick(ss); break; }
-      }
-      if(!chosen){ elims[0].elim.forEach(([i, d]) => { work[i] &= ~bit(d); }); used.push(elims[0]); continue; }
-      chosen.elim.forEach(([i, d]) => { work[i] &= ~bit(d); });
-      // De strygninger, der skal til først, nævnes konkret: de tal, det hele handler om, først
-      let before = '';
-      if(used.length){
-        const all = []; used.forEach(u => u.elim.forEach(([i, d]) => all.push({i, d, tech: u.tech})));
-        const keyDigits = new Set(chosen.elim.map(([, d]) => d));
-        const order = all.filter(x => keyDigits.has(x.d)).concat(all.filter(x => !keyDigits.has(x.d)));
-        const shown = order.slice(0, 8).map(x => `${x.d} i (${ROW(x.i) + 1},${COL(x.i) + 1}) (${TECH[x.tech]})`);
-        before = ` Først skal der streges ${all.length === 1 ? 'en kandidat' : all.length + ' kandidater'}: ${andList(shown)}${all.length > shown.length ? ` – samt ${all.length - shown.length} andre` : ''}. Står de stadig i dine noter, så stryg dem – derefter:`;
-      }
-      // Det streg, der gør udslaget: kandidaten fjernet fra målfeltet, eller tallet fjernet fra enheden
-      const key = single.type === 'nøgen' ? chosen.elim.filter(([i]) => i === single.i) : chosen.elim.filter(([i, d]) => d === single.d && UNITS[single.unit].includes(i));
-      const struck = key.length ? (single.type === 'nøgen'
-        ? `Dermed streges ${andList(key.map(([, d]) => String(d)))} i ${cellName(single.i)}, `
-        : `Dermed streges ${single.d} i ${key.length === 1 ? cellName(key[0][0]) : 'felterne i ' + andList(key.map(([i]) => cellName(i).replace('feltet i ', '')))}, `) : '';
-      const result = single.type === 'nøgen'
-        ? `${struck ? struck + 'så det' : `Så kan ${cellName(single.i)}`} nu kun ${struck ? 'kan ' : ''}være ${single.d}.`
-        : `${struck ? struck + 'så' : 'Så kan'} ${single.d} ${struck ? 'kan ' : ''}nu kun stå ét sted i ${unitName(single.unit)}.`;
-      return {kind: TECH[chosen.tech], cell: single.i, digit: single.d, steps: [
-        {text: `Her er der ingen tal, der kan sættes direkte – du skal bruge kandidater (små hjælpetal). Kig efter ${TECH[chosen.tech]} i det markerede område.${before}`, area: chosen.area, focus: [], colors: chosen.colors},
-        {text: `${chosen.text} ${result}`, area: chosen.area, focus: chosen.colors ? [single.i] : chosen.cells.concat([single.i]), colors: chosen.colors},
-        {text: `Derfor skal der stå ${single.d} i ${cellName(single.i)}.`, area: [], focus: [single.i]},
+    // 4) en single ud fra dine noter
+    const ns = findSingles(g, cand);
+    if(ns.length){
+      const s = pick(ns);
+      const look = s.type === 'nøgen'
+        ? {text: `Kig på dine noter i ${cellName(s.i)}.`, area: [s.i], focus: [s.i]}
+        : {text: `Kig på dine noter i ${unitName(s.unit)}. Hvor kan ${s.d} stå?`, area: UNITS[s.unit], focus: []};
+      const why = s.type === 'nøgen'
+        ? `Ifølge dine noter kan ${cellName(s.i)} kun være ${s.d}.`
+        : `Ifølge dine noter er der kun ét felt i ${unitName(s.unit)}, hvor ${s.d} kan stå.`;
+      return {kind: s.type === 'nøgen' ? 'nøgen single' : 'skjult single', cell: s.i, digit: s.d, steps: [
+        look,
+        {text: why, area: look.area, focus: [s.i]},
+        {text: `Derfor skal der stå ${s.d} i ${cellName(s.i)}.`, area: [], focus: [s.i]},
       ]};
     }
-    // 4) prøv-og-se: et tovalgsfelt, hvor det ene tal hurtigt kører fast
-    const tr = bestTrial(g, work);
+    // 5) kandidat-teknikker ud fra de kandidater, du ser – den letteste, der virker
+    let elims = findEliminations(g, cand); if(!elims.length) elims = findAdvanced(g, cand);
+    if(elims.length){
+      const kig = notes && notes.some((n, i) => noted(i)) ? 'Kig på dine noter' : 'Du skal bruge kandidater (små hjælpetal) – skriv de mulige tal som noter. Kig';
+      // giver en af strygningerne et tal med det samme, forklares det hele i ét hint
+      for(const chosen of elims){
+        const trial = cand.slice(); chosen.elim.forEach(([i, d]) => { trial[i] &= ~bit(d); });
+        const ss = findSingles(g, trial); if(!ss.length) continue;
+        const single = pick(ss);
+        const key = single.type === 'nøgen' ? chosen.elim.filter(([i]) => i === single.i) : chosen.elim.filter(([i, d]) => d === single.d && UNITS[single.unit].includes(i));
+        const struck = key.length ? (single.type === 'nøgen'
+          ? `Dermed streges ${andList(key.map(([, d]) => String(d)))} i ${cellName(single.i)}, `
+          : `Dermed streges ${single.d} i ${key.length === 1 ? cellName(key[0][0]) : 'felterne i ' + andList(key.map(([i]) => cellName(i).replace('feltet i ', '')))}, `) : '';
+        const result = single.type === 'nøgen'
+          ? `${struck ? struck + 'så det' : `Så kan ${cellName(single.i)}`} nu kun ${struck ? 'kan ' : ''}være ${single.d}.`
+          : `${struck ? struck + 'så' : 'Så kan'} ${single.d} ${struck ? 'kan ' : ''}nu kun stå ét sted i ${unitName(single.unit)}.`;
+        return {kind: TECH[chosen.tech], cell: single.i, digit: single.d, steps: [
+          {text: `Der er ingen tal, der kan sættes direkte. ${kig} efter ${TECH[chosen.tech]} i det markerede område.`, area: chosen.area, focus: [], colors: chosen.colors},
+          {text: `${chosen.text} ${result}`, area: chosen.area, focus: chosen.colors ? [single.i] : chosen.cells.concat([single.i]), colors: chosen.colors},
+          {text: `Derfor skal der stå ${single.d} i ${cellName(single.i)}.`, area: [], focus: [single.i]},
+        ]};
+      }
+      // ellers er hintet selve strygningen – ét synligt skridt ad gangen
+      const e = elims[0], cells = [...new Set(e.elim.map(([i]) => i))];
+      const byDigit = {}; e.elim.forEach(([i, d]) => { (byDigit[d] = byDigit[d] || []).push(i); });
+      const what = andList(Object.keys(byDigit).map(d => `${d} i ${posList(byDigit[d])}`));
+      const fill = cells.filter(i => !noted(i)).map(i => [i, base[i]]);
+      return {kind: TECH[e.tech], cell: cells[0], digit: 0, strike: e.elim, fill, steps: [
+        {text: `Der er ingen tal, der kan sættes direkte. ${kig} efter ${TECH[e.tech]} i det markerede område.`, area: e.area, focus: [], colors: e.colors},
+        {text: `${e.text} Altså kan ${what} streges.`, area: e.area, focus: e.colors ? cells : e.cells.concat(cells), colors: e.colors},
+        {text: `${what.charAt(0).toUpperCase() + what.slice(1)} er streget i dine noter${fill.length ? ' (felter uden noter har fået de mulige tal skrevet ind først)' : ''}. Tryk på Hint igen for næste skridt.`, area: [], focus: cells},
+      ]};
+    }
+    // 6) prøv-og-se: et tovalgsfelt, hvor det ene tal hurtigt kører fast
+    const tr = bestTrial(g, cand);
     if(tr && tr.right === solution[tr.i]){
       const efter = tr.depth === 0 ? 'med det samme' : `efter ${tr.depth} træk med "kun ét sted"`;
       return {kind: 'prøv-og-se', cell: tr.i, digit: tr.right, steps: [
@@ -641,13 +673,13 @@
         {text: `Der skal stå ${tr.right} i ${cellName(tr.i)}.`, area: [], focus: [tr.i]},
       ]};
     }
-    // 5) kræver en teknik, hintet ikke kan forklare: peg på feltet med færrest kandidater
+    // 7) kræver en teknik, hintet ikke kan forklare: peg på feltet med færrest kandidater
     let best = -1, bc = 10;
-    for(let i = 0; i < 81; i++) if(!g[i] && popcount(work[i]) < bc){ bc = popcount(work[i]); best = i; }
+    for(let i = 0; i < 81; i++) if(!g[i] && popcount(cand[i]) < bc){ bc = popcount(cand[i]); best = i; }
     if(best < 0) return null;
     return {kind: 'avanceret', cell: best, digit: solution[best], steps: [
       {text: `Her skal der en avanceret teknik til (fx kæder), som hintet ikke kan forklare kort. Kig på felterne med færrest kandidater.`, area: UNITS[18 + BOX(best)], focus: []},
-      {text: `${cap1(cellName(best))} kan kun være ${orList(work[best])}. Prøv i tankerne, hvad der sker med hvert af tallene – det ene fører til en modstrid.`, area: UNITS[18 + BOX(best)], focus: [best]},
+      {text: `${cap1(cellName(best))} kan kun være ${orList(cand[best])}. Prøv i tankerne, hvad der sker med hvert af tallene – det ene fører til en modstrid.`, area: UNITS[18 + BOX(best)], focus: [best]},
       {text: `Der skal stå ${solution[best]} i ${cellName(best)}.`, area: [], focus: [best]},
     ]};
   }
