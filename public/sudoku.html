@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="tema.js"></script>
+<script src="nyhed.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sudoku – dagens udfordring og træning</title>
 <meta name="description" content="Sudoku i fem sværhedsgrader. Træn for din egen statistik, eller spil dagens sudoku og kom på den fælles highscoreliste.">
@@ -148,7 +149,7 @@ details summary{cursor:pointer;font-weight:600}
 .chips span{padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
 .chips span.bad{color:var(--danger);border-color:var(--danger)}
 .boardwrap{position:relative;width:min(100%,480px);margin:0 auto}
-.board{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);aspect-ratio:1/1;width:100%;border:2px solid var(--grid);border-radius:8px;overflow:hidden;background:var(--cell);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.board{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);aspect-ratio:1/1;width:100%;border:2px solid var(--grid);border-radius:8px;overflow:hidden;background:var(--cell);user-select:none;-webkit-user-select:none;touch-action:none}
 .cell{position:relative;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--cell);color:var(--ink);padding:0;margin:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:clamp(1.05rem,5.6vw,1.75rem);font-weight:500;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;min-width:0;min-height:0}
 .cell.c2,.cell.c5{border-right:2px solid var(--grid)}
 .cell.c8{border-right:0}
@@ -184,7 +185,7 @@ details summary{cursor:pointer;font-weight:600}
 .boardwrap.paused .notes{visibility:hidden}
 .pauseov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--card) 92%,transparent);border-radius:8px;z-index:5;text-align:center;padding:20px}
 .pauseov .big{font-size:1.6rem;font-weight:800}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px auto 8px;width:min(100%,480px)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px auto 8px;width:min(100%,480px)}
 .tools .btn{flex-direction:column;gap:0;padding:6px 2px;min-height:54px;font-size:.8rem}
 .tools .btn .ic{font-size:1.15rem;line-height:1.2}
 .tools .btn small{font-size:.66rem;color:var(--muted);font-weight:500}
@@ -202,7 +203,12 @@ details summary{cursor:pointer;font-weight:600}
 .pad button{border:1px solid var(--line);background:var(--card);color:var(--green);border-radius:10px;padding:6px 0 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:clamp(1.2rem,5.5vw,1.6rem);font-weight:700;line-height:1.1;-webkit-tap-highlight-color:transparent;min-width:0}
 .pad button small{font-size:.62rem;font-weight:600;color:var(--muted)}
 .pad button:disabled{opacity:.25;cursor:default}
-.pad.notemode button{color:var(--muted);font-style:italic}
+.pad.notemode button{color:var(--gold);font-style:italic;background:var(--gold-bg);border-color:var(--gold-line)}
+/* Noter slået til: knappen, tasterne og det valgte felt bliver gule, og en linje over tasterne siger det */
+#btnNotes[aria-pressed=true]{background:#f2b705;border-color:#c99500;color:#2b2100}
+#btnNotes[aria-pressed=true] small{color:#2b2100;font-weight:800}
+.notebar{width:min(100%,480px);margin:0 auto 6px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:10px;background:var(--gold-bg);border:1px solid var(--gold-line);color:var(--gold);font-size:.78rem;font-weight:700;text-align:center}
+.boardwrap.notemode .cell.sel{box-shadow:inset 0 0 0 3px #f2b705}
 .markrow{display:flex;justify-content:center;margin-top:10px}
 .markrow label{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted);cursor:pointer}
 .done{text-align:center;padding:16px 10px;border-radius:12px;background:var(--gold-bg);border:1px solid var(--gold-line);margin:12px auto 0;width:min(100%,480px)}
@@ -332,6 +338,7 @@ details summary{cursor:pointer;font-weight:600}
         <li><strong>Fejring.</strong> En færdig række, kolonne eller kasse glimter i guld – og når hele sudokuen er løst, kommer der fyrværkeri.</li>
         <li><strong>Svære tal.</strong> Sætter du et rigtigt tal, der kun kunne findes med en kandidat-teknik, får du en anerkendelse: ⭐ låste kandidater, ⭐⭐ par, ⭐⭐⭐ trippel eller X-wing og 🏅 for avanceret logik. Uden fejlvisning i træning kommer de først, når banen er løst, så de ikke afslører, om tallet er rigtigt.</li>
         <li><strong>Start forfra.</strong> Knappen under pladen rydder alle tal og noter (efter en bekræftelse). Uret kører altid videre. I træning og omspil nulstilles fejl og hints; i dagens sudoku og på første forsøg på en bane tæller de stadig, så ranglisten forbliver fair.</li>
+        <li><strong>Flere felter på én gang.</strong> Træk fingeren hen over felterne for at vælge dem – eller slå <em>Vælg flere</em> til og tryk på dem en ad gangen (tryk igen for at fravælge). Et tal eller en note sættes så i alle de valgte tomme felter på én gang; har de alle allerede tallet, fjernes det. <em>Slet</em> rydder dem alle, og <em>Fortryd</em> fortryder det hele i ét hug.</li>
         <li><strong>Fremhævning.</strong> Tryk på et felt med et tal – eller på et tal i tastaturet, når intet tomt felt er valgt – så fremhæves alle de samme tal og hjælpetal på pladen.</li>
         <li><strong>Banekoder.</strong> Hver bane har en kode – fx <span class="code">S-K7PM2</span> (L/M/S/E/X for niveauet) og <span class="code">D-261119</span> for dagens sudoku. Samme kode giver altid samme bane. Skriv en kode under <em>Baner</em> for at spille den eller finde den i din historik, og tryk på koden over pladen for at dele den.</li>
         <li><strong>Find dine resultater.</strong> Søgefeltet under <em>Baner</em> forstår <span class="code">*</span> som jokertegn: <span class="code">*</span> viser alle dine baner, <span class="code">S-*</span> alle svære træningsbaner og <span class="code">D-2612*</span> dagens sudokuer fra december 2026. Du kan også skrive et niveau og <em>dagens</em> eller <em>træning</em>, fx <em>dagens svær</em>. Tryk på et niveau eller <em>Dagens løst</em> i statistikken for at se de baner. Tryk på en bane for at se alle dine forsøg.</li>
@@ -382,8 +389,10 @@ details summary{cursor:pointer;font-weight:600}
       <div class="tools">
         <button class="btn" id="btnUndo" type="button"><span class="ic">↶</span>Fortryd</button>
         <button class="btn" id="btnErase" type="button"><span class="ic">⌫</span>Slet</button>
-        <button class="btn" id="btnNotes" type="button" aria-pressed="false"><span class="ic">✎</span>Noter</button>
+        <button class="btn" id="btnNotes" type="button" aria-pressed="false"><span class="ic">✎</span>Noter<small id="notesState">fra</small></button>
+        <button class="btn" id="btnMulti" type="button" aria-pressed="false" title="Tryk på flere felter – eller træk fingeren hen over dem"><span class="ic">▦</span>Vælg flere</button>
       </div>
+      <div class="notebar" id="noteBar" hidden>✎ Noter er slået til – tallene bliver små hjælpetal</div>
       <div class="pad" id="pad"></div>
       <div class="markrow" id="markRow"><label><input type="checkbox" id="chkMark"> Vis fejl med det samme (tæller som hjælp)</label></div>
     </div>
@@ -442,6 +451,9 @@ let myCloudDay = null;    // dagens resultat i skyen (spillet på en anden telef
 const cloudToday = () => myCloudDay && myCloudDay.dato === today() ? myCloudDay : null;
 let game = null;          // den åbne opgave
 let sel = -1, notesMode = false, paused = false, runSince = null, hlDigit = 0;
+// Flere valgte felter (trækkes med fingeren eller vælges med "Vælg flere"): et tal eller en note sættes i dem alle
+let multi = [], multiMode = false;
+const picked = () => multi.length >= 2 ? multi : sel >= 0 ? [sel] : [];
 let hsTab = 'dag', viewDate = today(), dayRows = null, allRows = null, unsubDay = null;
 let baneCode = null, baneRows = null, unsubBane = null;   // åben bane (panel eller spil) og dens rangliste
 const KEY_PENDING = 'sudoku-baner-afventer';                // baneresultater, der venter på login eller net
@@ -494,7 +506,7 @@ function run(){ if(!game || game.done || runSince) return; runSince = Date.now()
 function pause(){ if(!game) return; if(runSince){ game.elapsed += Date.now() - runSince; runSince = null; } paused = !game.done; save(); renderPause(); tick(); }
 
 function openGame(g, start){
-  game = g; sel = -1; hlDigit = 0; notesMode = false; runSince = null; paused = !g.done;
+  game = g; sel = -1; multi = []; multiMode = false; hlDigit = 0; notesMode = false; runSince = null; paused = !g.done;
   $('home').hidden = true; $('play').hidden = false; scrollTo(0, 0);
   render();
   if(start) run();
@@ -590,8 +602,32 @@ function removeValue(i){
   game.undo.push({i, v: old, n: n0, p: changed, c: c0}); if(game.undo.length > 300) game.undo.shift();
 }
 function canPlay(){ return game && !game.done && !paused; }
+// Flere felter på én gang: alle ændringerne samles i én post, så Fortryd tager dem på én gang
+function grouped(fn){
+  const start = game.undo.length;
+  fn();
+  const parts = game.undo.splice(start);
+  if(parts.length) game.undo.push({group: parts, i: parts[parts.length - 1].i});
+  if(game.undo.length > 300) game.undo.shift();
+}
 function input(d){
   if(!canPlay()) return;
+  if(multi.length >= 2){
+    const cells = multi.filter(i => !locked(i));
+    if(!cells.length) return;
+    hlDigit = 0;
+    if(notesMode){
+      // noter kun i tomme felter: har alle tallet som note, fjernes det; ellers sættes det i alle
+      const empty = cells.filter(i => !game.values[i]); if(!empty.length) return;
+      const all = empty.every(i => game.notes[i] & (1 << d));
+      grouped(() => empty.forEach(i => { pushUndo(i); if(all) game.notes[i] &= ~(1 << d); else game.notes[i] |= 1 << d; }));
+    }else{
+      // tallet sættes i de tomme felter – står det allerede i dem alle, fjernes det igen
+      const all = cells.every(i => game.values[i] === d);
+      grouped(() => cells.forEach(i => { if(all) removeValue(i); else if(!game.values[i]) placeDigit(i, d); }));
+    }
+    after(); return;
+  }
   // Uden et felt at skrive i fremhæver tallet sig selv og hjælpetallene på pladen
   if(sel < 0 || locked(sel)){ hlDigit = hlDigit === d ? 0 : d; if(sel >= 0 && game.values[sel] !== d) sel = -1; render(); return; }
   hlDigit = 0;
@@ -601,7 +637,12 @@ function input(d){
     pushUndo(i); game.notes[i] ^= 1 << d;
   }else if(game.values[i] === d){
     removeValue(i);
-  }else{
+  }else placeDigit(i, d);
+  after();
+}
+// Sæt tallet d i felt i (med noter, fejl, anerkendelser og Fortryd)
+function placeDigit(i, d){
+  {
     const before = {v: game.values[i], n: game.notes[i], c: (game.cleared || {})[i] || null};
     // Står der et andet tal, kommer dets noter tilbage først
     const restored = [];
@@ -634,11 +675,17 @@ function input(d){
     }
     if(h && h.step < 2 && h.data.cell === i && d === game.solution[i]){ game.hintOpen = null; toast('Godt set!'); }
   }
-  after();
 }
 let flashCell = -1;
 function erase(){
-  if(!canPlay() || sel < 0 || locked(sel)) return;
+  if(!canPlay()) return;
+  if(multi.length >= 2){
+    const cells = multi.filter(i => !locked(i) && (game.values[i] || game.notes[i]));
+    if(!cells.length) return;
+    grouped(() => cells.forEach(i => { if(game.values[i]) removeValue(i); else{ pushUndo(i); game.notes[i] = 0; } }));
+    after(); return;
+  }
+  if(sel < 0 || locked(sel)) return;
   if(!game.values[sel] && !game.notes[sel]) return;
   if(game.values[sel]) removeValue(sel);          // et tal fjernes – dets noter kommer tilbage
   else{ pushUndo(sel); game.notes[sel] = 0; }      // kun noter i feltet: de slettes
@@ -648,11 +695,17 @@ function undo(){
   if(!canPlay()) return;
   while(game.undo.length){
     const u = game.undo.pop();
-    if(game.hintCells.includes(u.i)) continue;   // hint-felter kan ikke fortrydes
-    game.values[u.i] = u.v; game.notes[u.i] = u.n;
-    u.p.forEach(([j, n]) => { if(!game.values[j]) game.notes[j] = n; });
-    if(u.c !== undefined){ game.cleared = game.cleared || {}; if(u.c) game.cleared[u.i] = u.c; else delete game.cleared[u.i]; }
-    sel = u.i; after(); return;
+    const parts = u.group ? u.group.slice().reverse() : [u];
+    const live = parts.filter(x => !game.hintCells.includes(x.i));   // hint-felter kan ikke fortrydes
+    if(!live.length) continue;
+    live.forEach(x => {
+      game.values[x.i] = x.v; game.notes[x.i] = x.n;
+      x.p.forEach(([j, n]) => { if(!game.values[j]) game.notes[j] = n; });
+      if(x.c !== undefined){ game.cleared = game.cleared || {}; if(x.c) game.cleared[x.i] = x.c; else delete game.cleared[x.i]; }
+    });
+    if(u.group){ multi = [...new Set(u.group.map(x => x.i))]; sel = multi[multi.length - 1]; if(multi.length < 2) multi = []; }
+    else{ sel = u.i; multi = []; }
+    after(); return;
   }
   toast('Der er ikke noget at fortryde');
 }
@@ -761,7 +814,7 @@ function restart(){
     game.hjaelp = !!game.mark;
   }
   game.forfra = (game.forfra || 0) + 1;
-  sel = -1; hlDigit = 0; notesMode = false;
+  sel = -1; multi = []; hlDigit = 0; notesMode = false;
   save(); render();
   toast('Pladen er ryddet – uret kører videre');
 }
@@ -932,10 +985,37 @@ function buildBoard(){
     const c = document.createElement('button');
     c.type = 'button'; c.className = `cell r${S.ROW(i)} c${S.COL(i)}`; c.dataset.i = i;
     c.setAttribute('role', 'gridcell');
-    c.addEventListener('click', () => { if(!canPlay()) return; sel = i; hlDigit = 0; render(); });
+    c.addEventListener('click', e => { if(e.detail !== 0 || !canPlay()) return; sel = i; multi = []; hlDigit = 0; render(); });   // tastatur (Enter/mellemrum)
     b.appendChild(c);
   }
   $('fx').innerHTML = '<i></i>'.repeat(81);
+  // Tryk vælger ét felt (eller tilføjer/fjerner det med "Vælg flere"); træk fingeren for at vælge flere
+  let drag = null;
+  const cellAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); const c = el && el.closest && el.closest('#board .cell'); return c ? +c.dataset.i : -1; };
+  b.onpointerdown = e => {
+    const i = cellAt(e); if(i < 0 || !canPlay()) return;
+    drag = {start: i, cells: [i], moved: false, base: multiMode ? picked().slice() : []};
+    try{ b.setPointerCapture(e.pointerId); }catch(err){}
+  };
+  b.onpointermove = e => {
+    if(!drag) return;
+    const i = cellAt(e); if(i < 0 || drag.cells.includes(i)) return;
+    drag.cells.push(i); drag.moved = true;
+    multi = [...new Set(drag.base.concat(drag.cells))]; sel = i; hlDigit = 0; render();
+  };
+  b.onpointerup = () => {
+    if(!drag) return;
+    const d = drag; drag = null;
+    if(d.moved){ if(multi.length < 2){ sel = multi[0]; multi = []; } render(); return; }
+    const i = d.start; hlDigit = 0;
+    if(multiMode){
+      const cur = picked().slice(), k = cur.indexOf(i);
+      if(k >= 0) cur.splice(k, 1); else cur.push(i);
+      multi = cur.length >= 2 ? cur : []; sel = cur.length ? cur[cur.length - 1] : -1;
+    }else{ sel = i; multi = []; }
+    render();
+  };
+  b.onpointercancel = () => { drag = null; };
   const pad = $('pad'); pad.innerHTML = '';
   for(let d = 1; d <= 9; d++){
     const p = document.createElement('button');
@@ -947,16 +1027,16 @@ function buildBoard(){
 function render(){
   if(!game) return;
   const g = game, cells = $('board').children;
-  const sv = (sel >= 0 && g.values[sel]) || hlDigit;
+  const sv = (sel >= 0 && multi.length < 2 && g.values[sel]) || hlDigit, chosen = new Set(multi);
   const h = !g.done && g.hintOpen ? g.hintOpen.data.steps[g.hintOpen.step] : null;
   const hArea = new Set(h ? h.area : []), hFocus = new Set(h ? h.focus : []), hMark = new Set(h && h.marks ? h.marks : []);
   const showWrong = marking();
   for(let i = 0; i < 81; i++){
     const c = cells[i], v = g.values[i];
-    const peer = sel >= 0 && i !== sel && (S.ROW(i) === S.ROW(sel) || S.COL(i) === S.COL(sel) || S.BOX(i) === S.BOX(sel));
+    const peer = sel >= 0 && multi.length < 2 && i !== sel && (S.ROW(i) === S.ROW(sel) || S.COL(i) === S.COL(sel) || S.BOX(i) === S.BOX(sel));
     const cls = [`cell r${S.ROW(i)} c${S.COL(i)}`];
     if(g.puzzle[i]) cls.push('given'); else if(g.hintCells.includes(i)) cls.push('hinted'); else if(v) cls.push('entry');
-    if(i === sel) cls.push('sel'); else if(sv && v === sv) cls.push('same'); else if(peer) cls.push('peer');
+    if(i === sel || chosen.has(i)) cls.push('sel'); else if(sv && v === sv) cls.push('same'); else if(peer) cls.push('peer');
     if(showWrong && isWrong(i)) cls.push('wrong');
     if(i === flashCell) cls.push('flash');
     if(hArea.has(i)) cls.push('harea');
@@ -982,7 +1062,11 @@ function render(){
     p.classList.toggle('on', hlDigit === d);
   });
   $('pad').classList.toggle('notemode', notesMode);
+  $('noteBar').hidden = !notesMode;
+  $('notesState').textContent = notesMode ? 'til' : 'fra';
+  $('boardwrap').classList.toggle('notemode', notesMode);
   $('btnNotes').setAttribute('aria-pressed', String(notesMode));
+  $('btnMulti').setAttribute('aria-pressed', String(multiMode));
  $('pCode').hidden = !g.kode;
   $('pCode').textContent = g.kode ? g.kode + ' ⤴' : '';
   if(g.kode && !S.isDayCode(g.kode) && baneCode !== g.kode) watchBane(g.kode);
@@ -1305,6 +1389,7 @@ $('btnResume').addEventListener('click', run);
 $('btnUndo').addEventListener('click', undo);
 $('btnErase').addEventListener('click', erase);
 $('btnNotes').addEventListener('click', () => { notesMode = !notesMode; render(); });
+$('btnMulti').addEventListener('click', () => { multiMode = !multiMode; if(!multiMode && multi.length >= 2){ multi = []; } render(); });
 $('btnHint').addEventListener('click', hint);
 $('btnFill').addEventListener('click', fillNotes);
 $('btnHintNext').addEventListener('click', hintNext);
@@ -1329,6 +1414,7 @@ addEventListener('keydown', e => {
   const mv = {ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1}[k];
   if(mv){
     e.preventDefault();
+    multi = [];
     if(sel < 0) sel = 40;
     else{ const r = S.ROW(sel), c = S.COL(sel); sel = mv === -9 ? ((r + 8) % 9) * 9 + c : mv === 9 ? ((r + 1) % 9) * 9 + c : mv === -1 ? r * 9 + (c + 8) % 9 : r * 9 + (c + 1) % 9; }
     render();
