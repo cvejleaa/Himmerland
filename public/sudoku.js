@@ -389,8 +389,9 @@
       // simpel farvning: farv tallets "kun to steder"-forbindelser skiftevis i to farver
       ['coloring', () => { const out = [];
         for(let d = 1; d <= 9; d++){
-          const adj = new Map();
+          const adj = new Map(), links = [];
           for(let u = 0; u < 27; u++){ if(placed(u, d)) continue; const w = where(u, d); if(w.length !== 2) continue;
+            links.push([u, w[0], w[1]]);
             for(const [x, y] of [[w[0], w[1]], [w[1], w[0]]]){ if(!adj.has(x)) adj.set(x, new Set()); adj.get(x).add(y); } }
           const color = new Map();
           for(const start of adj.keys()){ if(color.has(start)) continue;
@@ -398,14 +399,19 @@
             for(let k = 0; k < comp.length; k++){ const x = comp[k]; for(const y of adj.get(x)){ if(!color.has(y)){ color.set(y, 1 - color.get(x)); comp.push(y); } else if(color.get(y) === color.get(x)) bad = true; } }
             if(bad || comp.length < 3) continue;
             const A = comp.filter(i => color.get(i) === 0), B = comp.filter(i => color.get(i) === 1);
-            for(const [S, T] of [[A, B], [B, A]]){
-              if(S.some(x => S.some(y => x !== y && sees(x, y)))){
-                out.push(mk('coloring', comp, comp, S.map(i => [i, d]),
-                  `Farv felterne, hvor ${d} kun har to muligheder i en række, kolonne eller boks, skiftevis i to farver langs forbindelserne (markeret). Præcis én af farverne er ${d}. To felter med samme farve ser hinanden, så netop den farve kan ikke være ${d}, og ${d} streges i alle dens felter.`));
+            const lk = links.filter(([, x]) => comp.includes(x)).map(([u, x, y]) => `${unitName(u)}: ${pos(x)} og ${pos(y)}`);
+            const intro = `${d} kan kun stå to steder i hver af disse – ${lk.join('; ')}. Farv de felter skiftevis: blå ${posList(A)} og orange ${posList(B)}. I hvert af de par er præcis ét felt ${d} – så enten er alle de blå ${d}, eller også er alle de orange.`;
+            const withColors = r => { if(r) r.colors = [A, B]; return r; };
+            for(const [S, name] of [[A, 'blå'], [B, 'orange']]){
+              const pair = []; S.forEach(x => S.forEach(y => { if(x < y && sees(x, y) && !pair.length) pair.push(x, y); }));
+              if(pair.length){
+                out.push(withColors(mk('coloring', comp, comp, S.map(i => [i, d]),
+                  `${intro} To ${name} felter, ${pos(pair[0])} og ${pos(pair[1])}, ser hinanden og kan ikke begge være ${d}. Så er det de ${name}, der ikke er ${d}, og ${d} streges i alle de ${name} felter.`)));
               } }
-            const trap = empties.filter(i => has(i, d) && !comp.includes(i) && A.some(x => sees(i, x)) && B.some(x => sees(i, x))).map(i => [i, d]);
-            out.push(mk('coloring', comp, comp, trap,
-              `Farv felterne, hvor ${d} kun har to muligheder i en række, kolonne eller boks, skiftevis i to farver langs forbindelserne (markeret). Præcis én af farverne er ${d}. Et felt, der ser begge farver, kan derfor ikke være ${d}.`));
+            const trapCells = empties.filter(i => has(i, d) && !comp.includes(i) && A.some(x => sees(i, x)) && B.some(x => sees(i, x)));
+            const t0 = trapCells[0], ex = t0 === undefined ? '' : ` Fx ser ${pos(t0)} både det blå felt ${pos(A.find(x => sees(t0, x)))} og det orange ${pos(B.find(x => sees(t0, x)))}.`;
+            out.push(withColors(mk('coloring', comp, comp, trapCells.map(i => [i, d]),
+              `${intro} Et felt, der ser både et blåt og et orange felt, kan derfor ikke være ${d}.${ex}`)));
           } }
         return first(out); }],
       // XY-kæde: felter med to kandidater, der tvinger hinanden i en kæde
@@ -602,7 +608,15 @@
       }
       if(!chosen){ elims[0].elim.forEach(([i, d]) => { work[i] &= ~bit(d); }); used.push(elims[0]); continue; }
       chosen.elim.forEach(([i, d]) => { work[i] &= ~bit(d); });
-      const before = used.length ? ` (Først skal der streges ${used.length} kandidat${used.length > 1 ? 'er' : ''} med ${andList([...new Set(used.map(u => TECH[u.tech]))])} – derefter:)` : '';
+      // De strygninger, der skal til først, nævnes konkret: de tal, det hele handler om, først
+      let before = '';
+      if(used.length){
+        const all = []; used.forEach(u => u.elim.forEach(([i, d]) => all.push({i, d, tech: u.tech})));
+        const keyDigits = new Set(chosen.elim.map(([, d]) => d));
+        const order = all.filter(x => keyDigits.has(x.d)).concat(all.filter(x => !keyDigits.has(x.d)));
+        const shown = order.slice(0, 8).map(x => `${x.d} i (${ROW(x.i) + 1},${COL(x.i) + 1}) (${TECH[x.tech]})`);
+        before = ` Først skal der streges ${all.length === 1 ? 'en kandidat' : all.length + ' kandidater'}: ${andList(shown)}${all.length > shown.length ? ` – samt ${all.length - shown.length} andre` : ''}. Står de stadig i dine noter, så stryg dem – derefter:`;
+      }
       // Det streg, der gør udslaget: kandidaten fjernet fra målfeltet, eller tallet fjernet fra enheden
       const key = single.type === 'nøgen' ? chosen.elim.filter(([i]) => i === single.i) : chosen.elim.filter(([i, d]) => d === single.d && UNITS[single.unit].includes(i));
       const struck = key.length ? (single.type === 'nøgen'
@@ -612,8 +626,8 @@
         ? `${struck ? struck + 'så det' : `Så kan ${cellName(single.i)}`} nu kun ${struck ? 'kan ' : ''}være ${single.d}.`
         : `${struck ? struck + 'så' : 'Så kan'} ${single.d} ${struck ? 'kan ' : ''}nu kun stå ét sted i ${unitName(single.unit)}.`;
       return {kind: TECH[chosen.tech], cell: single.i, digit: single.d, steps: [
-        {text: `Her er der ingen tal, der kan sættes direkte – du skal bruge kandidater (små hjælpetal). Kig efter ${TECH[chosen.tech]} i det markerede område.${before}`, area: chosen.area, focus: []},
-        {text: `${chosen.text} ${result}`, area: chosen.area, focus: chosen.cells.concat([single.i])},
+        {text: `Her er der ingen tal, der kan sættes direkte – du skal bruge kandidater (små hjælpetal). Kig efter ${TECH[chosen.tech]} i det markerede område.${before}`, area: chosen.area, focus: [], colors: chosen.colors},
+        {text: `${chosen.text} ${result}`, area: chosen.area, focus: chosen.colors ? [single.i] : chosen.cells.concat([single.i]), colors: chosen.colors},
         {text: `Derfor skal der stå ${single.d} i ${cellName(single.i)}.`, area: [], focus: [single.i]},
       ]};
     }

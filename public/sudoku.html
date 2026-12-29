@@ -171,6 +171,10 @@ details summary{cursor:pointer;font-weight:600}
 .cell.harea:not(.sel){background:var(--gold-bg)}
 .cell.hmark{box-shadow:inset 0 0 0 2px var(--gold)}
 .cell.hfocus{box-shadow:inset 0 0 0 3px var(--gold);z-index:1}
+/* simpel farvning i hintet: de to farver */
+.cell.hcol-a:not(.sel){background:#cfe3ff}.cell.hcol-b:not(.sel){background:#ffd9b8}
+:root[data-theme="dark"] .cell.hcol-a:not(.sel){background:#1d3a66}:root[data-theme="dark"] .cell.hcol-b:not(.sel){background:#5a3415}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cell.hcol-a:not(.sel){background:#1d3a66}:root:not([data-theme="light"]) .cell.hcol-b:not(.sel){background:#5a3415}}
 .hintbox{width:min(100%,480px);margin:10px auto 0;padding:10px 12px;border:1px solid var(--gold-line);background:var(--gold-bg);border-radius:12px}
 .hintbox .hh{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .hintbox .hs{font-size:.78rem;color:var(--muted);flex:1}
@@ -1030,6 +1034,7 @@ function render(){
   const sv = (sel >= 0 && multi.length < 2 && g.values[sel]) || hlDigit, chosen = new Set(multi);
   const h = !g.done && g.hintOpen ? g.hintOpen.data.steps[g.hintOpen.step] : null;
   const hArea = new Set(h ? h.area : []), hFocus = new Set(h ? h.focus : []), hMark = new Set(h && h.marks ? h.marks : []);
+  const hColA = new Set(h && h.colors ? h.colors[0] : []), hColB = new Set(h && h.colors ? h.colors[1] : []);
   const showWrong = marking();
   for(let i = 0; i < 81; i++){
     const c = cells[i], v = g.values[i];
@@ -1042,6 +1047,7 @@ function render(){
     if(hArea.has(i)) cls.push('harea');
     if(hMark.has(i)) cls.push('hmark');
     if(hFocus.has(i)) cls.push('hfocus');
+    if(hColA.has(i)) cls.push('hcol-a'); else if(hColB.has(i)) cls.push('hcol-b');
     c.className = cls.join(' ');
     if(v) c.textContent = v;
     else if(g.notes[i]){
