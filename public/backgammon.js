@@ -352,16 +352,22 @@
     return {v: 1, matchTo, cube: !!o.cube && matchTo > 1, names: (o.names || ['Hvid', 'Sort']).slice(0, 2),
       score: [0, 0], crawford: false, crawfordDone: false, gameNo: 0, game: null, winner: -1, last: null, history: [], seq: 0};
   }
-  // Nyt spil i matchen: åbningsslaget afgør, hvem der begynder, og hans to terninger bruges
+  // Nyt spil i matchen. Åbningsslaget slås først, når en spiller trykker (fase 'open', Hvid slår):
+  // hver spiller slår én terning, den højeste begynder og bruger begge terninger (ens slås om)
   function startGame(m, rng){
-    let a, b; do{ a = die(rng); b = die(rng); }while(a === b);
-    const first = a > b ? 0 : 1;
     m.gameNo++;
     const atMP = m.score.some(x => x === m.matchTo - 1);
     m.crawford = m.cube && atMP && !m.crawfordDone;
     if(m.crawford) m.crawfordDone = true;
-    m.game = {no: m.gameNo, pos: initialPos(), turn: first, phase: 'move', dice: [Math.max(a, b), Math.min(a, b)], opening: [a, b],
+    m.game = {no: m.gameNo, pos: initialPos(), turn: 0, phase: 'open', dice: null, opening: null,
       cubeVal: 1, cubeOwner: -1, moves: [], lastMove: null};
+    m.seq++;
+    return m;
+  }
+  function openRoll(m, rng){
+    const g = m.game; if(!g || g.phase !== 'open') return m;
+    let a, b; do{ a = die(rng); b = die(rng); }while(a === b);
+    g.turn = a > b ? 0 : 1; g.dice = [Math.max(a, b), Math.min(a, b)]; g.opening = [a, b]; g.phase = 'move';
     m.seq++;
     return m;
   }
@@ -447,7 +453,7 @@
   const api = {BAR, OFF, CHECKERS, initialPos, clonePos, keyOf, pip, count, canMove, makeMove, applyMove,
     legalSequences, legalPositions, winnerOf, resultKind, isContact, evaluate, raceEval, features, contactScore, W,
     LEVELS, LEVEL_NAMES, ROLLS, botMove, preRollWin, botShouldDouble, botShouldTake, shots,
-    newMatch, startGame, canDouble, roll, legalNow, commit, double, take, drop, resign, notation, die};
+    newMatch, startGame, openRoll, canDouble, roll, legalNow, commit, double, take, drop, resign, notation, die};
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Backgammon = api;
 })(typeof window !== 'undefined' ? window : globalThis);

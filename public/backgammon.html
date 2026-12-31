@@ -354,11 +354,12 @@ function checker(x, y, s){
     `<circle cx="${x}" cy="${y}" r="${G.R - 4.5}" fill="none" stroke="${w ? '#b9b9b6' : '#4a4a4a'}" stroke-width="1.4"/>` +
     `<circle cx="${x}" cy="${y}" r="${G.R - 8.5}" fill="none" stroke="${w ? '#c8c8c5' : '#3a3a3a'}" stroke-width="1.2"/></g>`;
 }
-function dieSvg(x, y, size, v, dim, cls){
+// Terningen har samme farve som den spiller, der slår: hvid med sorte øjne eller sort med hvide
+function dieSvg(x, y, size, v, dim, cls, side){
   const P = {1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]}[v] || [];
   const o = size * 0.27, rr = size * 0.095;
-  return `<g opacity="${dim ? 0.3 : 1}" class="${cls || ''}"><rect x="${x - size / 2}" y="${y - size / 2 + 1.5}" width="${size}" height="${size}" rx="${size * 0.14}" fill="rgba(0,0,0,.3)"/><rect x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" rx="${size * 0.14}" fill="#151515" stroke="#000" stroke-width=".8"/>` +
-    P.map(([a, b]) => `<circle cx="${x + a * o}" cy="${y + b * o}" r="${rr}" fill="#fafafa"/>`).join('') + '</g>';
+  return `<g opacity="${dim ? 0.3 : 1}" class="${cls || ''}"><rect x="${x - size / 2}" y="${y - size / 2 + 1.5}" width="${size}" height="${size}" rx="${size * 0.14}" fill="rgba(0,0,0,.3)"/><rect x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" rx="${size * 0.14}" fill="${side === 0 ? '#f4f3ef' : '#151515'}" stroke="${side === 0 ? '#8c8a84' : '#000'}" stroke-width="${side === 0 ? 1.2 : .8}"/>` +
+    P.map(([a, b]) => `<circle cx="${x + a * o}" cy="${y + b * o}" r="${rr}" fill="${side === 0 ? '#151515' : '#fafafa'}"/>`).join('') + '</g>';
 }
 function woodDefs(){
   // Træårer: tilfældige, men faste vandrette striber
@@ -392,6 +393,11 @@ function boardButtons(){
       `<rect x="${x - w / 2}" y="${y - hh / 2}" width="${w}" height="${hh}" rx="${hh / 2}" fill="${bg}" stroke="${st}" stroke-width="1.2"/>` +
       `<text x="${x}" y="${y + fs * 0.36}" font-size="${fs}" font-weight="800" text-anchor="middle" fill="${fg}" font-family="system-ui,sans-serif" pointer-events="none">${esc(a.label)}</text></g>`; };
   const undo = acts.find(a => a.act === 'undo'), done = acts.find(a => a.act === 'done');
+  // ingen lovlige træk: terningerne bliver stående, og Videre ligger under dem
+  if(done && !undo && S.m.game && S.m.game.phase === 'move'){
+    const g = S.m.game, below = diceLayout(g.dice[0] === g.dice[1] ? 4 : 2, cy).bottom + 8;
+    return btn(done, G.XC, below + 22, 130, 40, 16);
+  }
   if(undo){
     let h = '', below;
     if(done && !done.dis){ h += btn(done, G.XC, cy - 14, 150, 48, 18); below = cy + 10 + 24; }
@@ -473,7 +479,7 @@ function renderBoard(){
     h += `<circle cx="${x}" cy="${y}" r="${G.R - 1}" fill="var(--hl)" opacity=".5" stroke="var(--hl)" stroke-width="2"/>`;
   }
   // terninger: i midten af den halvdel, der hører til den, der slår
-  const hideDice = (ui.acts || []).some(a => a.act === 'done' && !a.dis);
+  const hideDice = (ui.acts || []).some(a => a.act === 'done' && !a.dis) && fullLen() > 0;
   if(g.dice && g.phase === 'move' && !hideDice){
     const cy = mover === v ? (G.BY1 + G.IB) / 2 : (G.IT + G.BY0) / 2;
     const used = ui.made.map(x => x.die).slice();
@@ -481,7 +487,7 @@ function renderBoard(){
     const dims = list.map(d => { const i = used.indexOf(d); if(i >= 0){ used.splice(i, 1); return true; } return false; });
     const L = diceLayout(list.length, cy);
     const cls = ui.rolled ? 'rolling' : '';
-    list.forEach((d, i) => { h += dieSvg(G.XC, L.ys[i], L.size, d, dims[i], cls); });
+    list.forEach((d, i) => { h += dieSvg(G.XC, L.ys[i], L.size, d, dims[i], cls, mover); });
   }
   // fordoblingsterningen på baren: i midten, eller ude mod ejerens side
   if(m.cube){
@@ -561,6 +567,7 @@ function onBoardTap(e){
   if(!humanActs()) return;
   const g = S.m.game;
   if(g.phase === 'roll'){ if(!BG.canDouble(S.m)) doRoll(); return; }
+  if(g.phase === 'open'){ doOpen(); return; }
   if(g.phase !== 'move') return;
   const mover = g.turn;
   const hit = t.dataset.hit;
@@ -626,6 +633,15 @@ function doRoll(){
   persist();
   render();
 }
+function doOpen(){
+  if(!humanActs() || S.m.game.phase !== 'open' || ui.busy) return;
+  BG.openRoll(S.m);
+  ui.rolled = true; sound.dice();
+  prepareTurn();
+  persist();
+  render();
+  kick();
+}
 function doDouble(){
   if(!humanActs() || !BG.canDouble(S.m)) return;
   BG.double(S.m); sound.click();
@@ -679,6 +695,7 @@ async function botTurn(){
       if(BG.botShouldTake(m, lvl)){ BG.take(m); toast('Computeren tager imod'); ui.busy = false; persist(); render(); kick(); return; }
       toast('Computeren opgiver spillet'); const before = m.gameNo; BG.drop(m); ui.busy = false; afterGameChange(before); return;
     }
+    if(g.phase === 'open'){ BG.openRoll(m); ui.rolled = true; sound.dice(); ui.made = []; ui.seqs = null; render(); await sleep(650); if(!botActs()){ ui.busy = false; prepareTurn(); persist(); render(); return; } }
     if(g.phase === 'roll'){
       if(BG.botShouldDouble(m, lvl)){ BG.double(m); sound.click(); ui.busy = false; persist(); render(); return; }
       BG.roll(m); ui.rolled = true; sound.dice(); ui.made = []; ui.seqs = null; render();
@@ -739,6 +756,9 @@ function turnInfo(){
     const who = nameOf(g.turn), resp = 1 - g.turn;
     if(humanActs()){ msg = `${esc(who)} dobler til ${g.cubeVal * 2}.<small>Tag imod, og spil videre om ${g.cubeVal * 2} point – eller opgiv og tab ${g.cubeVal}.</small>`; acts = [{act: 'drop', label: 'Opgiv', kind: 'ghost'}, {act: 'take', label: 'Tag imod', kind: 'primary', w: 2}]; }
     else msg = `${esc(who)} dobler til ${g.cubeVal * 2} – venter på ${esc(nameOf(resp))}`;
+  }else if(g.phase === 'open'){
+    if(humanActs()){ msg = `Nyt spil – slå om, hvem der begynder.<small>Hver spiller får én terning; den højeste begynder og bruger begge.</small>`; acts = [{act: 'open', label: '🎲 Slå om start', kind: 'primary', w: 2}]; }
+    else msg = `Venter på, at ${esc(nameOf(g.turn))} slår om, hvem der begynder`;
   }else if(g.phase === 'roll'){
     if(humanActs()){
       msg = S.mode === 'local' ? `${esc(nameOf(g.turn))} skal slå` : 'Din tur';
@@ -767,6 +787,7 @@ function renderLog(){
 }
 function doAct(a){
   if(a === 'roll') doRoll();
+  else if(a === 'open') doOpen();
   else if(a === 'double') doDouble();
   else if(a === 'take') doTake();
   else if(a === 'drop') doDrop();
@@ -975,6 +996,7 @@ $('btnSkip').addEventListener('click', async () => {
   if(!confirm(`${m.names[a]} har ikke trukket i 3 dage. Skal computeren tage turen?`)) return;
   const g = m.game, before = m.gameNo;
   g.moves.push(`Computeren trækker for ${m.names[a]} (intet svar i 3 dage)`);
+  if(g.phase === 'open'){ BG.openRoll(m); if(actorOf(m) !== a){ afterGameChange(before); return; } }
   if(g.phase === 'double'){ BG.botShouldTake(m, 'mellem') ? BG.take(m) : BG.drop(m); }
   else{
     if(g.phase === 'roll') BG.roll(m);
