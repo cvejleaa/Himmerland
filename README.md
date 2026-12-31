@@ -114,7 +114,7 @@ mellem de to spil i sidefoden. Ligger på `golf.vejleaa.dk/10000.html`.
 *Bank* lægger turens point på tavlen. Stillingen sorteres efter point ved hver bankning, så nummer 1 altid står
 øverst, og turkortet viser hvem der er næste. *Rækkefølge* åbner et panel, hvor spillerne kan flyttes op og ned i
 spillerækkefølgen midt i spillet (ikke i sidste runde); under opsætningen flytter pilene ved navnene på samme
-måde. *Fortryd* starter den aktuelle tur forfra eller går en tur tilbage, og *Nyt spil med samme spillere* lader
+måde. *Fortryd* (øverst ved stillingen, langt fra Slå og Bank, så den ikke rammes, når telefonen gives videre) starter den aktuelle tur forfra eller går en tur tilbage – det sidste efter en bekræftelse – og *Nyt spil med samme spillere* lader
 vinderen starte. Der er raflelyd, kasse-lyd ved bank, udbrud på skærmen og
 via talesyntesen, og fejring af vinderen med konfetti og "Tillykke <navn>". Mellemrum slår, B banker.
 Terningerne trækkes med `crypto.getRandomValues`.
