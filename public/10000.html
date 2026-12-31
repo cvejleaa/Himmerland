@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="tema.js"></script>
+<script src="rafle.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>10.000 – terningspil</title>
 <meta name="description" content="Terningspillet 10.000 for et vilkårligt antal spillere på én telefon. Seks terninger, 1'ere og 5'ere, tre ens, kæde-fordobling og sidste runde.">
@@ -1054,6 +1055,9 @@ const Sound = {
   // Rafling: bægeret rystes og terningerne lander – flere terninger, flere klik
   rattle(ms){
     const c = this.ensure(); if(!c) return;
+    const n = game && game.turn ? Math.max(1, game.turn.rolled.length || game.turn.remaining) : 6;
+    // Raflebægeret (rafle.js): terningerne rystes i et læderbæger og trilles ud på bordet
+    if(window.Rafle){ try{ Rafle.play(c, this.bus, {ms, dice: Math.min(n, 6), end: 'throw'}, c.currentTime + 0.02, 0.8); return; }catch(e){} }
     const t0 = c.currentTime + 0.02, end = t0 + ms / 1000;
     let t = t0;
     while(t < end - 0.1){
@@ -1061,7 +1065,6 @@ const Sound = {
       for(let i = 0; i < hits; i++) this.knock(t + Math.random() * 0.07, 0.22 + Math.random() * 0.28, {thud: 190 + Math.random() * 110, thudGain: 0.65, dur: 0.018 + Math.random() * 0.016});
       t += 0.1 + Math.random() * 0.05;
     }
-    const n = game && game.turn ? Math.max(1, game.turn.rolled.length || game.turn.remaining) : 6;
     for(let i = 0; i < Math.min(n, 6); i++) this.land(end + 0.03 + i * 0.045, 0.7 - i * 0.07);
   },
   tone(freq, at, dur, type, gain){

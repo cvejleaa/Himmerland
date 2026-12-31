@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="tema.js"></script>
+<script src="rafle.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Backgammon</title>
 <meta name="description" content="Backgammon mod computeren, mod en ven på samme telefon eller online i jeres eget tempo – med matcher og fordoblingsterning.">
@@ -274,7 +275,19 @@ const sound = {
       o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + dur + 0.02);
     }catch(e){}
   },
-  dice(){ for(let i = 0; i < 4; i++) this.tone(180 + Math.random() * 260, 0.05, 'square', 0.05, i * 0.06); },
+  // Raflebægeret (rafle.js): kort rysten, og de to terninger trilles ud, mens de ruller ind på brættet
+  dice(){
+    if(!soundOn) return;
+    if(window.Rafle){
+      try{
+        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        if(this.ctx.state === 'suspended') this.ctx.resume();
+        Rafle.play(this.ctx, this.ctx.destination, {ms: 300, dice: 2, end: 'throw'}, this.ctx.currentTime + 0.01, 0.32);
+        return;
+      }catch(e){}
+    }
+    for(let i = 0; i < 4; i++) this.tone(180 + Math.random() * 260, 0.05, 'square', 0.05, i * 0.06);
+  },
   click(){ this.tone(420, 0.06, 'triangle', 0.12); this.tone(240, 0.08, 'sine', 0.08, 0.02); },
   hit(){ this.tone(160, 0.15, 'square', 0.1); this.tone(520, 0.08, 'triangle', 0.08, 0.04); },
   win(){ [523, 659, 784, 1047].forEach((f, k) => this.tone(f, 0.25, 'triangle', 0.14, k * 0.12)); },

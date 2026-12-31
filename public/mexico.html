@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="tema.js"></script>
+<script src="rafle.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mexico – terningspil</title>
 <meta name="description" content="Terningspillet Mexico for et vilkårligt antal spillere på én telefon. To terninger, seks liv, Mexico slår alt.">
@@ -1213,6 +1214,8 @@ const Sound = {
   // et par gange – derefter kastes de på bordet
   rattle(ms){
     const c = this.ensure(); if(!c) return;
+    // Raflebægeret (rafle.js): terningerne rystes i et læderbæger, og bægeret slås i bordet
+    if(window.Rafle){ try{ Rafle.play(c, this.bus, {ms, dice: 2, end: 'slam'}, c.currentTime + 0.02, 0.8); return; }catch(e){} }
     const t0 = c.currentTime + 0.02;
     const end = t0 + ms / 1000;
     let t = t0;
@@ -1232,6 +1235,8 @@ const Sound = {
     const c = this.ensure(); if(!c) return;
     const t0 = c.currentTime + 0.02, end = t0 + ms / 1000;
     let t = t0;
+    const rafle = !!window.Rafle;
+    if(rafle){ try{ Rafle.play(c, this.bus, {ms, dice: 2, end: 'slam'}, t0, 0.75); }catch(e){} t = end; }
     while(t < end - 0.15){
       const hits = 1 + Math.floor(Math.random() * 3);
       for(let i = 0; i < hits; i++){
@@ -1253,7 +1258,7 @@ const Sound = {
     const hg = c.createGain();
     hg.gain.setValueAtTime(0.0001, ht); hg.gain.exponentialRampToValueAtTime(0.15, ht + 0.02); hg.gain.exponentialRampToValueAtTime(0.0001, ht + 0.12);
     h.connect(hg).connect(this.bus); h.start(ht); h.stop(ht + 0.15);
-    this.land(end + 0.03, 0.72); this.land(end + 0.1, 0.6);
+    if(!rafle){ this.land(end + 0.03, 0.72); this.land(end + 0.1, 0.6); }
   },
   tone(freq, at, dur, type, gain){
     const c = this.ctx;

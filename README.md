@@ -87,7 +87,7 @@ gennemsnitsplacering og sejre. Ryger flere ud i samme runde, deler de placeringe
 alt. Rundeforløbet i det igangværende spil viser alle runder med *Vis alle* når der er mange.
 
 Par lyser lilla med et *PAR*-mærke på terningerne, i turkortet, i stillingen og i resultatet, så de
-ikke forveksles med almindelige slag. Der er raflelyd når der slås – terningerne klaprer i bægeret og lander med hop på bordet (lavet
+ikke forveksles med almindelige slag. Der er raflelyd når der slås – terningerne rasler i læderbægeret, og bægeret slås i bordet (se `rafle.js`; lavet
 med Web Audio, ingen lydfiler), og udbrud på skærmen og via telefonens talesyntese: **Ecuadooooooor!** ved Mexico (råbt langsomt og
 trukket ud, som en sydamerikansk
 fodboldkommentators "GOOOOOL": en syntetisk stemme holder ordet i otte sekunder med voksende styrke og
@@ -365,6 +365,7 @@ Har du ikke lyst til at lægge config'en i repoet, kan den i stedet indsættes d
 | `public/backgammon.html`, `public/backgammon.js` | Backgammon: side og spilmotor med regler, match, fordoblingsterning og computermodstander |
 | `public/nyhed.js` | Nyheder: en gul kasse hen over siden, der først kan lukkes efter en læsetid og når teksten er rullet til bunds; huskes pr. nyhed på telefonen (`nyheder-set`). Nyheder tilføjes øverst i `NYHEDER` med et nyt id og de sider, de skal vises på |
 | `public/tema.js` | Lyst/mørkt tema på alle sider: knappen nederst skifter mellem automatisk (følger telefonen), lyst og mørkt; valget huskes på telefonen |
+| `public/rafle.js` | Raflebægerlyden i Mexico, 10.000 og Backgammon, regnet ud direkte i browseren uden lydfiler. Terningerne rammer en hul læderkop (dæmpet *tonk*), klikker mod hinanden og glider langs væggen i et frem-og-tilbage-mønster. Til sidst slås bægeret i bordet (Mexico), eller terningerne trilles ud og hopper på bordet (10.000 og Backgammon). Antallet af terninger styrer, hvor tæt det rasler. |
 | `public/sw.js`, `public/*.webmanifest`, `public/ikoner/` | Offline-cache og hjemmeskærms-apps for terningspillene, sudokuen, Birdie, Chip og Backgammon |
 | `public/spil.html`, `public/online.js` | Lobby og online-lag for terningspillene: login, spil i skyen, historik, statistik, push |
 | `functions/` | Cloud Function der sender "det er din tur"-beskeder |
