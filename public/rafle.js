@@ -1,172 +1,189 @@
 /* Raflebæger-lyd, regnet ud sample for sample (ingen lydfiler).
-   Hver terning, der rammer bægerets væg, sætter tre ting i svingninger: selve terningen (kort, lyst klik),
-   bægerets hule krop (dybere "tonk", dæmpet af læderet) og – når bægeret slås i bordet eller terningerne
-   trilles ud – bordpladen (dyb dunk). Rystelserne kommer i et frem-og-tilbage-mønster, terningerne
-   rammer lidt forskudt og hopper et par gange, og de klikker også mod hinanden. Mellem slagene glider de
-   hen ad væggen (en svag susen).
+   Hvert slag er et kort støjstød sendt gennem en håndfuld resonansfiltre – ikke rene toner – og
+   klangen trækkes tilfældigt for hvert slag, fordi en terning aldrig rammer helt ens (hjørne, kant,
+   flade). Det giver klik og klak i stedet for pling.
+   - Terning mod terning: hårdt, lyst klak (2–7 kHz, dør på et par millisekunder).
+   - Terning mod bægeret: i et læderbæger en dæmpet, dyb dunk uden tone; i et plastbæger lidt klang.
+   - Terning mod bordet: dunk fra bordpladen plus terningens klak; til sidst vipper den sig til ro med
+     en række stadig hurtigere, svagere klik.
+   Rystelserne er menneskelige: lidt ujævnt tempo og kraft, med flest slag lige når bægeret vender.
+   Et lille rum (korte refleksioner) lægges på til sidst.
 
-   Rafle.render(sampleRate, {ms, dice, end}) giver en Float32Array (bruges også til test i Node).
-   Rafle.buffer(audioCtx, {ms, dice, end}) giver en AudioBuffer, der kan spilles med det samme.
-   end: 'slam' (bægeret slås i bordet, som i Mexico), 'throw' (terningerne trilles ud på bordet) eller 'none'. */
+   Rafle.render(sampleRate, {ms, dice, end, cup}) giver en Float32Array (bruges også til test i Node).
+   Rafle.buffer(audioCtx, opts) giver en AudioBuffer; Rafle.play(ctx, dest, opts, at, gain) spiller den.
+   end: 'slam' (bægeret slås i bordet, som i Mexico), 'throw' (terningerne trilles ud) eller 'none'.
+   cup: 'laeder' (standard) eller 'plast'. */
 (function(root){
   'use strict';
   const R = Math.random;
   const rnd = (a, b) => a + R() * (b - a);
+  const pick = a => a[Math.floor(R() * a.length)];
 
-  // Dæmpet sinus lagt oven i d fra sample s: amp · e^(−t/decay) · sin(2πft + φ)
-  function mode(d, sr, s, f, amp, decay, phase){
-    if(s < 0 || s >= d.length || f >= sr / 2) return;
-    const n = Math.min(d.length - s, Math.ceil(decay * sr * 6.9));
-    const w = 2 * Math.PI * f / sr, c = Math.cos(w), sn = Math.sin(w), k = Math.exp(-1 / (decay * sr));
-    let a = amp, x = Math.sin(phase), y = Math.cos(phase);
-    for(let i = 0; i < n; i++){
-      d[s + i] += a * x;
-      const nx = x * c + y * sn; y = y * c - x * sn; x = nx;
-      a *= k;
+  // Ét slag: støjstød (anslaget) gennem et sæt båndpasfiltre (klangen), lagt oven i d fra sample s.
+  // bands: [{f, q, g}] · tau: hvor hurtigt anslaget dør (s) · dur: hvor længe der regnes (s)
+  const scratch = new Float32Array(8192);
+  function hit(d, sr, s, amp, bands, tau, dur, lp){
+    if(s < 0 || s >= d.length || amp < 0.002) return;
+    const n = Math.min(d.length - s, Math.ceil(dur * sr), scratch.length);
+    const k = Math.exp(-1 / (tau * sr));
+    let a = amp;
+    for(let i = 0; i < n; i++){ scratch[i] = a * (R() * 2 - 1); a *= k; }
+    for(const b of bands){
+      if(b.f >= sr * 0.45) continue;
+      // RBJ-båndpas med 0 dB top
+      const w = 2 * Math.PI * b.f / sr, al = Math.sin(w) / (2 * b.q), a0 = 1 + al;
+      const b0 = al / a0, b2 = -al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0;
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      const g = b.g;
+      for(let i = 0; i < n; i++){
+        const x = scratch[i], y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+        x2 = x1; x1 = x; y2 = y1; y1 = y;
+        d[s + i] += g * y;
+      }
+    }
+    if(lp){ // lidt af selve stødet direkte med (det "tørre" klik), lavpasfiltreret
+      const al = 1 - Math.exp(-2 * Math.PI * lp / sr); let y = 0;
+      for(let i = 0; i < Math.min(n, Math.ceil(tau * sr * 5)); i++){ y += al * (scratch[i] - y); d[s + i] += y * 0.5; }
     }
   }
-  // Kort støjstød – selve "anslaget"
-  function burst(d, sr, s, amp, tau){
-    if(s < 0) return;
-    const n = Math.min(d.length - s, Math.ceil(tau * sr * 6));
-    const k = Math.exp(-1 / (tau * sr));
-    let a = amp, prev = 0;
-    for(let i = 0; i < n; i++){ const w = R() * 2 - 1; d[s + i] += a * (w - prev * 0.5); prev = w; a *= k; }
-  }
 
-  // Bægeret: en hul læderkop. Faste svingninger for hele lyden, så det lyder som ét og samme bæger.
-  function makeCup(){
-    const base = rnd(215, 260);
-    return [1, 1.72, 2.65, 3.9, 5.6, 8.1].map((r, i) => ({
-      f: base * r * rnd(0.97, 1.03),
-      a: [0.55, 0.65, 0.5, 0.36, 0.24, 0.14][i],
-      dec: [0.032, 0.026, 0.021, 0.016, 0.012, 0.008][i]
-    }));
-  }
-  // En terning (plastik/ben): få, lyse svingninger, der dør hurtigt
-  function makeDie(){
-    const f0 = rnd(2500, 3600);
-    return [1, 1.53, 2.08, 2.74].map((r, i) => ({f: f0 * r * rnd(0.98, 1.02), a: [0.5, 0.36, 0.24, 0.14][i], dec: rnd(0.003, 0.0065)}));
-  }
-  const TABLE = [{f: 105, a: 0.9, dec: 0.085}, {f: 182, a: 0.7, dec: 0.06}, {f: 310, a: 0.45, dec: 0.04}, {f: 540, a: 0.3, dec: 0.025}, {f: 920, a: 0.18, dec: 0.014}];
+  // Klangene – trukket på ny for hvert slag
+  const dieBands = (bright) => {
+    const f0 = rnd(1900, 3000) * (bright || 1);
+    return [{f: f0, q: rnd(6, 12), g: 1}, {f: f0 * rnd(1.4, 1.7), q: rnd(8, 14), g: 0.8}, {f: f0 * rnd(2.0, 2.5), q: rnd(8, 16), g: 0.6}, {f: f0 * rnd(2.8, 3.4), q: rnd(6, 12), g: 0.4}];
+  };
+  const leatherBands = () => [{f: rnd(150, 230), q: rnd(1.2, 2), g: 1.6}, {f: rnd(320, 480), q: rnd(1.5, 2.5), g: 1}, {f: rnd(700, 1000), q: rnd(1.5, 3), g: 0.45}];
+  const plastBands = (cupF) => [{f: rnd(180, 260), q: 1.6, g: 1.1}, {f: cupF[0] * rnd(0.96, 1.04), q: rnd(10, 18), g: 0.7}, {f: cupF[1] * rnd(0.96, 1.04), q: rnd(10, 18), g: 0.5}, {f: cupF[2] * rnd(0.95, 1.05), q: rnd(8, 14), g: 0.35}];
+  const tableBands = () => [{f: rnd(85, 120), q: rnd(1.5, 2.5), g: 1.8}, {f: rnd(170, 240), q: rnd(2, 3.5), g: 1.1}, {f: rnd(380, 560), q: rnd(2, 4), g: 0.5}];
 
-  function ring(d, sr, s, modes, amp, spread){
-    for(const m of modes) mode(d, sr, s, m.f * (spread ? rnd(1 - spread, 1 + spread) : 1), amp * m.a * rnd(0.65, 1.15), m.dec, R() * 6.283);
+  // Små rum-refleksioner (fire kamfiltre og to allpas – en lille stue)
+  function room(d, sr, wet){
+    const out = new Float32Array(d.length);
+    const combs = [0.0231, 0.0277, 0.0313, 0.0359].map(t => ({buf: new Float32Array(Math.round(t * sr)), i: 0, lp: 0}));
+    const fb = 0.62, damp = 0.35;
+    for(let n = 0; n < d.length; n++){
+      let s = 0; const x = d[n] * 0.25;
+      for(const c of combs){ const y = c.buf[c.i]; c.lp = y * (1 - damp) + c.lp * damp; c.buf[c.i] = x + c.lp * fb; c.i = (c.i + 1) % c.buf.length; s += y; }
+      out[n] = s;
+    }
+    for(const t of [0.005, 0.0017]){
+      const buf = new Float32Array(Math.round(t * sr)); let i = 0; const g = 0.5;
+      for(let n = 0; n < out.length; n++){ const b = buf[i], x = out[n], y = -g * x + b; buf[i] = x + g * y; i = (i + 1) % buf.length; out[n] = y; }
+    }
+    for(let n = 0; n < d.length; n++) d[n] += out[n] * wet;
   }
-  const dieHit = (d, sr, s, die, amp) => { burst(d, sr, s, amp * 0.45, 0.00035); ring(d, sr, s, die, amp, 0.02); };
-  const cupHit = (d, sr, s, cup, amp) => { burst(d, sr, s, amp * 0.25, 0.0008); ring(d, sr, s, cup, amp, 0.015); };
-  const tableHit = (d, sr, s, amp) => { burst(d, sr, s, amp * 0.35, 0.0012); ring(d, sr, s, TABLE, amp, 0.04); };
-
-  // Simpelt lavpas (én pol) – læderet tager toppen af lyden inde fra bægeret
   function lowpass(d, sr, fc){
-    const a = 1 - Math.exp(-2 * Math.PI * fc / sr);
-    let y = 0;
+    const a = 1 - Math.exp(-2 * Math.PI * fc / sr); let y = 0;
     for(let i = 0; i < d.length; i++){ y += a * (d[i] - y); d[i] = y; }
   }
 
   function render(sr, o){
     o = o || {};
     const ms = Math.max(200, o.ms || 650), n = Math.max(1, Math.min(6, o.dice || 2)), end = o.end || 'throw';
+    const plast = o.cup === 'plast';
     const shakeLen = ms / 1000;
-    const total = shakeLen + (end === 'none' ? 0.15 : 0.75);
+    const total = shakeLen + (end === 'none' ? 0.2 : 0.85);
     const len = Math.ceil(total * sr);
-    const inside = new Float32Array(len);   // det, der sker inde i bægeret (dæmpes)
-    const out = new Float32Array(len);      // bordet og terninger i det fri
+    const inside = new Float32Array(len), out = new Float32Array(len);
     const S = t => Math.round(t * sr);
-    const cup = makeCup();
-    const dice = Array.from({length: n}, makeDie);
-    const many = 0.55 + 0.45 / Math.sqrt(n);   // flere terninger: hver lidt svagere, så det samlet ikke bliver for højt
+    const many = 0.5 + 0.5 / Math.sqrt(n);
+    const cupF = [rnd(900, 1100), rnd(1500, 1800), rnd(2400, 2900)];
+    const wall = (t, a) => {
+      if(plast) hit(inside, sr, S(t), a, plastBands(cupF), rnd(0.0006, 0.0012), 0.05, 0);
+      else hit(inside, sr, S(t), a * 1.2, leatherBands(), rnd(0.0015, 0.003), 0.04, 900);
+    };
+    const clack = (buf, t, a, bright) => hit(buf, sr, S(t), a, dieBands(bright), rnd(0.00015, 0.0004), 0.014, 5000);
+    const tableThud = (t, a) => hit(out, sr, S(t), a, tableBands(), rnd(0.001, 0.0025), 0.12, 700);
 
-    // Rystelserne: frem og tilbage, lidt uregelmæssigt, med et kraftigere slag i den ene retning
-    let t = 0.015, j = 0;
+    // Rystelserne: tempoet varierer lidt, kraften svinger, og første slag er blødere
     const strokes = [];
-    while(t < shakeLen - 0.05){ strokes.push(t); t += rnd(0.1, 0.13); j++; }
+    let t = 0.012, period = rnd(0.105, 0.13);
+    while(t < shakeLen - 0.045){ strokes.push(t); period *= rnd(0.93, 1.07); period = Math.max(0.09, Math.min(0.15, period)); t += period * rnd(0.9, 1.1); }
     strokes.forEach((T, j) => {
-      const ramp = j === 0 ? 0.6 : 1;
-      const S0 = (j % 2 ? 0.72 : 1) * rnd(0.85, 1.1) * ramp * many;
-      const next = (strokes[j + 1] || T + 0.115) - T;
-      dice.forEach(die => {
-        // hovedslaget mod væggen og et par hurtige hop
-        let at = T + rnd(0, 0.025), a = S0 * rnd(0.55, 1);
-        cupHit(inside, sr, S(at), cup, a * 0.6);
-        dieHit(inside, sr, S(at), die, a * 0.55);
-        const bounces = 1 + Math.floor(R() * 3);
-        for(let b = 0; b < bounces; b++){
-          at += rnd(0.007, 0.018); a *= rnd(0.35, 0.55);
-          cupHit(inside, sr, S(at), cup, a * 0.45);
-          dieHit(inside, sr, S(at), die, a * 0.6);
+      const next = (strokes[j + 1] || T + period) - T;
+      const force = (j === 0 ? 0.55 : 1) * (j % 2 ? rnd(0.6, 0.8) : rnd(0.9, 1.1)) * many;
+      for(let di = 0; di < n; di++){
+        // terningen rammer væggen, når bægeret vender, og hopper et par gange
+        let at = T + Math.abs(rnd(-0.012, 0.03)), a = force * rnd(0.5, 1);
+        wall(at, a * 0.9); clack(inside, at + rnd(0, 0.001), a * 0.55);
+        const b = 1 + Math.floor(R() * 3);
+        for(let k = 0; k < b; k++){
+          at += rnd(0.006, 0.02); a *= rnd(0.3, 0.55);
+          if(R() < 0.7) wall(at, a * 0.8);
+          clack(inside, at, a * 0.6);
         }
-        // så tumler terningen rundt i bægeret, indtil næste rystelse: spredte, svagere slag
-        const tumbles = 2 + Math.floor(R() * 3);
-        for(let b = 0; b < tumbles; b++){
-          const tt = T + rnd(0.035, next * 0.95), aa = S0 * rnd(0.12, 0.32);
-          if(R() < 0.6) cupHit(inside, sr, S(tt), cup, aa * 0.55);
-          dieHit(inside, sr, S(tt), die, aa * 0.6);
+        // terning mod terning – det lyse klak, man hører mest
+        if(n > 1 && R() < 0.7) clack(inside, T + rnd(0.003, 0.04), force * rnd(0.35, 0.75), 1.15);
+        // tumlen rundt indtil næste vending: spredte, svage slag
+        const tumb = Math.floor(rnd(1, 4));
+        for(let k = 0; k < tumb; k++){
+          const tt = T + rnd(0.03, next * 0.97), aa = force * rnd(0.08, 0.25);
+          if(R() < 0.5) wall(tt, aa); else clack(inside, tt, aa * 0.8);
         }
-      });
-      // terningerne slår mod hinanden
-      if(n > 1){
-        const k = 1 + Math.floor(R() * Math.min(4, n));
-        for(let i = 0; i < k; i++) dieHit(inside, sr, S(T + rnd(0.004, 0.06)), dice[Math.floor(R() * n)], S0 * rnd(0.15, 0.35));
       }
     });
-    // Susen: terningerne glider langs væggen mellem slagene
+    // svag susen, når terningerne glider langs væggen (båndpas ca. 400–1800 Hz)
     {
-      let lp1 = 0, lp2 = 0;
-      const a1 = 1 - Math.exp(-2 * Math.PI * 2200 / sr), a2 = 1 - Math.exp(-2 * Math.PI * 500 / sr);
+      let l1 = 0, l2 = 0, si = 0;
+      const a1 = 1 - Math.exp(-2 * Math.PI * 1800 / sr), a2 = 1 - Math.exp(-2 * Math.PI * 400 / sr);
       const sEnd = Math.min(len, S(shakeLen));
-      let si = 0;
       for(let i = 0; i < sEnd; i++){
         const tt = i / sr;
         while(si < strokes.length - 1 && strokes[si + 1] <= tt) si++;
-        const T0 = strokes[si] || 0, T1 = strokes[si + 1] || (T0 + 0.13);
+        const T0 = strokes[si] || 0, T1 = strokes[si + 1] || T0 + period;
         const ph = Math.max(0, Math.min(1, (tt - T0) / (T1 - T0)));
-        const env = (0.35 + 0.65 * Math.sin(Math.PI * ph)) * 0.075 * Math.sqrt(n / 2);
-        const w = R() * 2 - 1;
-        lp1 += a1 * (w - lp1); lp2 += a2 * (lp1 - lp2);
-        inside[i] += (lp1 - lp2) * env;   // båndpas ca. 500–2200 Hz
+        const env = (0.3 + 0.7 * Math.sin(Math.PI * ph)) * 0.02 * Math.sqrt(n / 2);
+        const w = R() * 2 - 1; l1 += a1 * (w - l1); l2 += a2 * (l1 - l2);
+        inside[i] += (l1 - l2) * env;
       }
     }
 
+    // En terning, der vipper sig til ro: stadig hurtigere og svagere klik
+    const wobble = (buf, at, a) => {
+      let g = rnd(0.022, 0.032);
+      for(let k = 0; k < 8 && a > 0.01; k++){ at += g; g *= rnd(0.68, 0.8); a *= rnd(0.7, 0.82); clack(buf, at, a); if(buf === out && R() < 0.5) tableThud(at, a * 0.3); }
+    };
     const te = shakeLen;
     if(end === 'slam'){
-      // Bægeret vendes og slås i bordet: dyb dunk, bægerets krop klinger, terningerne falder på plads inde i det
-      tableHit(out, sr, S(te), 1.0);
-      cupHit(out, sr, S(te), cup, 0.75);
-      cupHit(out, sr, S(te + 0.004), cup, 0.3);
-      dice.forEach((die, i) => {
-        let at = te + rnd(0.006, 0.03), a = rnd(0.45, 0.7) * many;
-        const k = 3 + Math.floor(R() * 3);
-        for(let b = 0; b < k; b++){
-          cupHit(inside, sr, S(at), cup, a * 0.4);
-          dieHit(inside, sr, S(at), die, a * 0.6);
-          at += [0.045, 0.03, 0.02, 0.013, 0.009, 0.006][b] * rnd(0.85, 1.15); a *= rnd(0.45, 0.6);
+      // bægeret vendes og slås i bordet: dyb dunk og et lædersmæld; terningerne falder på plads indeni
+      tableThud(te, 1.1);
+      hit(out, sr, S(te), 0.7, [{f: rnd(500, 700), q: 1.2, g: 1}, {f: rnd(1200, 1600), q: 1.5, g: 0.6}], 0.0015, 0.04, 2500);
+      for(let di = 0; di < n; di++){
+        let at = te + rnd(0.004, 0.02), a = rnd(0.45, 0.7) * many;
+        const gaps = [0.05, 0.034, 0.022, 0.014];
+        for(let k = 0; k < gaps.length; k++){
+          wall(at, a * 0.8); clack(inside, at, a * 0.6);
+          at += gaps[k] * rnd(0.8, 1.2); a *= rnd(0.45, 0.6);
         }
-      });
+        wobble(inside, at, a * 0.8);
+      }
     }else if(end === 'throw'){
-      // Terningerne trilles ud: hver lander, hopper tættere og tættere og vipper til sidst på plads
-      dice.forEach((die, i) => {
-        let at = te + 0.03 + i * rnd(0.028, 0.05), a = rnd(0.6, 0.85) * many;
-        const gaps = [0.08, 0.055, 0.038, 0.026, 0.017, 0.011];
-        tableHit(out, sr, S(at), a * 0.55); dieHit(out, sr, S(at), die, a);
-        for(const g of gaps){
-          at += g * rnd(0.85, 1.15); a *= rnd(0.55, 0.68);
-          tableHit(out, sr, S(at), a * 0.45); dieHit(out, sr, S(at), die, a);
+      // terningerne trilles ud: hver lander, slår et par kolbøtter og vipper sig til ro
+      for(let di = 0; di < n; di++){
+        let at = te + 0.03 + di * rnd(0.025, 0.05) + rnd(0, 0.02), a = rnd(0.6, 0.85) * many;
+        tableThud(at, a * 0.8); clack(out, at, a);
+        const hops = 2 + Math.floor(R() * 3);
+        let gap = rnd(0.06, 0.09);
+        for(let k = 0; k < hops; k++){
+          at += gap; gap *= rnd(0.6, 0.78); a *= rnd(0.5, 0.68);
+          tableThud(at, a * 0.6); clack(out, at, a);
+          if(R() < 0.4) clack(out, at + rnd(0.004, 0.012), a * 0.4);   // kanten slår ned lige efter
         }
-        for(let k = 0; k < 3; k++){ at += rnd(0.007, 0.011); dieHit(out, sr, S(at), die, a * 0.25); }
-      });
-      // et par klik, når terninger støder ind i hinanden på bordet
-      if(n > 1) for(let k = 0; k < n; k++) dieHit(out, sr, S(te + rnd(0.08, 0.3)), dice[Math.floor(R() * n)], rnd(0.08, 0.18));
+        wobble(out, at, a * 0.9);
+      }
+      if(n > 1) for(let k = 0; k < Math.ceil(n / 2); k++) clack(out, te + rnd(0.1, 0.35), rnd(0.06, 0.16), 1.15);
     }
 
-    lowpass(inside, sr, 2900); lowpass(inside, sr, 2900);
-    let peak = 0;
-    for(let i = 0; i < len; i++){ out[i] += inside[i] * 1.25; const v = Math.abs(out[i]); if(v > peak) peak = v; }
-    // Normalisering og blød begrænsning, så lyden er lige høj uanset antal terninger
+    lowpass(inside, sr, plast ? 5000 : 3600);
+    for(let i = 0; i < len; i++) out[i] += inside[i] * (plast ? 1 : 1.2);
+    room(out, sr, 0.22);
+    // fjern jævnstrøm/rumlen under 40 Hz
+    { const a = Math.exp(-2 * Math.PI * 40 / sr); let px = 0, py = 0; for(let i = 0; i < len; i++){ const x = out[i]; py = a * (py + x - px); px = x; out[i] = py; } }
+    let peak = 0; for(let i = 0; i < len; i++){ const v = Math.abs(out[i]); if(v > peak) peak = v; }
     const g = peak > 0 ? 0.9 / peak : 1;
-    for(let i = 0; i < len; i++){ const x = out[i] * g * 1.3; out[i] = Math.tanh(x) / Math.tanh(1.3); }
-    // Blød indtoning de første millisekunder
+    for(let i = 0; i < len; i++){ const x = out[i] * g * 1.4; out[i] = Math.tanh(x) / Math.tanh(1.4); }
     for(let i = 0; i < Math.min(len, 64); i++) out[i] *= i / 64;
+    for(let i = 0; i < Math.min(len, 2000); i++) out[len - 1 - i] *= i / 2000;
     return out;
   }
 
