@@ -52,9 +52,10 @@
     const f0 = rnd(1900, 3000) * (bright || 1);
     return [{f: f0, q: rnd(6, 12), g: 1}, {f: f0 * rnd(1.4, 1.7), q: rnd(8, 14), g: 0.8}, {f: f0 * rnd(2.0, 2.5), q: rnd(8, 16), g: 0.6}, {f: f0 * rnd(2.8, 3.4), q: rnd(6, 12), g: 0.4}];
   };
-  const leatherBands = () => [{f: rnd(150, 230), q: rnd(1.2, 2), g: 1.6}, {f: rnd(320, 480), q: rnd(1.5, 2.5), g: 1}, {f: rnd(700, 1000), q: rnd(1.5, 3), g: 0.45}];
+  // Læderbægeret: en hul, dæmpet krop. Hovedparten ligger 500–1300 Hz, hvor også en telefonhøjttaler kan gengive den
+  const leatherBands = () => [{f: rnd(200, 280), q: rnd(1.2, 2), g: 0.7}, {f: rnd(480, 680), q: rnd(1.4, 2.2), g: 1.2}, {f: rnd(900, 1300), q: rnd(1.6, 2.6), g: 0.8}, {f: rnd(1700, 2300), q: rnd(2, 3), g: 0.3}];
   const plastBands = (cupF) => [{f: rnd(180, 260), q: 1.6, g: 1.1}, {f: cupF[0] * rnd(0.96, 1.04), q: rnd(10, 18), g: 0.7}, {f: cupF[1] * rnd(0.96, 1.04), q: rnd(10, 18), g: 0.5}, {f: cupF[2] * rnd(0.95, 1.05), q: rnd(8, 14), g: 0.35}];
-  const tableBands = () => [{f: rnd(85, 120), q: rnd(1.5, 2.5), g: 1.8}, {f: rnd(170, 240), q: rnd(2, 3.5), g: 1.1}, {f: rnd(380, 560), q: rnd(2, 4), g: 0.5}];
+  const tableBands = () => [{f: rnd(85, 120), q: rnd(1.5, 2.5), g: 1.3}, {f: rnd(170, 240), q: rnd(2, 3.5), g: 1}, {f: rnd(380, 560), q: rnd(1.8, 3), g: 0.9}, {f: rnd(800, 1100), q: rnd(2, 3), g: 0.4}];
 
   // Små rum-refleksioner (fire kamfiltre og to allpas – en lille stue)
   function room(d, sr, wet){
@@ -92,36 +93,42 @@
       if(plast) hit(inside, sr, S(t), a, plastBands(cupF), rnd(0.0006, 0.0012), 0.05, 0);
       else hit(inside, sr, S(t), a * 1.2, leatherBands(), rnd(0.0015, 0.003), 0.04, 900);
     };
-    const clack = (buf, t, a, bright) => hit(buf, sr, S(t), a, dieBands(bright), rnd(0.00015, 0.0004), 0.014, 5000);
+    // klak i det fri (bordet) er knivskarpt; inde i læderbægeret er det blødere og dæmpet
+    const clack = (buf, t, a, bright) => buf === inside && !plast
+      ? hit(buf, sr, S(t), a * 0.55, dieBands(bright), rnd(0.0005, 0.001), 0.016, 2500)
+      : hit(buf, sr, S(t), a, dieBands(bright), rnd(0.00015, 0.0004), 0.014, 5000);
     const tableThud = (t, a) => hit(out, sr, S(t), a, tableBands(), rnd(0.001, 0.0025), 0.12, 700);
 
-    // Rystelserne: tempoet varierer lidt, kraften svinger, og første slag er blødere
-    const strokes = [];
-    let t = 0.012, period = rnd(0.105, 0.13);
-    while(t < shakeLen - 0.045){ strokes.push(t); period *= rnd(0.93, 1.07); period = Math.max(0.09, Math.min(0.15, period)); t += period * rnd(0.9, 1.1); }
-    strokes.forEach((T, j) => {
-      const next = (strokes[j + 1] || T + period) - T;
-      const force = (j === 0 ? 0.55 : 1) * (j % 2 ? rnd(0.6, 0.8) : rnd(0.9, 1.1)) * many;
+    // Rystelserne. Vendepunkterne kommer i et lidt ujævnt tempo (ca. 6–7 i sekundet), og kraften svinger.
+    // Slagene er IKKE faste salver: hver terning rammer tilfældigt (en Poisson-proces), oftest og hårdest
+    // lige efter et vendepunkt, men spredt ud over 30–60 ms. Det giver "tjk-tjk" i stedet for "tat-tat-tat".
+    const strokes = [], force = [], decay = [];
+    let t = 0.02, period = rnd(0.14, 0.17);
+    while(t < shakeLen - 0.05){
+      strokes.push(t); decay.push(rnd(0.03, 0.04)); force.push((strokes.length === 1 ? 0.6 : 1) * (strokes.length % 2 ? rnd(0.85, 1.1) : rnd(0.6, 0.85)));
+      period = Math.max(0.12, Math.min(0.2, period * rnd(0.92, 1.08))); t += period * rnd(0.9, 1.1);
+    }
+    const inten = tt => {
+      let v = 0;
+      for(let k = 0; k < strokes.length; k++){
+        const x = tt - strokes[k];
+        if(x > -0.03 && x < 0.15) v += force[k] * (x < 0 ? Math.exp(-((x / 0.012) ** 2)) : Math.exp(-x / decay[k]));
+      }
+      return Math.min(1.3, v);
+    };
+    const gauss = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.2832 * R());
+    const dt = 0.001;
+    for(let tt = 0; tt < shakeLen; tt += dt){
+      const I = inten(tt);
       for(let di = 0; di < n; di++){
-        // terningen rammer væggen, når bægeret vender, og hopper et par gange
-        let at = T + Math.abs(rnd(-0.012, 0.03)), a = force * rnd(0.5, 1);
-        wall(at, a * 0.9); clack(inside, at + rnd(0, 0.001), a * 0.55);
-        const b = 1 + Math.floor(R() * 3);
-        for(let k = 0; k < b; k++){
-          at += rnd(0.006, 0.02); a *= rnd(0.3, 0.55);
-          if(R() < 0.7) wall(at, a * 0.8);
-          clack(inside, at, a * 0.6);
-        }
-        // terning mod terning – det lyse klak, man hører mest
-        if(n > 1 && R() < 0.7) clack(inside, T + rnd(0.003, 0.04), force * rnd(0.35, 0.75), 1.15);
-        // tumlen rundt indtil næste vending: spredte, svage slag
-        const tumb = Math.floor(rnd(1, 4));
-        for(let k = 0; k < tumb; k++){
-          const tt = T + rnd(0.03, next * 0.97), aa = force * rnd(0.08, 0.25);
-          if(R() < 0.5) wall(tt, aa); else clack(inside, tt, aa * 0.8);
+        const rate = 10 + 120 * I;   // slag pr. sekund for denne terning
+        if(R() < rate * dt){
+          const a = Math.min(0.5, 0.26 * Math.exp(0.35 * gauss()) * (0.3 + 0.7 * I)) * many;
+          if(R() < 0.65) wall(tt, a); else clack(inside, tt, a * 0.7);
         }
       }
-    });
+      if(n > 1 && R() < 35 * I * (n - 1) / n * dt) clack(inside, tt, Math.min(0.6, 0.32 * Math.exp(0.35 * gauss()) * I) * many, 1.12);
+    }
     // svag susen, når terningerne glider langs væggen (båndpas ca. 400–1800 Hz)
     {
       let l1 = 0, l2 = 0, si = 0;
@@ -132,7 +139,7 @@
         while(si < strokes.length - 1 && strokes[si + 1] <= tt) si++;
         const T0 = strokes[si] || 0, T1 = strokes[si + 1] || T0 + period;
         const ph = Math.max(0, Math.min(1, (tt - T0) / (T1 - T0)));
-        const env = (0.3 + 0.7 * Math.sin(Math.PI * ph)) * 0.02 * Math.sqrt(n / 2);
+        const env = (0.3 + 0.7 * Math.sin(Math.PI * ph)) * 0.035 * Math.sqrt(n / 2);
         const w = R() * 2 - 1; l1 += a1 * (w - l1); l2 += a2 * (l1 - l2);
         inside[i] += (l1 - l2) * env;
       }
@@ -140,22 +147,21 @@
 
     // En terning, der vipper sig til ro: stadig hurtigere og svagere klik
     const wobble = (buf, at, a) => {
-      let g = rnd(0.022, 0.032);
-      for(let k = 0; k < 8 && a > 0.01; k++){ at += g; g *= rnd(0.68, 0.8); a *= rnd(0.7, 0.82); clack(buf, at, a); if(buf === out && R() < 0.5) tableThud(at, a * 0.3); }
+      let g = rnd(0.03, 0.045);
+      const k0 = 3 + Math.floor(R() * 3);
+      for(let k = 0; k < k0 && a > 0.01; k++){ at += g * rnd(0.85, 1.15); g *= rnd(0.62, 0.75); a *= rnd(0.5, 0.65); clack(buf, at, a); }
     };
     const te = shakeLen;
     if(end === 'slam'){
       // bægeret vendes og slås i bordet: dyb dunk og et lædersmæld; terningerne falder på plads indeni
-      tableThud(te, 1.1);
-      hit(out, sr, S(te), 0.7, [{f: rnd(500, 700), q: 1.2, g: 1}, {f: rnd(1200, 1600), q: 1.5, g: 0.6}], 0.0015, 0.04, 2500);
+      tableThud(te, 0.75);
+      hit(out, sr, S(te), 0.45, [{f: rnd(500, 700), q: 1.2, g: 1}, {f: rnd(1200, 1600), q: 1.5, g: 0.6}], 0.0015, 0.04, 2500);
       for(let di = 0; di < n; di++){
-        let at = te + rnd(0.004, 0.02), a = rnd(0.45, 0.7) * many;
-        const gaps = [0.05, 0.034, 0.022, 0.014];
-        for(let k = 0; k < gaps.length; k++){
-          wall(at, a * 0.8); clack(inside, at, a * 0.6);
-          at += gaps[k] * rnd(0.8, 1.2); a *= rnd(0.45, 0.6);
-        }
-        wobble(inside, at, a * 0.8);
+        let at = te + rnd(0.004, 0.03), a = rnd(0.35, 0.55) * many;
+        wall(at, a * 0.8); clack(inside, at + rnd(0, 0.002), a * 0.5);
+        at += rnd(0.04, 0.07); a *= rnd(0.35, 0.5);
+        wall(at, a * 0.7); clack(inside, at, a * 0.5);
+        wobble(inside, at, a * 0.6);
       }
     }else if(end === 'throw'){
       // terningerne trilles ud: hver lander, slår et par kolbøtter og vipper sig til ro
@@ -169,12 +175,12 @@
           tableThud(at, a * 0.6); clack(out, at, a);
           if(R() < 0.4) clack(out, at + rnd(0.004, 0.012), a * 0.4);   // kanten slår ned lige efter
         }
-        wobble(out, at, a * 0.9);
+        wobble(out, at, a * 0.6);
       }
       if(n > 1) for(let k = 0; k < Math.ceil(n / 2); k++) clack(out, te + rnd(0.1, 0.35), rnd(0.06, 0.16), 1.15);
     }
 
-    lowpass(inside, sr, plast ? 5000 : 3600);
+    lowpass(inside, sr, plast ? 5000 : 3000); if(!plast) lowpass(inside, sr, 3000);
     for(let i = 0; i < len; i++) out[i] += inside[i] * (plast ? 1 : 1.2);
     room(out, sr, 0.22);
     // fjern jævnstrøm/rumlen under 40 Hz
