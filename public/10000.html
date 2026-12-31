@@ -214,7 +214,12 @@ details summary{cursor:pointer;font-weight:600}
 .onlinebar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:.85rem}
 .onlinebar.mine{border-color:var(--green);background:var(--green-3);font-weight:600}
 .onlinebar .btn{padding:4px 10px;font-size:.8rem}
-body.online #setup,body.online #toolsCard,body.online #btnRematch{display:none!important}
+body.online #setup,body.online #toolsCard,body.online #btnRematch,body.online #btnUndo,body.online #undoHint{display:none!important}
+.standhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.standhead h2{margin:0;font-size:1.05rem}
+.standhead h2 .hint{font-weight:400;font-size:.78rem;color:var(--muted);margin-left:6px}
+.btn.undo{min-height:36px;padding:6px 12px;font-size:.85rem}
+.undohint{margin:0 0 8px;font-size:.78rem;text-align:right}
 </style>
 </head>
 <body>
@@ -280,7 +285,9 @@ body.online #setup,body.online #toolsCard,body.online #btnRematch{display:none!i
 
   <!-- ===== Stilling ===== -->
   <section class="card" id="standingsCard" hidden>
-    <h2>Stilling <span class="hint" id="roundLabel"></span></h2>
+    <!-- Fortryd sidder øverst ved stillingen – langt fra Slå og Bank, så den ikke rammes, når telefonen gives videre -->
+    <div class="standhead"><h2>Stilling <span class="hint" id="roundLabel"></span></h2><button class="btn ghost undo" id="btnUndo" type="button" title="">↶ Fortryd</button></div>
+    <p class="muted undohint" id="undoHint"></p>
     <div class="standings" id="standings"></div>
   </section>
 
@@ -319,24 +326,21 @@ body.online #setup,body.online #toolsCard,body.online #btnRematch{display:none!i
     </div>
   </section>
 
-  <!-- ===== Fortryd ===== -->
+  <!-- ===== Log ===== -->
+  <section class="card" id="logCard" hidden>
+    <h2>Turforløb</h2>
+    <ul class="log" id="log"></ul>
+  </section>
+
+  <!-- ===== Rækkefølge ===== -->
   <section class="card" id="toolsCard" hidden>
     <div class="btnrow">
-      <button class="btn ghost" id="btnUndo" type="button">↶ Fortryd</button>
-      <span class="muted" id="undoHint"></span>
-    </div>
-    <div class="btnrow" style="margin-top:8px">
       <button class="btn ghost" id="btnOrder" type="button" aria-expanded="false">⇅ Rækkefølge</button>
       <span class="muted">Flyt spillerne i den rækkefølge, der spilles i</span>
     </div>
     <div class="order" id="orderPanel" hidden></div>
   </section>
 
-  <!-- ===== Log ===== -->
-  <section class="card" id="logCard" hidden>
-    <h2>Turforløb</h2>
-    <ul class="log" id="log"></ul>
-  </section>
 
   <!-- ===== Regler ===== -->
   <section class="card">
@@ -715,6 +719,8 @@ function undo(){
   const mid = game.phase === 'over' || turnStarted();
   const idx = mid ? game.turnNo - 1 : game.turnNo - 2;
   if(idx < 0 || !snapshots[idx]){ toast('Der er ikke noget at fortryde'); return; }
+  // At gå en hel tur tilbage bekræftes, så et uheldigt tryk ikke tager den forrige spillers tur
+  if(!mid && !confirm(`Gå en tur tilbage til ${snapshots[idx].players[snapshots[idx].cur].name}s tur?`)) return;
   const snap = JSON.parse(JSON.stringify(snapshots[idx]));
   snapshots.length = idx;
   game = snap;
