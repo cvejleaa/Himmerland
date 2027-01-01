@@ -16,7 +16,7 @@ exports.dinTur = onDocumentUpdated({document: 'terningspil/{id}', database: DATA
   const id = event.params.id;
   const db = getFirestore(DATABASE);
   const navnAf = uid => (after.spillere || []).filter(p => p.uid === uid).map(p => p.navn)[0] || 'en medspiller';
-  const TYPER = {mexico: ['Mexico', 'mexico.html', 'mexico'], '10000': ['10.000', '10000.html', '10000'], backgammon: ['Backgammon', 'backgammon.html', 'backgammon']};
+  const TYPER = {mexico: ['Mexico', 'mexico.html', 'mexico'], '10000': ['10.000', '10000.html', '10000'], backgammon: ['Backgammon', 'backgammon.html', 'backgammon'], stigen: ['Stigen', 'stigen.html', 'stigen']};
   const [typeNavn, side, ikon] = TYPER[after.type] || TYPER['10000'];
   // Backgammon: en dobling sender turen til modspilleren, som skal tage imod eller opgive
   const bg = after.type === 'backgammon' && after.state && after.state.game;

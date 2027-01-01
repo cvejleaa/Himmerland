@@ -1,0 +1,18 @@
+{
+  "id": "stigen",
+  "name": "Stigen – kortspil",
+  "short_name": "Stigen",
+  "description": "Kortspillet Stigen for 2–8: på én telefon, mod computeren eller online.",
+  "lang": "da",
+  "start_url": "stigen.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f4f8",
+  "theme_color": "#1d4f91",
+  "icons": [
+    {"src": "ikoner/stigen-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "ikoner/stigen-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "ikoner/stigen-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -442,10 +442,10 @@
       const s = Math.max(0, Date.now() - ms) / 1000;
       if(s < 60) return 'lige nu'; if(s < 3600) return `${Math.floor(s / 60)} min`; if(s < 86400) return `${Math.floor(s / 3600)} t`; return `${Math.floor(s / 86400)} d`;
     },
-    gameUrl(g){ return `${g.type === 'mexico' ? 'mexico' : g.type === 'backgammon' ? 'backgammon' : '10000'}.html?spil=${g.id}`; },
-    typeName(t){ return t === 'mexico' ? 'Mexico' : t === 'backgammon' ? 'Backgammon' : '10.000'; },
-    // Højeste antal spillere pr. spiltype (backgammon er for to)
-    maxPlayers(t){ return t === 'backgammon' ? 2 : 12; },
+    gameUrl(g){ return `${g.type === 'mexico' ? 'mexico' : g.type === 'backgammon' ? 'backgammon' : g.type === 'stigen' ? 'stigen' : '10000'}.html?spil=${g.id}`; },
+    typeName(t){ return t === 'mexico' ? 'Mexico' : t === 'backgammon' ? 'Backgammon' : t === 'stigen' ? 'Stigen' : '10.000'; },
+    // Højeste antal spillere pr. spiltype (backgammon er for to, Stigen for op til 8)
+    maxPlayers(t){ return t === 'backgammon' ? 2 : t === 'stigen' ? 8 : 12; },
     gameId(){ try{ return new URLSearchParams(location.search).get('spil'); }catch(e){ return null; } },
   };
   window.Online = Online;

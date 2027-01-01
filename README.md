@@ -280,9 +280,27 @@ i arrays, så den kan ligge direkte i Firestore. Computerens vurdering er en log
 risiko for at blive ramt, lavede punkter, primes, ankre og brikker på baren; vægtene er fundet ved selvspil. I et
 rent kapløb bruges en kapløbsformel ud fra forventet antal slag.
 
+## 🪜 Stigen – kortspil
+
+`/stigen.html` er et eget kortspil for 2–8 spillere, hvor man selv bestemmer, hvor længe man tør trække.
+
+| Regel | Sådan virker den |
+|---|---|
+| Bunken | Tallene 1–12 (fem af hver) og 15 specialkort: 6 Vælt, 5 Skjold og 4 Joker – 75 kort i alt. |
+| Din tur | Du trækker ét kort ad gangen. Et tal skal være **højere end toppen eller lavere end bunden** af din stige og bliver et nyt trin. Ligger det imellem (eller er lig med toppen eller bunden), **styrter stigen**, og du får 0 i runden. Du kan stoppe, når du har mindst ét trin. |
+| Point | Summen af trinnene. En stige med mindst 5 trin giver 10 point ekstra. Stigerne bliver stående, til alle har haft deres tur, og lægges så til. Den, der begynder, skifter hver runde. |
+| Vælt | Fjern det øverste trin på en anden spillers stige i denne runde (du vælger hvem). Står ingen stige, smides kortet. |
+| Skjold | Redder dig én gang: fra et styrt (kortet smides bare) eller fra et Vælt. Man kan kun have ét, og det følger med til næste runde. |
+| Joker | Passer altid: ét trin over toppen, ét under bunden hvis toppen er 12, og 12 som første kort. |
+| Slut | Efter den runde, hvor nogen har nået målet (100, 150 eller 200 – 150 er standard), vinder den med flest point. Står det lige i toppen, spilles en runde mere. |
+
+Siden viser risikoen for styrt ved næste kort, ud fra hvad der er tilbage i bunken. **Spilformer:** på én telefon (spillerne skiftes), med computerspillere (🤖 på en plads i opsætningen) eller online via lobbyen (`spil.html`, fanen Stigen) med push-besked, når det er ens tur. Online ligger spillet i `terningspil/{id}` med `type: 'stigen'`, og kun spilleren med turen skriver. Bunken gemmes som antal pr. kort og trækkes tilfældigt i det øjeblik, man trækker. Så kan ingen kigge i den, og et kort er gemt med det samme, så man ikke kan trække om ved at genindlæse. Har en spiller ikke reageret i 3 dage, kan de andre springe turen over.
+
+Motoren (`public/stigen.js`) er ren og bruges både af siden og i Node. Computeren trækker, så længe stigens forventede værdi efter ét kort mere er større end nu. Den giver en lille rabat på nye trin, som kan blive væltet, og tager lidt større chancer, når den ligger langt efter. Den vælter den, der står bedst. Reglerne er afstemt ved selvspil. Første udgave krævede kun højere tal, men her var en tredjedel af turene ét kort, fordi man stoppede efter et højt første kort. Med "højere end toppen eller lavere end bunden" trækker man i snit 3,3 kort pr. tur, stigen styrter i ca. 15 % af turene, og et spil til 150 varer ca. 9 runder, uanset antal spillere.
+
 ## 📴 Terningspillene uden net
 
-Mexico, 10.000, sudokuen, Birdie, Chip og Backgammon (mod computeren og to på telefonen) kan spilles uden forbindelse. `public/sw.js` er en service worker, der ved første besøg gemmer
+Mexico, 10.000, sudokuen, Birdie, Chip, Backgammon og Stigen (mod computeren og på én telefon) kan spilles uden forbindelse. `public/sw.js` er en service worker, der ved første besøg gemmer
 spilsiderne, deres manifester og ikoner på telefonen. Derefter hentes siden fra nettet, når der er net (så
 en ny udgave slår igennem med det samme), og fra telefonen, når der ikke er. Golf-scorekortet og dets synk
 rører den ikke. Et igangværende spil ligger i forvejen i browserens localStorage.
@@ -363,11 +381,12 @@ Har du ikke lyst til at lægge config'en i repoet, kan den i stedet indsættes d
 | `public/birdie.html`, `public/birdie.js` | Birdie (tre på stribe): side og spilmotor med baner, generator og dagens bane |
 | `public/chip.html`, `public/chip.js` | Chip (bobleskyder): side og spilmotor med banegenerator, computerspiller og dagens bane |
 | `public/backgammon.html`, `public/backgammon.js` | Backgammon: side og spilmotor med regler, match, fordoblingsterning og computermodstander |
+| `public/stigen.html`, `public/stigen.js` | Kortspillet Stigen: side og spilmotor med regler, computerspiller og online-tilstand |
 | `public/nyhed.js` | Nyheder: en gul kasse hen over siden, der først kan lukkes efter en læsetid og når teksten er rullet til bunds; huskes pr. nyhed på telefonen (`nyheder-set`). Nyheder tilføjes øverst i `NYHEDER` med et nyt id og de sider, de skal vises på |
 | `public/tema.js` | Lyst/mørkt tema på alle sider: knappen nederst skifter mellem automatisk (følger telefonen), lyst og mørkt; valget huskes på telefonen |
 | `public/rafle.js` | Raflebægerlyden i Mexico, 10.000 og Backgammon, regnet ud direkte i browseren uden lydfiler. Terningerne rammer en hul læderkop (dæmpet *tonk*), klikker mod hinanden og glider langs væggen i et frem-og-tilbage-mønster. Til sidst slås bægeret i bordet (Mexico), eller terningerne trilles ud og hopper på bordet (10.000 og Backgammon). Antallet af terninger styrer, hvor tæt det rasler. |
-| `public/sw.js`, `public/*.webmanifest`, `public/ikoner/` | Offline-cache og hjemmeskærms-apps for terningspillene, sudokuen, Birdie, Chip og Backgammon |
-| `public/spil.html`, `public/online.js` | Lobby og online-lag for terningspillene: login, spil i skyen, historik, statistik, push |
+| `public/sw.js`, `public/*.webmanifest`, `public/ikoner/` | Offline-cache og hjemmeskærms-apps for terningspillene, sudokuen, Birdie, Chip, Backgammon og Stigen |
+| `public/spil.html`, `public/online.js` | Lobby og online-lag for terningspillene og Stigen: login, spil i skyen, historik, statistik, push |
 | `functions/` | Cloud Function der sender "det er din tur"-beskeder |
 | `public/firebase-messaging-sw.js` | Service worker der viser push-beskeder |
 | `public/firebase-config.js` | Firebase web-config (pladsholdere indtil du udfylder dem) |
