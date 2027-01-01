@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<script src="tema.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stigen – kortspil</title>
+<meta name="description" content="Stigen: et kortspil for 2–8, hvor du bygger en stige af tal og selv bestemmer, hvor længe du tør trække. På én telefon, mod computeren eller online.">
+<meta name="theme-color" content="#1d4f91" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1626" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🪜</text></svg>">
+<link rel="manifest" href="stigen.webmanifest">
+<link rel="apple-touch-icon" href="ikoner/stigen-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stigen">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{
+  --acc:#1d4f91; --acc-2:#2a6bc0; --acc-3:#e7eef8; --acc-deep:#123463;
+  --on-accent:#fff;
+  --ink:#17202c; --muted:#5d6878;
+  --line:#d6dde8; --card:#fff; --bg:#f1f4f8;
+  --gold:#b8860b; --gold-bg:#fff7dc; --gold-line:#e5c765;
+  --danger:#b91c1c; --danger-bg:#fee2e2;
+  --shield:#0e7490; --joker:#7c3aed;
+  --paper:#fffdf7; --paper-line:#d9d2b8;
+  --toast-bg:#17202c; --toast-fg:#fff;
+  --radius:14px; --shadow:0 1px 2px rgba(16,30,50,.06),0 6px 20px rgba(16,30,50,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --acc:#4f8fdc; --acc-2:#73a9ee; --acc-3:#16243a; --acc-deep:#0a1626;
+    --on-accent:#07101d;
+    --ink:#e5ecf5; --muted:#93a1b5;
+    --line:#2a3646; --card:#141d2a; --bg:#0d131c;
+    --gold:#d9b44a; --gold-bg:#2a2410; --gold-line:#7a6428;
+    --danger:#f08a8a; --danger-bg:#3b1a1a;
+    --shield:#5ccbe0; --joker:#b69cff;
+    --paper:#f3efe0; --paper-line:#b8b09a;
+    --toast-bg:#e5ecf5; --toast-fg:#0d131c;
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --acc:#4f8fdc; --acc-2:#73a9ee; --acc-3:#16243a; --acc-deep:#0a1626;
+  --on-accent:#07101d;
+  --ink:#e5ecf5; --muted:#93a1b5;
+  --line:#2a3646; --card:#141d2a; --bg:#0d131c;
+  --gold:#d9b44a; --gold-bg:#2a2410; --gold-line:#7a6428;
+  --danger:#f08a8a; --danger-bg:#3b1a1a;
+  --shield:#5ccbe0; --joker:#b69cff;
+  --paper:#f3efe0; --paper-line:#b8b09a;
+  --toast-bg:#e5ecf5; --toast-fg:#0d131c;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{color-scheme:light dark}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px 60px}
+a{color:var(--acc-2)}
+button{font:inherit}
+[hidden]{display:none!important}
+
+header.top{background:linear-gradient(160deg,var(--acc-deep) 0%,#050b14 100%);color:#fff;padding:18px 0 16px;margin-bottom:14px}
+header.top .wrap{padding-bottom:0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:1.45rem;letter-spacing:.2px}
+h1 .em{opacity:.85;font-weight:400}
+.sub{margin:4px 0 0;opacity:.8;font-size:.85rem}
+header.top .btnrow{flex-wrap:nowrap}
+header.top .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff;flex:0 0 auto}
+header.top .btn:hover{background:rgba(255,255,255,.22);color:#fff}
+
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+.card > h2{margin:0 0 4px;font-size:1.05rem}
+.card > h2 .hint,.standhead h2 .hint{font-weight:400;font-size:.78rem;color:var(--muted);margin-left:6px}
+.card > p.help{margin:0 0 12px;color:var(--muted);font-size:.82rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.9rem;font-weight:600;cursor:pointer;min-height:42px}
+.btn:hover{border-color:var(--acc-2);color:var(--acc-2)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--on-accent)}
+.btn.primary:hover{background:var(--acc-2);color:var(--on-accent)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.gold:hover{filter:brightness(1.08);color:#fff}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.big{font-size:1.05rem;padding:14px 18px;min-height:56px;flex:1 1 auto}
+.btn.ghost{background:transparent}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btnrow.stretch .btn{flex:1 1 140px}
+.muted{color:var(--muted);font-size:.85rem}
+
+/* ---------- Opsætning ---------- */
+.setup-grid{display:grid;gap:8px}
+.setup-grid label{display:flex;align-items:center;gap:8px;min-width:0}
+.setup-grid .nr{width:22px;height:22px;border-radius:50%;background:var(--acc-3);color:var(--acc);display:inline-flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex:0 0 auto}
+.setup-grid input[type=text]{flex:1;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:1rem;min-width:0}
+.setup-grid .sm{flex:0 0 auto;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:.95rem;line-height:1;padding:0}
+.setup-grid .sm.on{background:var(--acc-3);border-color:var(--acc);color:var(--acc)}
+.setup-grid .sm:disabled{opacity:.3;cursor:default}
+.field{border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-top:12px}
+.field .lab{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.field input[type=number]{width:100%;margin-top:6px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:1rem;font-weight:600}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.chips button{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.8rem;font-weight:600;cursor:pointer}
+
+/* ---------- Kort ---------- */
+.pc{--w:46px;width:var(--w);height:calc(var(--w) * 1.4);border-radius:calc(var(--w) * .16);background:var(--paper);border:1px solid var(--paper-line);box-shadow:0 2px 6px rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;flex:0 0 auto;color:var(--c,#333);font-weight:900;font-size:calc(var(--w) * .5);line-height:1;font-variant-numeric:tabular-nums;user-select:none}
+.pc::before{content:"";position:absolute;inset:3px;border-radius:calc(var(--w) * .12);border:2px solid var(--c,#333);opacity:.35}
+.pc .cn{position:relative}
+.pc .tag{position:absolute;bottom:calc(var(--w) * .06);font-size:calc(var(--w) * .17);font-weight:700;letter-spacing:.02em}
+.pc.sp{font-size:calc(var(--w) * .42)}
+.pc.j{--c:var(--joker)}
+.pc.v{--c:#c2410c}
+.pc.s{--c:var(--shield)}
+.pc.o{--c:#0f766e}
+.pc.t{--c:#be185d}
+.pc.b{--c:#4338ca}
+.pc.k{--c:#0369a1}
+.pc.g{--c:#a16207}
+.pc.sp .tag{font-size:calc(var(--w) * .15)}
+.pc.back{background:repeating-linear-gradient(45deg,var(--acc) 0 6px,var(--acc-2) 6px 12px);border-color:var(--acc-deep)}
+.pc.back::before{border-color:#fff;opacity:.5}
+.pc.big{--w:min(96px,26vw)}
+.pc.mini{--w:22px;box-shadow:none;border-radius:4px}
+.pc.mini::before{display:none}
+.pc.mini .tag{display:none}
+
+.drawzone{display:flex;align-items:center;justify-content:center;gap:14px;min-height:150px;margin:8px 0 4px}
+.drawzone .msg{font-size:1rem;font-weight:700;max-width:13em}
+.drawzone .msg small{display:block;font-weight:500;color:var(--muted);font-size:.82rem;margin-top:2px}
+.flip{animation:flip .42s cubic-bezier(.2,.8,.3,1.2) both}
+@keyframes flip{0%{transform:perspective(500px) rotateY(90deg) scale(.8);opacity:.3}100%{transform:none;opacity:1}}
+
+.ladder{display:flex;align-items:flex-end;justify-content:center;gap:5px;min-height:96px;padding:8px 0 6px;position:relative}
+.ladder .pc{--w:min(46px,calc((100vw - 90px) / 8));margin-bottom:calc(var(--i) * 8px)}
+.ladder .pc.new{animation:drop .45s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes drop{0%{transform:translateY(-40px) scale(.7);opacity:0}100%{transform:none;opacity:1}}
+.ladder.fall .pc{animation:fall 1s ease-in both;animation-delay:calc(var(--i) * 60ms)}
+@keyframes fall{0%{transform:none}30%{transform:rotate(-8deg)}100%{transform:translateY(80px) rotate(35deg);opacity:0}}
+.ladder .empty{color:var(--muted);font-size:.9rem;align-self:center}
+.ladder .rail{position:absolute;left:10%;right:10%;bottom:4px;height:3px;border-radius:2px;background:var(--line)}
+
+.turn-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.turn-head .who{font-size:1.3rem;font-weight:700;margin:0}
+.turn-head .tp{font-size:.85rem;color:var(--muted)}
+.scoreline{display:flex;justify-content:center;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0 6px}
+.scoreline .pts{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+.scoreline .lbl{color:var(--muted);font-size:.85rem}
+.shieldtag{display:inline-block;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--shield) 15%,transparent);color:var(--shield);font-weight:700;font-size:.82rem}
+.risk{margin:0 auto 10px;max-width:420px}
+.risk .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.risk .bar i{display:block;height:100%;border-radius:4px;transition:width .3s}
+.risk .txt{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin-bottom:3px}
+.risk .txt b{color:var(--ink)}
+.actbox{--ac:#c2410c;border:2px solid var(--ac);border-radius:12px;padding:10px;margin:0 0 10px;background:color-mix(in srgb,var(--ac) 8%,transparent)}
+.actbox h3{margin:0 0 6px;font-size:1rem}
+.actbox p{margin:0 0 8px;font-size:.85rem;color:var(--muted)}
+.actbox .opts{display:grid;gap:6px}
+.actbox .opts .btn{justify-content:space-between;text-align:left;gap:10px}
+.actbox .opts .btn .muted{text-align:right}
+.actbox .opts .btn.drop{justify-content:center}
+.peekrow{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.peekrow .pc{--w:60px}
+.peekrow .what{font-weight:700}
+.peekrow .what small{display:block;font-weight:500;color:var(--muted);font-size:.82rem}
+.bridgetag{display:inline-block;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,#a16207 15%,transparent);color:#a16207;font-weight:700;font-size:.82rem}
+.roundsum{border:1px dashed var(--line);border-radius:12px;padding:8px 10px;margin:0 0 10px;font-size:.85rem}
+.roundsum b{font-weight:700}
+
+/* ---------- Stilling ---------- */
+.standhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.standhead h2{margin:0;font-size:1.05rem}
+.standings{display:grid;gap:6px}
+.prow{display:grid;grid-template-columns:26px 1fr auto;gap:4px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.prow.current{border-color:var(--acc);background:var(--acc-3)}
+.prow .idx{width:26px;height:26px;border-radius:50%;background:var(--acc-3);color:var(--acc);display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700}
+.prow.current .idx{background:var(--acc);color:var(--on-accent)}
+.prow .pname{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .pname .tag{font-weight:500;font-size:.72rem;color:var(--muted);margin-left:6px}
+.prow .total{font-variant-numeric:tabular-nums;font-weight:800;font-size:1.05rem;text-align:right}
+.prow .total small{display:block;font-weight:600;color:var(--acc-2);font-size:.72rem;line-height:1}
+.prow .minis{grid-column:2 / 4;display:flex;gap:3px;align-items:center;min-height:0;flex-wrap:wrap}
+.prow .minis:empty{display:none}
+.prow .minis .st{font-size:.75rem;color:var(--muted);margin-left:4px}
+.bar2{height:4px;border-radius:2px;background:var(--line);grid-column:2 / 4;overflow:hidden}
+.bar2 i{display:block;height:100%;background:var(--acc-2)}
+
+/* ---------- Resultat, log, regler ---------- */
+.winner{text-align:center;padding:18px 10px;border-radius:12px;background:var(--gold-bg);border:1px solid var(--gold-line);margin-bottom:12px}
+.winner .trophy{font-size:2.6rem;line-height:1}
+.winner .wname{font-size:1.4rem;font-weight:800;margin-top:6px}
+.res-list{display:grid;gap:6px}
+.rrow{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.rrow.win{background:var(--acc-3);border-color:var(--acc)}
+.rrow .medal{font-size:1.1rem;text-align:center}
+.rrow .rname{font-weight:600}
+.rrow .rval{font-weight:700;font-variant-numeric:tabular-nums}
+.log{list-style:none;margin:0;padding:0;font-size:.85rem}
+.log li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:8px}
+.log li:first-child{border-top:0}
+.log li .rn{color:var(--muted);flex:0 0 3.2rem;font-variant-numeric:tabular-nums}
+.log li.more{border-top:0;padding-top:2px}
+details summary{cursor:pointer;font-weight:600}
+.rules{font-size:.9rem}
+.rules ul{padding-left:18px}
+.rules .cards{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.rules .cards > div{display:flex;gap:8px;align-items:center;font-size:.85rem;flex:1 1 200px}
+.rules .cards{flex-direction:column}
+.rules .cards > div{flex:0 0 auto}
+.rules .cards .pc{--w:34px}
+.rules .cards .pc .tag{display:none}
+
+.shout{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:60}
+.shout span{display:inline-block;font-size:clamp(2rem,11vw,4.2rem);font-weight:900;color:#fff;padding:.18em .5em;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:shout 1.7s cubic-bezier(.2,.9,.3,1.2) forwards;max-width:92vw;text-align:center;overflow-wrap:anywhere}
+.shout.dead span{background:var(--danger)}
+.shout.vaelt span{background:#c2410c}
+.shout.storm span{background:#0f766e}
+.shout.force span{background:#be185d}
+.shout.swap span{background:#4338ca}
+.shout.shield span{background:var(--shield);font-size:clamp(1.5rem,8vw,3rem)}
+.shout.round span{background:var(--acc);font-size:clamp(1.6rem,9vw,3.2rem)}
+.shout.bonus span{background:var(--gold);font-size:clamp(1.6rem,9vw,3.2rem)}
+@keyframes shout{0%{opacity:0;transform:scale(.4) rotate(-8deg)}15%{opacity:1;transform:scale(1.08) rotate(2deg)}25%{transform:scale(1) rotate(-1deg)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}
+
+.party{position:fixed;inset:0;z-index:70;background:rgba(5,11,20,.92);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden}
+.party canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.party-inner{position:relative;text-align:center;padding:20px 16px;width:92vw;max-width:520px}
+.party-trophy{font-size:clamp(4rem,22vw,8rem);line-height:1;animation:dropin .6s cubic-bezier(.2,.9,.3,1.3) both}
+.party-name{font-size:clamp(2.2rem,12vw,5rem);font-weight:900;line-height:1.05;color:#ffd54a;text-shadow:0 0 30px rgba(255,213,74,.7),0 4px 0 #8a6a00;overflow-wrap:anywhere}
+.party-sub{margin-top:8px;font-size:clamp(.9rem,4vw,1.3rem);font-weight:700;letter-spacing:.2em;opacity:.9}
+.party-score{margin-top:10px;font-size:1.1rem;opacity:.9}
+.party-hint{margin-top:22px;font-size:.8rem;opacity:.6}
+@keyframes dropin{0%{opacity:0;transform:translateY(-80px) scale(.6)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.shout span,.party-trophy,.flip,.ladder .pc.new,.ladder.fall .pc{animation:none}}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--toast-bg);color:var(--toast-fg);padding:10px 16px;border-radius:10px;font-size:.85rem;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot{color:var(--muted);font-size:.8rem;text-align:center;margin-top:6px}
+.onlinebar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:.85rem}
+.onlinebar.mine{border-color:var(--acc);background:var(--acc-3);font-weight:600}
+.onlinebar .btn{padding:4px 10px;font-size:.8rem;min-height:34px}
+body.online #setup,body.online #btnRematch{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>🪜 Stigen <span class="em">– kortspil</span></h1>
+      <p class="sub" id="subline">Byg en stige af tal. Tør du trække et kort mere?</p>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="btnSound" type="button" aria-pressed="true" title="Slå lyd fra">🔊</button>
+      <button class="btn" id="btnMenu" type="button" hidden>Nyt spil</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="onlinebar" id="onlineBar" hidden><span id="onlineText">🌐 Henter spillet…</span><span class="btnrow"><button class="btn gold" id="btnSkip" type="button" hidden>Spring turen over</button><a class="btn ghost" href="spil.html">Lobby</a></span></div>
+
+  <!-- ===== Opsætning ===== -->
+  <section class="card" id="setup">
+    <h2>Spillere <span class="hint">2–8 · på én telefon eller mod computeren</span></h2>
+    <p class="help">Skriv navnene i den rækkefølge, I sidder. 🤖 gør en plads til en computerspiller. Vil I spille på hver jeres telefon, så opret spillet i <a href="spil.html?ny=stigen">lobbyen</a>.</p>
+    <div class="setup-grid" id="nameInputs"></div>
+    <div class="btnrow" style="margin-top:10px">
+      <button class="btn ghost" id="btnAddPlayer" type="button">+ Spiller</button>
+      <button class="btn ghost" id="btnAddBot" type="button">+ 🤖 Computer</button>
+      <span class="muted" id="playerCount"></span>
+    </div>
+    <div class="field">
+      <div class="lab">Spil til</div>
+      <input type="number" id="setTarget" min="30" step="10" value="150" inputmode="numeric">
+      <div class="chips"><button type="button" data-v="100">100 · kort</button><button type="button" data-v="150">150 · normal</button><button type="button" data-v="200">200 · langt</button></div>
+    </div>
+    <div class="btnrow" style="margin-top:14px">
+      <button class="btn primary big" id="btnStart" type="button">Start spillet</button>
+    </div>
+    <p class="muted" id="setupError" style="margin:8px 0 0"></p>
+  </section>
+
+  <!-- ===== Stilling ===== -->
+  <section class="card" id="standingsCard" hidden>
+    <div class="standhead"><h2>Stilling <span class="hint" id="roundLabel"></span></h2></div>
+    <div class="standings" id="standings"></div>
+  </section>
+
+  <!-- ===== Tur ===== -->
+  <section class="card" id="turnCard" hidden>
+    <div class="turn-head">
+      <p class="who" id="turnWho"></p>
+      <span class="tp" id="turnInfo"></span>
+    </div>
+    <div class="roundsum" id="roundSum" hidden></div>
+    <div class="drawzone" id="drawZone"></div>
+    <div class="ladder" id="ladder"></div>
+    <div class="scoreline"><span><span class="pts" id="ladderPts">0</span> <span class="lbl">point på stigen</span></span><span class="shieldtag" id="shieldTag" hidden>🛡 Skjold</span><span class="bridgetag" id="bridgeTag" hidden>🌉 Bro: næste tal kan ikke vælte stigen</span></div>
+    <div class="risk" id="riskBox" hidden>
+      <div class="txt"><span>Risiko for styrt ved næste kort</span><b id="riskPct"></b></div>
+      <div class="bar"><i id="riskBar"></i></div>
+    </div>
+    <div class="actbox" id="actBox" hidden>
+      <h3 id="actTitle"></h3>
+      <p id="actHelp"></p>
+      <div class="opts" id="actOpts"></div>
+    </div>
+    <div class="actbox" id="peekBox" hidden style="--ac:#0369a1">
+      <h3>👁 Kig: næste kort er</h3>
+      <div class="peekrow" id="peekRow"></div>
+      <div class="btnrow stretch"><button class="btn primary" type="button" id="btnPeekTake">Tag kortet</button><button class="btn" type="button" id="btnPeekDrop">Læg det væk</button></div>
+    </div>
+    <div class="btnrow stretch" id="actRow">
+      <button class="btn primary big" id="btnDraw" type="button">Træk kort</button>
+      <button class="btn gold big" id="btnStop" type="button">Stop</button>
+    </div>
+    <p class="muted" id="turnNote" style="margin:10px 0 0;text-align:center"></p>
+  </section>
+
+  <!-- ===== Resultat ===== -->
+  <section class="card" id="resultCard" hidden>
+    <h2>Spillet er slut</h2>
+    <div class="winner">
+      <div class="trophy">🏆</div>
+      <div class="wname" id="winnerName"></div>
+      <div class="muted" id="winnerSub"></div>
+    </div>
+    <div class="res-list" id="resultList"></div>
+    <div class="btnrow stretch" style="margin-top:14px">
+      <button class="btn big" id="btnRematch" type="button">Nyt spil med samme spillere</button>
+    </div>
+  </section>
+
+  <!-- ===== Log ===== -->
+  <section class="card" id="logCard" hidden>
+    <h2>Forløb</h2>
+    <ul class="log" id="log"></ul>
+  </section>
+
+  <!-- ===== Regler ===== -->
+  <section class="card">
+    <details class="rules" id="rulesBox">
+      <summary>Reglerne</summary>
+      <p>Bunken har tallene 1–12 (fem af hver) og <span id="ruleSpecial">25</span> handlingskort. I din tur trækker du ét kort ad gangen og bygger din stige:</p>
+      <ul>
+        <li><strong>Et tal skal være højere end toppen eller lavere end bunden</strong> af din stige. Så bliver det et nyt trin.</li>
+        <li><strong>Ligger tallet imellem</strong> (eller er det lig med toppen eller bunden), <strong>styrter stigen</strong>, og du får 0 i runden.</li>
+        <li>Du kan <strong>stoppe</strong> når som helst, når du har mindst ét trin. Stigen bliver stående til runden er slut og giver summen af trinnene. Har den mindst <span id="ruleLong">5</span> trin, giver den <span id="ruleBonus">10</span> point ekstra.</li>
+        <li>Jo længere stigen strækker sig, jo færre kort passer – så risikoen stiger. Siden viser risikoen for styrt ved næste kort.</li>
+      </ul>
+      <p><strong>Handlingskort, der generer de andre</strong> – de rammer stiger, der står i denne runde. Står ingen, smides kortet. Du kan altid vælge at smide kortet i stedet.</p>
+      <div class="cards" id="rulesAttack"></div>
+      <p><strong>Handlingskort, der hjælper dig selv</strong></p>
+      <div class="cards" id="rulesHelp"></div>
+      <ul>
+        <li><strong>Runden</strong> er slut, når alle har haft deres tur. Så lægges stigerne til hver spillers point, og den næste begynder runden.</li>
+        <li><strong>Slut:</strong> Når nogen efter en runde har mindst <span id="ruleTarget">150</span> point, vinder den med flest. Står det lige i toppen, spilles der en runde mere.</li>
+        <li>Løber bunken tør, blandes de brugte kort og bruges igen.</li>
+      </ul>
+    </details>
+  </section>
+
+  <p class="foot"><a href="spil.html">Lobby</a> · <a href="mexico.html">Mexico</a> · <a href="10000.html">10.000</a> · <a href="backgammon.html">Backgammon</a> · <a href="sudoku.html">Sudoku</a> · <a href="birdie.html">Birdie</a> · <a href="chip.html">Chip</a> · <a href="index.html">Golf</a></p>
+</main>
+
+<div class="party" id="party" hidden>
+  <canvas id="confetti"></canvas>
+  <div class="party-inner">
+    <div class="party-trophy">🏆</div>
+    <div class="party-name" id="partyName"></div>
+    <div class="party-sub">VINDER</div>
+    <div class="party-score" id="partyScore"></div>
+    <div class="party-hint">Tryk for at lukke</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="stigen.js"></script>
+<script src="firebase-config.js"></script>
+<script src="online.js"></script>
+
+<script>
+'use strict';
+/* =====================================================================
+   Stigen – siden. Reglerne ligger i stigen.js. Spillet gemmes i localStorage (én telefon)
+   eller i skyen (online, ?spil=ID), hvor kun spilleren med turen skriver.
+   ===================================================================== */
+const S = window.Stigen;
+const STORE_KEY = 'stigen-spil-v1';
+const SOUND_KEY = 'stigen-lyd';
+const MAX_PLAYERS = 8;
+const LOG_PREVIEW = 8;
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('da-DK');
+
+let game = null;
+let logExpanded = false;
+let shownSeq = 0;          // sidste hændelse, der er vist (animeret) på denne telefon
+let busyUntil = 0;         // knapperne hviler, mens et kort vendes
+let botTimer = null, endTimer = null;
+
+function rng(){ const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] / 4294967296; }
+function cur(){ return game.players[game.cur]; }
+function busy(){ return Date.now() < busyUntil; }
+
+/* ---------- Online-tilstand (?spil=ID) ---------- */
+const ONLINE = {id: new URLSearchParams(location.search).get('spil'), active: false, me: null, doc: null, rev: 0, unsub: null, starting: false};
+function isOnline(){ return ONLINE.active; }
+function actorUidOf(g){ return g && g.phase === 'turn' && g.players[g.cur] ? g.players[g.cur].uid : null; }
+// Må denne telefon handle for spilleren med turen? (computeren handler selv)
+function myTurn(){
+  if(!game || game.phase !== 'turn') return false;
+  if(isOnline()){ const a = actorUidOf(game); return !!a && a === ONLINE.me; }
+  return !cur().bot;
+}
+// Står denne telefon for at føre turen videre (også for computeren lokalt)?
+function iDrive(){ return isOnline() ? myTurn() : !!game && game.phase === 'turn'; }
+
+async function onlineStart(){
+  if(!window.Online){ toast('Online-spil kræver forbindelse til nettet'); return false; }
+  try{ await Online.init(); }catch(e){ toast('Online-delen kunne ikke starte: ' + (e.message || e)); return false; }
+  if(!Online.user){ location.replace('spil.html?next=' + encodeURIComponent('stigen.html' + location.search)); return true; }
+  ONLINE.me = Online.user.uid; ONLINE.active = true;
+  document.body.classList.add('online');
+  $('onlineBar').hidden = false;
+  $('btnMenu').textContent = 'Lobby';
+  ONLINE.unsub = Online.watchGame(ONLINE.id, onlineUpdate);
+  return true;
+}
+function onlineBuildState(d){
+  const s = d.settings || {};
+  const g = S.newGame(d.spillere.map(p => ({name: p.navn})), {target: +s.target || S.DEFAULTS.target});
+  g.players.forEach((p, i) => { p.uid = d.spillere[i].uid; });
+  return g;
+}
+function onlineUpdate(d){
+  if(!d || d.status === 'slettet'){ $('onlineText').textContent = '🌐 Spillet findes ikke længere.'; return; }
+  ONLINE.doc = d;
+  if(d.status === 'venter'){
+    if(d.ejer === ONLINE.me && d.spillere.length >= 2 && !ONLINE.starting){
+      ONLINE.starting = true;
+      const state = onlineBuildState(d);
+      Online.startGame(ONLINE.id, state, actorUidOf(state)).catch(e => toast('Kunne ikke starte spillet: ' + (e.message || e)));
+    }else location.replace('spil.html?spil=' + ONLINE.id);
+    return;
+  }
+  if(game && (d.rev || 0) <= ONLINE.rev){ renderOnlineBar(); return; }
+  const first = !game;
+  ONLINE.rev = d.rev || 0;
+  game = d.state;
+  if(first){ shownSeq = game.seq || 0; if(game.phase === 'over') partyShown = true; }
+  render();
+}
+function onlineSave(){
+  ONLINE.rev += 1;
+  const meta = {tur: actorUidOf(game), status: game.phase === 'over' ? 'slut' : 'igang'};
+  if(game.phase === 'over'){
+    meta.vinder = game.players[game.winner].uid;
+    const pl = S.placements(game), out = {};
+    game.players.forEach((p, i) => { out[p.uid] = pl[i]; });
+    meta.placeringer = out;
+  }
+  Online.pushState(ONLINE.id, ONLINE.rev, JSON.parse(JSON.stringify(game)), meta).then(renderOnlineBar).catch(e => toast('Kunne ikke gemme i skyen: ' + (e.message || e)));
+}
+function renderOnlineBar(){
+  if(!isOnline()) return;
+  const d = ONLINE.doc, names = d ? d.spillere.map(p => p.navn).join(', ') : '';
+  let text;
+  if(!game) text = 'Henter spillet…';
+  else if(game.phase === 'over') text = `Spillet er slut · ${names}`;
+  else if(myTurn()) text = `Det er din tur · ${names}`;
+  else text = `Venter på ${cur().name}${d && d.opdateret ? ' · ' + Online.fmtAgo(d.opdateret) : ''} · ${names}`;
+  $('onlineText').textContent = '🌐 ' + text;
+  $('onlineBar').classList.toggle('mine', !!game && game.phase !== 'over' && myTurn());
+  $('btnSkip').hidden = !(d && game && game.phase === 'turn' && Online.canSkip(d));
+}
+function onlineSkipTurn(){
+  if(!isOnline() || !ONLINE.doc || !Online.canSkip(ONLINE.doc) || game.phase !== 'turn') return;
+  if(!confirm(`Spring ${cur().name}s tur over? En stige, de har stående, bliver stående.`)) return;
+  S.skipTurn(game); commit();
+}
+
+/* ---------- Handlinger ---------- */
+function commit(){ save(); render(); }
+function doDraw(){
+  if(!game || !myTurn() || busy() || !S.canDraw(game)) return;
+  S.draw(game, rng); commit();
+}
+function doStop(){
+  if(!game || !myTurn() || busy() || !S.canStop(game)) return;
+  const p = cur(), pts = S.ladderScore(p);
+  Sound.cash();
+  if(p.ladder.length >= S.LONG) shout(`LANG STIGE +${S.LONG_BONUS}`, 'bonus', 1500);
+  toast(`${p.name} stopper med ${pts} point`);
+  endTurnNow();
+}
+function doAct(ti){
+  if(!game || !myTurn() || busy() || !game.turn.act) return;
+  S.act(game, ti, rng); commit();
+}
+function doPeek(take){
+  if(!game || !myTurn() || busy() || game.turn.peek == null) return;
+  if(take) S.peekTake(game, rng); else S.peekDrop(game);
+  commit();
+}
+function endTurnNow(){
+  const round = game.round;
+  S.endTurn(game);
+  if(game.phase === 'turn' && game.round !== round) setTimeout(() => shout(`RUNDE ${game.round}`, 'round', 1300), 250);
+  commit();
+}
+// Styrt (eller en fuld stige): turen går videre af sig selv, når alle har set det
+function scheduleEnd(){
+  if(endTimer || !game || !S.turnOver(game) || !iDrive()) return;
+  endTimer = setTimeout(() => { endTimer = null; if(game && S.turnOver(game) && iDrive()) endTurnNow(); }, 1900);
+}
+// Computeren spiller (kun på én telefon)
+function maybeBot(){
+  if(botTimer || isOnline() || !game || game.phase !== 'turn' || !cur().bot || S.turnOver(game)) return;
+  const wait = Math.max(0, busyUntil - Date.now()) + (game.turn.cards === 0 ? 900 : 750);
+  botTimer = setTimeout(() => {
+    botTimer = null;
+    if(!game || game.phase !== 'turn' || !cur().bot || S.turnOver(game)) return;
+    if(busy()){ maybeBot(); return; }
+    if(game.turn.act){ S.act(game, S.botTarget(game), rng); commit(); return; }
+    if(game.turn.peek != null){ if(S.botTakePeek(game)) S.peekTake(game, rng); else S.peekDrop(game); commit(); return; }
+    if(S.canStop(game) && !S.botWantsDraw(game)){
+      const p = cur(); Sound.cash(); toast(`${p.name} stopper med ${S.ladderScore(p)} point`); endTurnNow(); return;
+    }
+    S.draw(game, rng); commit();
+  }, wait);
+}
+
+/* ---------- Lagring ---------- */
+function save(){
+  if(isOnline()){ onlineSave(); return; }
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify({game})); }catch(e){}
+}
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if(!d || !d.game || !Array.isArray(d.game.players)) return false;
+    game = d.game; shownSeq = game.seq || 0; return true;
+  }catch(e){ return false; }
+}
+function clearSaved(){ try{ localStorage.removeItem(STORE_KEY); }catch(e){} }
+
+/* ---------- Kort ---------- */
+// Handlingskortenes udseende og forklaring (rækkefølgen er den i reglerne)
+const SPECIAL_LOOK = {
+  V: {icon: '💥', tag: 'VÆLT', name: 'Vælt', attack: true, text: 'Vælg en anden spiller: det øverste trin på deres stige ryger.'},
+  O: {icon: '🌪️', tag: 'STORM', name: 'Storm', attack: true, text: 'Alle andre stiger mister deres øverste trin – med det samme.'},
+  T: {icon: '👉', tag: 'ET TIL!', name: 'Et til!', attack: true, text: 'Vælg en anden spiller, der skal trække ét tal mere til sin stige. Passer det ikke, styrter deres stige. Passer det, får de et trin mere – så vælg med omtanke.'},
+  B: {icon: '🔄', tag: 'BYT', name: 'Byt', attack: true, text: 'Byt stige med en anden spiller. Du fortsætter din tur med deres stige.'},
+  S: {icon: '🛡️', tag: 'SKJOLD', name: 'Skjold', text: 'Redder dig én gang: fra et styrt (kortet smides bare) eller fra et angreb (Vælt, Storm, Byt, og et styrt efter Et til!). Du kan kun have ét, og det følger med til næste runde.'},
+  J: {icon: '★', tag: 'JOKER', name: 'Joker', text: 'Passer altid: ét trin over toppen (ét under bunden, hvis toppen er 12). Som første kort bliver den 12.'},
+  K: {icon: '👁️', tag: 'KIG', name: 'Kig', text: 'Se næste kort, før du bestemmer dig: tag det, eller læg det væk.'},
+  G: {icon: '🌉', tag: 'BRO', name: 'Bro', text: 'Næste tal kan ikke vælte stigen: det lægges ind, hvor der er plads – også midt i. Har du tallet i forvejen, smides det bare.'},
+};
+function bang(n){ return n.endsWith('!') ? n : n + '!'; }
+function hue(v){ return 212 - (v - 1) * 18; }
+function cardHtml(c, cls, extra){
+  cls = cls || ''; extra = extra || '';
+  const sp = SPECIAL_LOOK[c];
+  if(sp) return `<span class="pc sp ${c.toLowerCase()} ${cls}" ${extra}><span class="cn">${sp.icon}</span><span class="tag">${sp.tag}</span></span>`;
+  if(c == null) return `<span class="pc back ${cls}" ${extra}></span>`;
+  return `<span class="pc ${cls}" style="--c:hsl(${hue(c)} 65% 40%)" ${extra}><span class="cn">${c}</span></span>`;
+}
+function stepHtml(s, cls, i){
+  const st = `--i:${i};` + (s.j ? '' : `--c:hsl(${hue(s.v)} 65% 40%)`);
+  return `<span class="pc ${s.j ? 'j' : ''} ${cls || ''}" style="${st}"><span class="cn">${s.v}</span>${s.j ? '<span class="tag">★</span>' : ''}</span>`;
+}
+
+/* ---------- Visning ---------- */
+function render(){
+  const inGame = !!game;
+  $('setup').hidden = inGame;
+  $('btnMenu').hidden = !inGame;
+  $('standingsCard').hidden = !inGame;
+  $('logCard').hidden = !inGame || !game.log.length;
+  renderRules();
+  if(!inGame){ $('turnCard').hidden = true; $('resultCard').hidden = true; $('subline').textContent = 'Byg en stige af tal. Tør du trække et kort mere?'; return; }
+  const P = game.players, T = game.settings.target;
+  $('subline').textContent = game.phase === 'over' ? 'Spillet er slut' : `${P.length} spillere · runde ${game.round} · spil til ${fmt(T)}`;
+  $('roundLabel').textContent = game.phase === 'over' ? '' : `runde ${game.round} · til ${fmt(T)}`;
+
+  // Ny hændelse siden sidst: lyd og udbrud (også når en anden har trukket)
+  const ev = game.last, fresh = ev && ev.seq > shownSeq;
+  if(fresh){ shownSeq = ev.seq; eventFx(ev); busyUntil = Date.now() + 480; }
+
+  const lead = Math.max(...P.map(p => p.total));
+  $('standings').innerHTML = P.map((p, i) => {
+    const isCur = game.phase === 'turn' && i === game.cur;
+    const tags = [];
+    if(p.bot) tags.push('🤖');
+    if(p.shield) tags.push('🛡');
+    if(game.phase === 'turn' && !isCur && p.done) tags.push('færdig');
+    if(game.phase === 'over' && i === game.winner) tags.push('vinder');
+    const pts = S.ladderScore(p);
+    const minis = p.ladder.length ? p.ladder.map(s => cardHtml(s.j ? 'J' : s.v, 'mini').replace('<span class="cn">★</span>', `<span class="cn">${s.v}</span>`)).join('') + `<span class="st">${pts} point i runden</span>` : (game.phase === 'turn' && p.done ? '<span class="st">ingen stige i runden</span>' : '');
+    const w = Math.min(100, Math.round(100 * p.total / T));
+    return `<div class="prow ${isCur ? 'current' : ''}">
+      <span class="idx">${i + 1}</span>
+      <span class="pname">${esc(p.name)}${tags.map(t => `<span class="tag">${t}</span>`).join('')}</span>
+      <span class="total">${fmt(p.total)}${p.total === lead && lead > 0 ? '<small>fører</small>' : ''}</span>
+      <div class="minis">${minis}</div>
+      <div class="bar2"><i style="width:${w}%"></i></div>
+    </div>`;
+  }).join('');
+
+  $('turnCard').hidden = game.phase !== 'turn';
+  $('resultCard').hidden = game.phase !== 'over';
+  if(game.phase === 'turn') renderTurn(fresh ? ev : null); else renderResult();
+
+  const showAll = logExpanded || game.log.length <= LOG_PREVIEW;
+  const items = showAll ? game.log : game.log.slice(0, LOG_PREVIEW);
+  let lh = items.map(l => `<li><span class="rn">R. ${l.r}</span><span>${esc(l.text)}</span></li>`).join('');
+  if(game.log.length > LOG_PREVIEW) lh += `<li class="more"><button class="btn ghost showall" type="button">${logExpanded ? 'Vis kun de seneste' : `Vis alle ${game.log.length}`}</button></li>`;
+  $('log').innerHTML = lh;
+
+  renderOnlineBar();
+  if(game.phase === 'over' && !partyShown){ partyShown = true; partyLater(() => startParty(game.winner), 900); }
+  scheduleEnd(); maybeBot();
+  if(busy()) setTimeout(renderButtons, busyUntil - Date.now() + 20);
+}
+let partyShown = false;
+
+function eventFx(ev){
+  const P = game.players, who = P[ev.who] ? P[ev.who].name : '', tn = ev.target != null && P[ev.target] ? P[ev.target].name : '';
+  switch(ev.kind){
+    case 'step': Sound.flip(); Sound.step(ev.v); break;
+    case 'fell': Sound.flip(); setTimeout(() => Sound.crash(), 150); shout('STYRT!', 'dead', 1700); break;
+    case 'saved': Sound.flip(); Sound.shield(); shout('🛡 SKJOLDET REDDEDE', 'shield', 1500); break;
+    case 'shield': case 'bridge': Sound.flip(); Sound.shield(); break;
+    case 'act':
+      Sound.flip(); Sound.thud();
+      shout(ev.card === 'V' ? '💥 VÆLT!' : ev.card === 'T' ? '👉 ET TIL!' : '🔄 BYT!', ev.card === 'V' ? 'vaelt' : ev.card === 'T' ? 'force' : 'swap', 1200); break;
+    case 'storm': Sound.flip(); Sound.storm(); shout('🌪️ STORM!', 'storm', 1400); break;
+    case 'hit': Sound.thud(); toast(`${who} væltede ${tn}s ${ev.v}`); break;
+    case 'hit-shield': case 'swap-shield': case 'force-saved': Sound.shield(); toast(`${tn}s skjold tog det`); break;
+    case 'force-step': Sound.step(ev.v); toast(`${tn} fik et ${ev.v} – det passede`); break;
+    case 'force-fell': Sound.crash(); toast(`${tn}s stige styrtede på et ${ev.v}`); break;
+    case 'swap': Sound.thud(); toast(`${who} byttede stige med ${tn}`); break;
+    case 'peek': Sound.flip(); break;
+    default: Sound.flip();
+  }
+}
+
+function renderTurn(ev){
+  const p = cur(), t = game.turn;
+  const mine = myTurn();
+  $('turnWho').textContent = isOnline() && mine ? 'Din tur' : `${p.name}${p.bot ? ' 🤖' : ''} har turen`;
+  const left = game.players.filter((q, i) => !q.done && i !== game.cur).length;
+  $('turnInfo').textContent = `${fmt(p.total)} point · ${left ? `${left} mere i runden` : 'sidste i runden'}`;
+
+  // Opsummering af forrige runde, indtil den nye runde er i gang
+  const lr = game.lastRound, fresh = lr && lr.round === game.round - 1 && game.cur === game.starter && t.cards === 0 && game.players.every(q => !q.done);
+  $('roundSum').hidden = !fresh;
+  if(fresh) $('roundSum').innerHTML = `<b>Runde ${lr.round}:</b> ` + game.players.map((q, i) => `${esc(q.name)} <b>+${lr.res[i].score}</b>`).join(' · ');
+
+  // Sidst trukne kort i denne tur (eller et vælt mod nogen)
+  const last = game.last && game.last.who === game.cur && t.cards > 0 ? game.last : null;
+  let dz = '';
+  if(last && last.card != null){
+    const flip = ev && ev.seq === last.seq ? 'flip' : '';
+    dz = cardHtml(last.card, 'big ' + flip) + `<div class="msg">${eventText(last)}</div>`;
+  }else if(t.fell){
+    dz = cardHtml(t.fell.card, 'big') + `<div class="msg">${eventText({kind: 'fell', card: t.fell.card, lost: t.fell.lost})}</div>`;
+  }else{
+    dz = cardHtml(null, 'big') + `<div class="msg">${mine ? 'Træk det første kort' : `Venter på ${esc(p.name)}`}<small>${p.shield ? 'Du har et skjold med fra sidste runde' : 'Første kort passer altid'}</small></div>`;
+  }
+  $('drawZone').innerHTML = dz;
+
+  // Stigen (eller den, der styrtede)
+  const lad = $('ladder');
+  lad.classList.toggle('fall', !!t.fell);
+  if(t.fell){
+    lad.innerHTML = t.fell.ladder.length ? t.fell.ladder.map((v, i) => stepHtml({v}, '', i)).join('') : '<span class="empty">Stigen styrtede</span>';
+  }else if(p.ladder.length){
+    const newV = ev && ev.kind === 'step' && ev.who === game.cur ? ev.v : null;
+    lad.innerHTML = p.ladder.map((s, i) => stepHtml(s, s.v === newV ? 'new' : '', i)).join('');
+  }else{
+    lad.innerHTML = '<span class="empty">Ingen trin endnu</span>';
+  }
+  $('ladderPts').textContent = t.fell ? 0 : S.ladderScore(p);
+  $('shieldTag').hidden = !p.shield;
+
+  // Risiko
+  const showRisk = !t.fell && p.ladder.length > 0 && S.canDraw(game);
+  $('riskBox').hidden = !showRisk;
+  if(showRisk){
+    const r = S.fallChance(game), pct = Math.round(r * 100);
+    $('riskPct').textContent = t.bridge ? '0 % (Bro)' : `${pct} %${p.shield ? ' (skjoldet tager det)' : ''}`;
+    $('riskBar').style.width = pct + '%';
+    $('riskBar').style.background = `hsl(${Math.round(130 - 130 * Math.min(1, r * 1.3))} 65% 45%)`;
+  }
+
+  $('bridgeTag').hidden = !t.bridge || !!t.fell;
+  // Angrebskort: vælg en modspiller (eller smid kortet)
+  $('actBox').hidden = !t.act;
+  if(t.act){
+    const L = SPECIAL_LOOK[t.act.card], col = {V: '#c2410c', T: '#be185d', B: '#4338ca'}[t.act.card];
+    $('actBox').style.setProperty('--ac', col);
+    $('actTitle').textContent = `${L.icon} ${bang(L.name)} ${t.act.card === 'V' ? 'Hvis stige skal miste sit øverste trin?' : t.act.card === 'T' ? 'Hvem skal trække et kort til?' : 'Hvem vil du bytte stige med?'}`;
+    $('actHelp').textContent = t.act.card === 'T' ? 'Procenten er chancen for, at deres stige styrter.' : t.act.card === 'B' ? `Din stige nu: ${p.ladder.length ? S.ladderText(p.ladder) + ' = ' + S.ladderScore(p) + ' point' : 'ingen trin'}.` : '';
+    $('actHelp').hidden = !$('actHelp').textContent;
+    const opts = S.targets(game).map(i => {
+      const q = game.players[i], sc = S.ladderScore(q);
+      let what;
+      if(q.shield) what = '🛡 skjoldet tager det';
+      else if(t.act.card === 'V'){ const topS = q.ladder[q.ladder.length - 1]; what = `mister ${topS.v} (${sc} → ${S.scoreOf(q.ladder.slice(0, -1))})`; }
+      else if(t.act.card === 'T') what = `${Math.round(S.fallChance(game, i) * 100)} % for styrt · ${sc} point på spil`;
+      else what = `du får ${sc} point, de får ${S.ladderScore(p)}`;
+      if(q.shield && t.act.card === 'T') what = `${Math.round(S.fallChance(game, i) * 100)} % · 🛡 skjoldet redder et styrt`;
+      return `<button class="btn" type="button" data-act="${i}" ${mine ? '' : 'disabled'}><span>${esc(q.name)} · ${S.ladderText(q.ladder)}</span><span class="muted">${what}</span></button>`;
+    });
+    opts.push(`<button class="btn ghost drop" type="button" data-act="-1" ${mine ? '' : 'disabled'}>Smid kortet væk</button>`);
+    $('actOpts').innerHTML = opts.join('');
+  }
+  // Kig: tag kortet eller læg det væk
+  $('peekBox').hidden = t.peek == null;
+  if(t.peek != null){
+    const c = t.peek;
+    let what;
+    if(typeof c !== 'number') what = `${SPECIAL_LOOK[c].name}<small>${SPECIAL_LOOK[c].text}</small>`;
+    else if(t.bridge) what = p.ladder.some(s => s.v === c) ? `${c} – har du allerede<small>Tager du det, smides det (og Broen er brugt)</small>` : `${c} – passer ind med Broen`;
+    else if(S.fits(p, c)) what = `${c} – passer<small>Bliver et nyt trin ${p.ladder.length && c < S.bottom(p) ? 'nederst' : 'øverst'}</small>`;
+    else what = `${c} – passer ikke<small>${p.shield ? 'Skjoldet ville redde stigen' : 'Tager du det, styrter stigen'}</small>`;
+    $('peekRow').innerHTML = cardHtml(c, '') + `<div class="what">${what}</div>`;
+    $('btnPeekTake').disabled = $('btnPeekDrop').disabled = !mine;
+  }
+
+  $('actRow').hidden = S.pending(game) || !!t.fell;
+  renderButtons();
+  let note = '';
+  if(t.fell) note = iDrive() ? 'Turen går videre om et øjeblik…' : '';
+  else if(!mine && !isOnline() && p.bot) note = 'Computeren tænker…';
+  else if(!mine && isOnline()) note = `Du følger med, mens ${p.name} trækker.`;
+  else if(p.ladder.length >= S.LONG - 1 && p.ladder.length < S.LONG && S.canDraw(game)) note = `Ét trin mere giver ${S.LONG_BONUS} point ekstra.`;
+  $('turnNote').textContent = note;
+}
+function renderButtons(){
+  if(!game || game.phase !== 'turn') return;
+  const mine = myTurn(), p = cur();
+  $('btnDraw').disabled = !mine || busy() || !S.canDraw(game);
+  $('btnStop').disabled = !mine || busy() || !S.canStop(game);
+  $('btnStop').textContent = p.ladder.length ? `Stop · ${S.ladderScore(p)} point` : 'Stop';
+  $('btnDraw').textContent = p.ladder.length ? 'Træk igen' : 'Træk kort';
+}
+function eventText(e){
+  const c = e.card, tn = e.target != null && game.players[e.target] ? esc(game.players[e.target].name) : '';
+  switch(e.kind){
+    case 'step': return c === 'J' ? `Joker – bliver ${e.v}<small>Passer altid</small>` : e.mid ? `${c} – lagt ind med Broen<small>Midt i stigen</small>` : `${c} – nyt trin ${e.low ? 'nederst' : 'øverst'}`;
+    case 'fell': return `Styrt!<small>${c} passer ikke${e.lost ? ` – ${e.lost} point tabt` : ''}</small>`;
+    case 'saved': return `${c} passede ikke<small>Skjoldet reddede stigen</small>`;
+    case 'shield': return 'Skjold<small>Redder dig én gang – fra et styrt eller et angreb</small>';
+    case 'shield-extra': return 'Skjold<small>Du har allerede et – kortet smides</small>';
+    case 'act': return `${bang(SPECIAL_LOOK[c].name)}<small>Vælg en modspiller</small>`;
+    case 'act-none': return `${SPECIAL_LOOK[c].name}<small>Ingen stiger at ramme – kortet smides</small>`;
+    case 'act-drop': return `${SPECIAL_LOOK[c].name}<small>Kortet blev smidt væk</small>`;
+    case 'hit': return `Vælt<small>${tn} mistede ${e.v}</small>`;
+    case 'hit-shield': case 'swap-shield': return `${SPECIAL_LOOK[c].name}<small>${tn}s skjold tog det</small>`;
+    case 'storm': return `Storm!<small>${e.hits.map(h => `${esc(game.players[h.t].name)} ${h.shield ? '🛡' : '−' + h.v}`).join(' · ')}</small>`;
+    case 'storm-none': return 'Storm<small>Ingen stiger at ramme – kortet smides</small>';
+    case 'force-step': return `Et til!<small>${tn} fik et ${e.v} – det passede</small>`;
+    case 'force-fell': return `Et til!<small>${tn} fik et ${e.v} – stigen styrtede (${e.lost} point)</small>`;
+    case 'force-saved': return `Et til!<small>${tn} fik et ${e.v} – skjoldet reddede stigen</small>`;
+    case 'swap': return `Byt<small>Du har nu ${tn}s stige</small>`;
+    case 'peek': return 'Kig<small>Se næste kort – tag det eller læg det væk</small>';
+    case 'peek-empty': return 'Kig<small>Bunken er tom</small>';
+    case 'peek-drop': return `${typeof c === 'number' ? c : SPECIAL_LOOK[c].name} – lagt væk<small>Efter et kig</small>`;
+    case 'bridge': return 'Bro<small>Næste tal kan ikke vælte stigen</small>';
+    case 'bridge-dup': return `${c} – har du allerede<small>Broen reddede stigen; kortet smides</small>`;
+    case 'joker-none': return 'Joker<small>Ingen plads på stigen – kortet smides</small>';
+    default: return '';
+  }
+}
+function renderResult(){
+  const P = game.players, w = P[game.winner];
+  $('winnerName').textContent = `${w.name} vinder!`;
+  $('winnerSub').textContent = `${fmt(w.total)} point efter ${game.lastRound ? game.lastRound.round : game.round} runder`;
+  const order = P.map((p, i) => i).sort((a, b) => P[b].total - P[a].total || a - b);
+  $('resultList').innerHTML = order.map((i, k) => `<div class="rrow ${i === game.winner ? 'win' : ''}">
+    <span class="medal">${k === 0 ? '🥇' : k === 1 ? '🥈' : k === 2 ? '🥉' : (k + 1) + '.'}</span>
+    <span class="rname">${esc(P[i].name)}${P[i].bot ? ' 🤖' : ''}</span><span class="rval">${fmt(P[i].total)}</span></div>`).join('');
+}
+function renderRules(){
+  const row = k => `<div>${cardHtml(k, '')}<span><strong>${SPECIAL_LOOK[k].name}</strong> (${S.SPECIAL[k]}): ${SPECIAL_LOOK[k].text}</span></div>`;
+  if(!$('rulesAttack').innerHTML){
+    $('rulesAttack').innerHTML = Object.keys(SPECIAL_LOOK).filter(k => SPECIAL_LOOK[k].attack).map(row).join('');
+    $('rulesHelp').innerHTML = Object.keys(SPECIAL_LOOK).filter(k => !SPECIAL_LOOK[k].attack).map(row).join('');
+  }
+  $('ruleSpecial').textContent = Object.values(S.SPECIAL).reduce((a, b) => a + b, 0);
+  $('ruleLong').textContent = S.LONG; $('ruleBonus').textContent = S.LONG_BONUS;
+  $('ruleTarget').textContent = fmt(game ? game.settings.target : +$('setTarget').value || S.DEFAULTS.target);
+}
+
+/* ---------- Opsætning ---------- */
+let rows = [];
+function renderSetup(prefill){
+  rows = prefill && prefill.length ? prefill.map(r => ({name: r.name, bot: !!r.bot})) : [{name: '', bot: false}, {name: '', bot: false}, {name: '', bot: false}];
+  renderRows();
+}
+function botName(){ const used = new Set(rows.map(r => r.name)); let k = 1; while(used.has(k === 1 ? 'Computer' : `Computer ${k}`)) k++; return k === 1 ? 'Computer' : `Computer ${k}`; }
+function renderRows(){
+  $('nameInputs').innerHTML = rows.map((r, i) =>
+    `<label><span class="nr">${i + 1}</span><input type="text" maxlength="20" placeholder="${r.bot ? 'Computer' : 'Spiller ' + (i + 1)}" value="${esc(r.name)}" autocomplete="off" enterkeyhint="next">` +
+    `<button type="button" class="sm ${r.bot ? 'on' : ''}" data-bot="${i}" title="Computerspiller" aria-pressed="${r.bot}" aria-label="Spiller ${i + 1} er computer">🤖</button>` +
+    `<button type="button" class="sm" data-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Flyt spiller ${i + 1} op">▲</button>` +
+    `<button type="button" class="sm" data-rm="${i}" aria-label="Fjern spiller ${i + 1}">✕</button></label>`).join('');
+  updateCount();
+}
+function syncRows(){ [...$('nameInputs').querySelectorAll('input')].forEach((inp, i) => { rows[i].name = inp.value; }); }
+function chosen(){ syncRows(); return rows.map(r => ({name: r.name.trim() || (r.bot ? 'Computer' : ''), bot: r.bot})).filter(r => r.name); }
+function updateCount(){ const n = chosen().length; $('playerCount').textContent = n ? `${n} ${n === 1 ? 'spiller' : 'spillere'} med` : ''; }
+$('btnAddPlayer').addEventListener('click', () => { syncRows(); if(rows.length >= MAX_PLAYERS){ toast('Højst 8 spillere'); return; } rows.push({name: '', bot: false}); renderRows(); const ins = $('nameInputs').querySelectorAll('input'); ins[ins.length - 1].focus(); });
+$('btnAddBot').addEventListener('click', () => {
+  syncRows();
+  const empty = rows.findIndex(r => !r.name.trim() && !r.bot);
+  if(empty >= 0){ rows[empty] = {name: botName(), bot: true}; }
+  else{ if(rows.length >= MAX_PLAYERS){ toast('Højst 8 spillere'); return; } rows.push({name: botName(), bot: true}); }
+  renderRows();
+});
+$('nameInputs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  syncRows();
+  if(b.dataset.bot != null){ const r = rows[+b.dataset.bot]; r.bot = !r.bot; if(r.bot && !r.name.trim()) r.name = botName(); else if(!r.bot && /^Computer( \d+)?$/.test(r.name)) r.name = ''; }
+  else if(b.dataset.up != null){ const i = +b.dataset.up; [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; }
+  else if(b.dataset.rm != null){ if(rows.length <= 2){ toast('Der skal være mindst to pladser'); return; } rows.splice(+b.dataset.rm, 1); }
+  renderRows();
+});
+$('nameInputs').addEventListener('input', updateCount);
+$('nameInputs').addEventListener('keydown', e => {
+  if(e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  const ins = [...$('nameInputs').querySelectorAll('input')], i = ins.indexOf(e.target);
+  e.preventDefault();
+  if(i >= 0 && i < ins.length - 1) ins[i + 1].focus(); else $('btnStart').click();
+});
+document.querySelectorAll('.chips button').forEach(b => b.addEventListener('click', () => { $('setTarget').value = b.dataset.v; renderRules(); }));
+$('setTarget').addEventListener('input', renderRules);
+function readTarget(){ const v = parseInt($('setTarget').value, 10); return Number.isFinite(v) && v >= 30 ? v : S.DEFAULTS.target; }
+
+function startNew(players, target, starter){
+  stopParty(); partyShown = false;
+  clearTimeout(botTimer); botTimer = null; clearTimeout(endTimer); endTimer = null;
+  game = S.newGame(players, {target});
+  if(starter != null){ game.starter = game.cur = starter; }
+  shownSeq = 0; logExpanded = false;
+  commit();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+$('btnStart').addEventListener('click', () => {
+  const list = chosen();
+  if(list.length < 2){ $('setupError').textContent = 'Der skal mindst to spillere til (computeren tæller med).'; return; }
+  if(list.length > MAX_PLAYERS){ $('setupError').textContent = 'Højst 8 spillere.'; return; }
+  if(list.every(r => r.bot)){ $('setupError').textContent = 'Der skal være mindst én rigtig spiller med.'; return; }
+  $('setupError').textContent = '';
+  startNew(list, readTarget());
+});
+$('btnMenu').addEventListener('click', () => {
+  if(isOnline()){ location.href = 'spil.html'; return; }
+  if(game && game.phase !== 'over' && !confirm('Afslutte det igangværende spil og starte forfra?')) return;
+  stopParty(); clearTimeout(botTimer); botTimer = null; clearTimeout(endTimer); endTimer = null;
+  const prev = game ? game.players.map(p => ({name: p.name, bot: p.bot})) : null;
+  if(game) $('setTarget').value = game.settings.target;
+  game = null; clearSaved();
+  renderSetup(prev); render();
+});
+$('btnRematch').addEventListener('click', () => {
+  const players = game.players.map(p => ({name: p.name, bot: p.bot}));
+  startNew(players, game.settings.target, game.winner != null ? game.winner : 0);
+  toast('Nyt spil – vinderen starter');
+});
+$('btnDraw').addEventListener('click', doDraw);
+$('btnStop').addEventListener('click', doStop);
+$('btnSkip').addEventListener('click', onlineSkipTurn);
+$('actOpts').addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if(b) doAct(+b.dataset.act); });
+$('btnPeekTake').addEventListener('click', () => doPeek(true));
+$('btnPeekDrop').addEventListener('click', () => doPeek(false));
+$('log').addEventListener('click', e => { if(e.target.closest('button.showall')){ logExpanded = !logExpanded; render(); } });
+document.addEventListener('keydown', e => {
+  if(!game || e.target.tagName === 'INPUT') return;
+  if(e.key === ' ' || e.key === 'Enter'){ if(!$('btnDraw').disabled && !$('actRow').hidden){ doDraw(); e.preventDefault(); } }
+  else if(e.key.toLowerCase() === 's' && !$('btnStop').disabled && !$('actRow').hidden) doStop();
+  else if(e.key === 'Escape' && !$('party').hidden) stopParty();
+});
+
+/* ---------- Lyd ---------- */
+const Sound = {
+  on: (() => { try{ return localStorage.getItem(SOUND_KEY) !== '0'; }catch(e){ return true; } })(),
+  ctx: null, bus: null,
+  ensure(){
+    if(!this.on) return null;
+    try{
+      if(!this.ctx){ this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.bus = this.ctx.createGain(); this.bus.gain.value = 0.8; this.bus.connect(this.ctx.destination); }
+      if(this.ctx.state === 'suspended') this.ctx.resume();
+      return this.ctx;
+    }catch(e){ return null; }
+  },
+  tone(f, t, d, type, g){
+    const c = this.ctx, o = c.createOscillator(), a = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(g || 0.2, t + 0.01); a.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(a).connect(this.bus); o.start(t); o.stop(t + d + 0.02);
+  },
+  noise(t, d, f, q, g){
+    const c = this.ctx, n = Math.floor(c.sampleRate * d), buf = c.createBuffer(1, n, c.sampleRate), x = buf.getChannelData(0);
+    for(let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const s = c.createBufferSource(); s.buffer = buf;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+    const a = c.createGain(); a.gain.value = g;
+    s.connect(bp).connect(a).connect(this.bus); s.start(t);
+  },
+  // Et kort vendes: kort papirlyd
+  flip(){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.01; this.noise(t, 0.07, 2600, 0.8, 0.5); this.noise(t + 0.05, 0.05, 1800, 1.2, 0.3); },
+  // Nyt trin: tone der stiger med tallet
+  step(v){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.12; this.tone(330 * Math.pow(2, (v - 1) / 12), t, 0.22, 'triangle', 0.2); },
+  crash(){
+    const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.02;
+    [0, 0.09, 0.2, 0.33].forEach((d, i) => this.noise(t + d, 0.14, 900 - i * 150, 1.5, 0.7));
+    const o = c.createOscillator(), a = c.createGain(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.7);
+    a.gain.setValueAtTime(0.18, t); a.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+    o.connect(a).connect(this.bus); o.start(t); o.stop(t + 0.8);
+  },
+  shield(){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.05; this.tone(988, t, 0.5, 'sine', 0.18); this.tone(1319, t + 0.08, 0.6, 'sine', 0.14); },
+  storm(){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.02; for(let i = 0; i < 6; i++) this.noise(t + i * 0.08, 0.35, 400 + i * 180, 0.7, 0.35); },
+  thud(){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.02; this.noise(t, 0.18, 180, 1, 1.2); this.tone(90, t, 0.25, 'sine', 0.35); },
+  cash(){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.03; this.tone(880, t, 0.12, 'square', 0.1); this.tone(1320, t + 0.1, 0.2, 'square', 0.1); },
+  fanfare(){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.05; [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.38], [1047, 0.6]].forEach(([f, d]) => this.tone(f, t + d, 0.35, 'square', 0.12)); },
+  toggle(){
+    this.on = !this.on;
+    try{ localStorage.setItem(SOUND_KEY, this.on ? '1' : '0'); }catch(e){}
+    renderSoundButton(); toast(this.on ? 'Lyd slået til' : 'Lyd slået fra');
+  }
+};
+function renderSoundButton(){ const b = $('btnSound'); b.textContent = Sound.on ? '🔊' : '🔇'; b.setAttribute('aria-pressed', Sound.on); b.title = Sound.on ? 'Slå lyd fra' : 'Slå lyd til'; }
+$('btnSound').addEventListener('click', () => Sound.toggle());
+
+let shoutTimer;
+function shout(text, cls, ms){
+  ms = ms || 1700;
+  const old = document.querySelector('.shout'); if(old) old.remove();
+  const el = document.createElement('div'); el.className = 'shout ' + cls; el.setAttribute('role', 'status');
+  el.innerHTML = `<span style="animation-duration:${ms}ms">${esc(text)}</span>`;
+  document.body.appendChild(el);
+  clearTimeout(shoutTimer); shoutTimer = setTimeout(() => el.remove(), ms + 100);
+}
+
+/* ---------- Fejring ---------- */
+let partyTimers = [];
+function partyLater(fn, ms){ partyTimers.push(setTimeout(fn, ms)); }
+function stopParty(){ partyTimers.forEach(clearTimeout); partyTimers = []; confetti.stop(); $('party').hidden = true; }
+function startParty(idx){
+  stopParty();
+  const p = game.players[idx];
+  $('partyName').textContent = p.name; $('partyScore').textContent = `${fmt(p.total)} point`;
+  $('party').hidden = false;
+  Sound.fanfare(); confetti.start();
+  if(Sound.on && navigator.vibrate){ try{ navigator.vibrate([200, 100, 200, 100, 600]); }catch(e){} }
+  partyLater(() => confetti.stop(), 12000);
+}
+$('party').addEventListener('click', stopParty);
+const confetti = {
+  cv: null, ctx: null, parts: [], raf: 0, running: false, t0: 0,
+  start(){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.cv = $('confetti'); this.ctx = this.cv.getContext('2d'); this.size(); this.parts = [];
+    const colors = ['#ffd54a', '#2a6bc0', '#ffffff', '#7c3aed', '#c2410c'];
+    for(let i = 0; i < 160; i++) this.parts.push({x: Math.random() * this.cv.width, y: -Math.random() * this.cv.height, w: 6 + Math.random() * 6, h: 8 + Math.random() * 10, c: colors[i % colors.length], vy: 1.5 + Math.random() * 2.5, vx: -1 + Math.random() * 2, a: Math.random() * Math.PI, va: -0.1 + Math.random() * 0.2});
+    this.running = true; this.t0 = performance.now();
+    const step = () => {
+      if(!this.running) return;
+      const {ctx, cv} = this; ctx.clearRect(0, 0, cv.width, cv.height);
+      const fade = Math.max(0, 1 - Math.max(0, performance.now() - this.t0 - 8000) / 3000);
+      ctx.globalAlpha = fade;
+      this.parts.forEach(p => { p.y += p.vy; p.x += p.vx + Math.sin(p.y / 40) * 0.6; p.a += p.va; if(p.y > cv.height + 20){ p.y = -20; p.x = Math.random() * cv.width; }
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); });
+      if(fade <= 0){ this.stop(); return; }
+      this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  },
+  size(){ if(!this.cv) return; this.cv.width = innerWidth; this.cv.height = innerHeight; },
+  stop(){ this.running = false; cancelAnimationFrame(this.raf); if(this.ctx) this.ctx.clearRect(0, 0, this.cv.width, this.cv.height); }
+};
+addEventListener('resize', () => confetti.size());
+
+/* ---------- Hjælpere ---------- */
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+let toastTimer;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
+
+if('serviceWorker' in navigator){
+  addEventListener('load', () => {
+    const first = !navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      if(!first) return;
+      const w = reg.installing || reg.waiting; if(!w) return;
+      w.addEventListener('statechange', () => { if(w.state === 'activated') toast('Spillet er gemt på telefonen og kan spilles uden net'); });
+    }).catch(() => {});
+  });
+  addEventListener('offline', () => toast('Ingen forbindelse – spillet kører videre uden net'));
+}
+
+/* ---------- Start ---------- */
+renderSoundButton();
+renderSetup(null);
+function localStart(){ if(load() && game.phase === 'over') partyShown = true; render(); }
+if(ONLINE.id){ render(); onlineStart().then(ok => { if(!ok){ ONLINE.id = null; localStart(); } }); }
+else localStart();
+</script>
+</body>
+</html>
