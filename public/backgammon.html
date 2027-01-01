@@ -298,7 +298,7 @@ const sound = {
    S.m er matchen (se backgammon.js). S.viewer er den spiller, der vises nederst.
    ui.made er de deltræk, der er lavet i den igangværende tur (kan fortrydes indtil Færdig). */
 let S = null;
-const ui = {made: [], sel: null, seqs: null, busy: false, auto: false, lift: null, rolled: false, seenLast: 0};
+const ui = {made: [], sel: null, seqs: null, busy: false, auto: false, noAuto: false, lift: null, rolled: false, seenLast: 0};
 const prefs = Object.assign({mode: 'cpu', level: 'mellem', len: 1, cube: true, nameW: '', nameB: ''}, LS.get(KEY_PREFS, {}));
 
 function actorOf(m){ const g = m.game; if(!g) return -1; return g.phase === 'double' ? 1 - g.turn : g.turn; }
@@ -547,7 +547,7 @@ function destinations(from){
 }
 function prepareTurn(){
   const g = S.m.game;
-  ui.made = []; ui.sel = null;
+  ui.made = []; ui.sel = null; ui.noAuto = false;
   ui.seqs = g.phase === 'move' ? BG.legalSequences(g.pos, g.turn, g.dice) : null;
   autoSelect();
 }
@@ -565,8 +565,34 @@ function forcedSeq(){
   }
   return null;
 }
+// Midt i turen: kan resten kun spilles på én måde (fx én terning tilbage, der kun kan flytte én brik ét sted hen),
+// flyttes den af sig selv. Færdig og Fortryd virker som ellers.
+function forcedRest(){
+  const g = S.m.game, k = ui.made.length;
+  if(!ui.seqs || !k || k >= fullLen()) return null;
+  const rest = ui.seqs.filter(q => ui.made.every((x, i) => q[i] && q[i].from === x.from && q[i].die === x.die)).map(q => q.slice(k));
+  if(!rest.length || !rest[0].length) return null;
+  const start = displayPos();
+  const play = q => { let p = start; const out = []; for(const x of q){ const mm = BG.makeMove(p, g.turn, x.from, x.die); out.push(mm); p = BG.applyMove(p, g.turn, mm); } return {key: BG.keyOf(p), moves: out}; };
+  const first = play(rest[0]);
+  return rest.every(q => play(q).key === first.key) ? first.moves : null;
+}
 async function maybeForced(){
-  if(ui.busy || ui.auto || !S || !humanActs() || !S.m.game || S.m.game.phase !== 'move' || ui.made.length || !$('overlay').hidden) return;
+  if(ui.busy || ui.auto || !S || !humanActs() || !S.m.game || S.m.game.phase !== 'move' || !$('overlay').hidden) return;
+  if(ui.made.length){
+    if(ui.noAuto) return;
+    const rest = forcedRest(); if(!rest) return;
+    const g = S.m.game, n0 = ui.made.length;
+    ui.busy = true;
+    try{
+      await sleep(250);
+      if(ui.made.length !== n0 || g.phase !== 'move') return;
+      for(const x of rest){ const before = displayPos(); await animateMove(g.turn, x, before, 170); ui.made.push(x); x.hit ? sound.hit() : sound.click(); renderBoard(); }
+    }finally{ ui.busy = false; }
+    ui.sel = null; render();
+    return;
+  }
+  if(ui.noAuto) return;
   const seq = forcedSeq(); if(!seq) return;
   const m = S.m, g = m.game, key = BG.keyOf(g.pos) + g.dice.join(',');
   ui.busy = true; ui.auto = true; ui.sel = null; render();
@@ -625,7 +651,10 @@ function onBoardTap(e){
   if(ui.sel !== null){
     const d = destinations(ui.sel);
     if(d.has(q)){ doPath(d.get(q)); return; }
-    if(q === ui.sel){ ui.sel = null; renderBoard(); return; }
+    if(q === ui.sel){
+      if(d.size === 1){ doPath([...d.values()][0]); return; }   // markeret brik med kun ét mål: flyt den
+      ui.sel = null; renderBoard(); return;
+    }
   }
   const src = sources();
   if(src.has(q)){
@@ -701,7 +730,7 @@ function doDrop(){
   if(!confirm(`Opgive spillet? ${nameOf(g.turn)} får ${g.cubeVal} point.`)) return;
   const before = S.m.gameNo; BG.drop(S.m); afterGameChange(before);
 }
-function doUndo(){ if(ui.busy || !ui.made.length) return; ui.made.pop(); ui.sel = null; autoSelect(); render(); }
+function doUndo(){ if(ui.busy || !ui.made.length) return; ui.made.pop(); ui.sel = null; ui.noAuto = true; autoSelect(); render(); }
 function doDone(){
   if(ui.busy || !humanActs() || S.m.game.phase !== 'move') return;
   if(ui.made.length !== fullLen()) return;
