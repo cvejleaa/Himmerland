@@ -113,6 +113,12 @@ header.top .btn:hover{background:rgba(255,255,255,.22);color:#fff}
 .pc.j{--c:var(--joker)}
 .pc.v{--c:#c2410c}
 .pc.s{--c:var(--shield)}
+.pc.o{--c:#0f766e}
+.pc.t{--c:#be185d}
+.pc.b{--c:#4338ca}
+.pc.k{--c:#0369a1}
+.pc.g{--c:#a16207}
+.pc.sp .tag{font-size:calc(var(--w) * .15)}
 .pc.back{background:repeating-linear-gradient(45deg,var(--acc) 0 6px,var(--acc-2) 6px 12px);border-color:var(--acc-deep)}
 .pc.back::before{border-color:#fff;opacity:.5}
 .pc.big{--w:min(96px,26vw)}
@@ -147,10 +153,18 @@ header.top .btn:hover{background:rgba(255,255,255,.22);color:#fff}
 .risk .bar i{display:block;height:100%;border-radius:4px;transition:width .3s}
 .risk .txt{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin-bottom:3px}
 .risk .txt b{color:var(--ink)}
-.vaeltbox{border:2px solid #c2410c;border-radius:12px;padding:10px;margin:0 0 10px;background:color-mix(in srgb,#c2410c 8%,transparent)}
-.vaeltbox h3{margin:0 0 6px;font-size:1rem}
-.vaeltbox .opts{display:grid;gap:6px}
-.vaeltbox .opts .btn{justify-content:space-between;text-align:left}
+.actbox{--ac:#c2410c;border:2px solid var(--ac);border-radius:12px;padding:10px;margin:0 0 10px;background:color-mix(in srgb,var(--ac) 8%,transparent)}
+.actbox h3{margin:0 0 6px;font-size:1rem}
+.actbox p{margin:0 0 8px;font-size:.85rem;color:var(--muted)}
+.actbox .opts{display:grid;gap:6px}
+.actbox .opts .btn{justify-content:space-between;text-align:left;gap:10px}
+.actbox .opts .btn .muted{text-align:right}
+.actbox .opts .btn.drop{justify-content:center}
+.peekrow{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.peekrow .pc{--w:60px}
+.peekrow .what{font-weight:700}
+.peekrow .what small{display:block;font-weight:500;color:var(--muted);font-size:.82rem}
+.bridgetag{display:inline-block;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,#a16207 15%,transparent);color:#a16207;font-weight:700;font-size:.82rem}
 .roundsum{border:1px dashed var(--line);border-radius:12px;padding:8px 10px;margin:0 0 10px;font-size:.85rem}
 .roundsum b{font-weight:700}
 
@@ -192,12 +206,18 @@ details summary{cursor:pointer;font-weight:600}
 .rules ul{padding-left:18px}
 .rules .cards{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .rules .cards > div{display:flex;gap:8px;align-items:center;font-size:.85rem;flex:1 1 200px}
+.rules .cards{flex-direction:column}
+.rules .cards > div{flex:0 0 auto}
 .rules .cards .pc{--w:34px}
+.rules .cards .pc .tag{display:none}
 
 .shout{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:60}
 .shout span{display:inline-block;font-size:clamp(2rem,11vw,4.2rem);font-weight:900;color:#fff;padding:.18em .5em;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:shout 1.7s cubic-bezier(.2,.9,.3,1.2) forwards;max-width:92vw;text-align:center;overflow-wrap:anywhere}
 .shout.dead span{background:var(--danger)}
 .shout.vaelt span{background:#c2410c}
+.shout.storm span{background:#0f766e}
+.shout.force span{background:#be185d}
+.shout.swap span{background:#4338ca}
 .shout.shield span{background:var(--shield);font-size:clamp(1.5rem,8vw,3rem)}
 .shout.round span{background:var(--acc);font-size:clamp(1.6rem,9vw,3.2rem)}
 .shout.bonus span{background:var(--gold);font-size:clamp(1.6rem,9vw,3.2rem)}
@@ -277,14 +297,20 @@ body.online #setup,body.online #btnRematch{display:none!important}
     <div class="roundsum" id="roundSum" hidden></div>
     <div class="drawzone" id="drawZone"></div>
     <div class="ladder" id="ladder"></div>
-    <div class="scoreline"><span><span class="pts" id="ladderPts">0</span> <span class="lbl">point på stigen</span></span><span class="shieldtag" id="shieldTag" hidden>🛡 Skjold</span></div>
+    <div class="scoreline"><span><span class="pts" id="ladderPts">0</span> <span class="lbl">point på stigen</span></span><span class="shieldtag" id="shieldTag" hidden>🛡 Skjold</span><span class="bridgetag" id="bridgeTag" hidden>🌉 Bro: næste tal kan ikke vælte stigen</span></div>
     <div class="risk" id="riskBox" hidden>
       <div class="txt"><span>Risiko for styrt ved næste kort</span><b id="riskPct"></b></div>
       <div class="bar"><i id="riskBar"></i></div>
     </div>
-    <div class="vaeltbox" id="vaeltBox" hidden>
-      <h3>💥 Vælt! Hvis stige skal miste sit øverste trin?</h3>
-      <div class="opts" id="vaeltOpts"></div>
+    <div class="actbox" id="actBox" hidden>
+      <h3 id="actTitle"></h3>
+      <p id="actHelp"></p>
+      <div class="opts" id="actOpts"></div>
+    </div>
+    <div class="actbox" id="peekBox" hidden style="--ac:#0369a1">
+      <h3>👁 Kig: næste kort er</h3>
+      <div class="peekrow" id="peekRow"></div>
+      <div class="btnrow stretch"><button class="btn primary" type="button" id="btnPeekTake">Tag kortet</button><button class="btn" type="button" id="btnPeekDrop">Læg det væk</button></div>
     </div>
     <div class="btnrow stretch" id="actRow">
       <button class="btn primary big" id="btnDraw" type="button">Træk kort</button>
@@ -317,18 +343,17 @@ body.online #setup,body.online #btnRematch{display:none!important}
   <section class="card">
     <details class="rules" id="rulesBox">
       <summary>Reglerne</summary>
-      <p>Bunken har tallene 1–12 (fem af hver) og <span id="ruleSpecial">15</span> specialkort. I din tur trækker du ét kort ad gangen og bygger din stige:</p>
+      <p>Bunken har tallene 1–12 (fem af hver) og <span id="ruleSpecial">25</span> handlingskort. I din tur trækker du ét kort ad gangen og bygger din stige:</p>
       <ul>
         <li><strong>Et tal skal være højere end toppen eller lavere end bunden</strong> af din stige. Så bliver det et nyt trin.</li>
         <li><strong>Ligger tallet imellem</strong> (eller er det lig med toppen eller bunden), <strong>styrter stigen</strong>, og du får 0 i runden.</li>
         <li>Du kan <strong>stoppe</strong> når som helst, når du har mindst ét trin. Stigen bliver stående til runden er slut og giver summen af trinnene. Har den mindst <span id="ruleLong">5</span> trin, giver den <span id="ruleBonus">10</span> point ekstra.</li>
         <li>Jo længere stigen strækker sig, jo færre kort passer – så risikoen stiger. Siden viser risikoen for styrt ved næste kort.</li>
       </ul>
-      <div class="cards">
-        <div><span class="pc sp v"><span class="cn">💥</span></span><span><strong>Vælt</strong> (<span id="ruleV">6</span>): fjern det øverste trin på en anden spillers stige i denne runde. Står ingen stige, smides kortet.</span></div>
-        <div><span class="pc sp s"><span class="cn">🛡</span></span><span><strong>Skjold</strong> (<span id="ruleS">5</span>): redder dig én gang – fra et styrt (kortet smides bare) eller fra et Vælt. Du kan kun have ét, og det følger dig til næste runde, indtil det bruges.</span></div>
-        <div><span class="pc sp j"><span class="cn">★</span></span><span><strong>Joker</strong> (<span id="ruleJ">4</span>): passer altid og bliver ét trin over toppen (ét under bunden, hvis toppen er 12). Som første kort bliver den 12.</span></div>
-      </div>
+      <p><strong>Handlingskort, der generer de andre</strong> – de rammer stiger, der står i denne runde. Står ingen, smides kortet. Du kan altid vælge at smide kortet i stedet.</p>
+      <div class="cards" id="rulesAttack"></div>
+      <p><strong>Handlingskort, der hjælper dig selv</strong></p>
+      <div class="cards" id="rulesHelp"></div>
       <ul>
         <li><strong>Runden</strong> er slut, når alle har haft deres tur. Så lægges stigerne til hver spillers point, og den næste begynder runden.</li>
         <li><strong>Slut:</strong> Når nogen efter en runde har mindst <span id="ruleTarget">150</span> point, vinder den med flest. Står det lige i toppen, spilles der en runde mere.</li>
@@ -471,9 +496,14 @@ function doStop(){
   toast(`${p.name} stopper med ${pts} point`);
   endTurnNow();
 }
-function doHit(ti){
-  if(!game || !myTurn() || busy() || !game.turn.vaelt) return;
-  S.hit(game, ti); commit();
+function doAct(ti){
+  if(!game || !myTurn() || busy() || !game.turn.act) return;
+  S.act(game, ti, rng); commit();
+}
+function doPeek(take){
+  if(!game || !myTurn() || busy() || game.turn.peek == null) return;
+  if(take) S.peekTake(game, rng); else S.peekDrop(game);
+  commit();
 }
 function endTurnNow(){
   const round = game.round;
@@ -494,7 +524,8 @@ function maybeBot(){
     botTimer = null;
     if(!game || game.phase !== 'turn' || !cur().bot || S.turnOver(game)) return;
     if(busy()){ maybeBot(); return; }
-    if(game.turn.vaelt){ S.hit(game, S.botTarget(game)); commit(); return; }
+    if(game.turn.act){ S.act(game, S.botTarget(game), rng); commit(); return; }
+    if(game.turn.peek != null){ if(S.botTakePeek(game)) S.peekTake(game, rng); else S.peekDrop(game); commit(); return; }
     if(S.canStop(game) && !S.botWantsDraw(game)){
       const p = cur(); Sound.cash(); toast(`${p.name} stopper med ${S.ladderScore(p)} point`); endTurnNow(); return;
     }
@@ -517,12 +548,23 @@ function load(){
 function clearSaved(){ try{ localStorage.removeItem(STORE_KEY); }catch(e){} }
 
 /* ---------- Kort ---------- */
+// Handlingskortenes udseende og forklaring (rækkefølgen er den i reglerne)
+const SPECIAL_LOOK = {
+  V: {icon: '💥', tag: 'VÆLT', name: 'Vælt', attack: true, text: 'Vælg en anden spiller: det øverste trin på deres stige ryger.'},
+  O: {icon: '🌪️', tag: 'STORM', name: 'Storm', attack: true, text: 'Alle andre stiger mister deres øverste trin – med det samme.'},
+  T: {icon: '👉', tag: 'ET TIL!', name: 'Et til!', attack: true, text: 'Vælg en anden spiller, der skal trække ét tal mere til sin stige. Passer det ikke, styrter deres stige. Passer det, får de et trin mere – så vælg med omtanke.'},
+  B: {icon: '🔄', tag: 'BYT', name: 'Byt', attack: true, text: 'Byt stige med en anden spiller. Du fortsætter din tur med deres stige.'},
+  S: {icon: '🛡️', tag: 'SKJOLD', name: 'Skjold', text: 'Redder dig én gang: fra et styrt (kortet smides bare) eller fra et angreb (Vælt, Storm, Byt, og et styrt efter Et til!). Du kan kun have ét, og det følger med til næste runde.'},
+  J: {icon: '★', tag: 'JOKER', name: 'Joker', text: 'Passer altid: ét trin over toppen (ét under bunden, hvis toppen er 12). Som første kort bliver den 12.'},
+  K: {icon: '👁️', tag: 'KIG', name: 'Kig', text: 'Se næste kort, før du bestemmer dig: tag det, eller læg det væk.'},
+  G: {icon: '🌉', tag: 'BRO', name: 'Bro', text: 'Næste tal kan ikke vælte stigen: det lægges ind, hvor der er plads – også midt i. Har du tallet i forvejen, smides det bare.'},
+};
+function bang(n){ return n.endsWith('!') ? n : n + '!'; }
 function hue(v){ return 212 - (v - 1) * 18; }
 function cardHtml(c, cls, extra){
   cls = cls || ''; extra = extra || '';
-  if(c === 'V') return `<span class="pc sp v ${cls}" ${extra}><span class="cn">💥</span><span class="tag">VÆLT</span></span>`;
-  if(c === 'S') return `<span class="pc sp s ${cls}" ${extra}><span class="cn">🛡</span><span class="tag">SKJOLD</span></span>`;
-  if(c === 'J') return `<span class="pc sp j ${cls}" ${extra}><span class="cn">★</span><span class="tag">JOKER</span></span>`;
+  const sp = SPECIAL_LOOK[c];
+  if(sp) return `<span class="pc sp ${c.toLowerCase()} ${cls}" ${extra}><span class="cn">${sp.icon}</span><span class="tag">${sp.tag}</span></span>`;
   if(c == null) return `<span class="pc back ${cls}" ${extra}></span>`;
   return `<span class="pc ${cls}" style="--c:hsl(${hue(c)} 65% 40%)" ${extra}><span class="cn">${c}</span></span>`;
 }
@@ -586,15 +628,24 @@ function render(){
 let partyShown = false;
 
 function eventFx(ev){
-  const who = game.players[ev.who] ? game.players[ev.who].name : '';
-  if(ev.kind === 'step'){ Sound.flip(); Sound.step(ev.v); }
-  else if(ev.kind === 'fell'){ Sound.flip(); setTimeout(() => Sound.crash(), 150); shout('STYRT!', 'dead', 1700); }
-  else if(ev.kind === 'saved'){ Sound.flip(); Sound.shield(); shout('🛡 SKJOLDET REDDEDE', 'shield', 1500); }
-  else if(ev.kind === 'shield'){ Sound.flip(); Sound.shield(); }
-  else if(ev.kind === 'vaelt'){ Sound.flip(); Sound.thud(); shout('💥 VÆLT!', 'vaelt', 1200); }
-  else if(ev.kind === 'hit'){ Sound.thud(); toast(`${who} væltede ${game.players[ev.target].name}s ${ev.v}`); }
-  else if(ev.kind === 'hit-shield'){ Sound.shield(); toast(`${game.players[ev.target].name}s skjold tog væltet`); }
-  else Sound.flip();
+  const P = game.players, who = P[ev.who] ? P[ev.who].name : '', tn = ev.target != null && P[ev.target] ? P[ev.target].name : '';
+  switch(ev.kind){
+    case 'step': Sound.flip(); Sound.step(ev.v); break;
+    case 'fell': Sound.flip(); setTimeout(() => Sound.crash(), 150); shout('STYRT!', 'dead', 1700); break;
+    case 'saved': Sound.flip(); Sound.shield(); shout('🛡 SKJOLDET REDDEDE', 'shield', 1500); break;
+    case 'shield': case 'bridge': Sound.flip(); Sound.shield(); break;
+    case 'act':
+      Sound.flip(); Sound.thud();
+      shout(ev.card === 'V' ? '💥 VÆLT!' : ev.card === 'T' ? '👉 ET TIL!' : '🔄 BYT!', ev.card === 'V' ? 'vaelt' : ev.card === 'T' ? 'force' : 'swap', 1200); break;
+    case 'storm': Sound.flip(); Sound.storm(); shout('🌪️ STORM!', 'storm', 1400); break;
+    case 'hit': Sound.thud(); toast(`${who} væltede ${tn}s ${ev.v}`); break;
+    case 'hit-shield': case 'swap-shield': case 'force-saved': Sound.shield(); toast(`${tn}s skjold tog det`); break;
+    case 'force-step': Sound.step(ev.v); toast(`${tn} fik et ${ev.v} – det passede`); break;
+    case 'force-fell': Sound.crash(); toast(`${tn}s stige styrtede på et ${ev.v}`); break;
+    case 'swap': Sound.thud(); toast(`${who} byttede stige med ${tn}`); break;
+    case 'peek': Sound.flip(); break;
+    default: Sound.flip();
+  }
 }
 
 function renderTurn(ev){
@@ -614,7 +665,7 @@ function renderTurn(ev){
   let dz = '';
   if(last && last.card != null){
     const flip = ev && ev.seq === last.seq ? 'flip' : '';
-    dz = cardHtml(last.card === 'V' && last.kind !== 'vaelt' ? 'V' : last.card, 'big ' + flip) + `<div class="msg">${eventText(last)}</div>`;
+    dz = cardHtml(last.card, 'big ' + flip) + `<div class="msg">${eventText(last)}</div>`;
   }else if(t.fell){
     dz = cardHtml(t.fell.card, 'big') + `<div class="msg">${eventText({kind: 'fell', card: t.fell.card, lost: t.fell.lost})}</div>`;
   }else{
@@ -637,26 +688,51 @@ function renderTurn(ev){
   $('shieldTag').hidden = !p.shield;
 
   // Risiko
-  const showRisk = !t.fell && !t.vaelt && p.ladder.length > 0 && S.canDraw(game);
+  const showRisk = !t.fell && p.ladder.length > 0 && S.canDraw(game);
   $('riskBox').hidden = !showRisk;
   if(showRisk){
     const r = S.fallChance(game), pct = Math.round(r * 100);
-    $('riskPct').textContent = `${pct} %${p.shield ? ' (skjoldet tager det)' : ''}`;
+    $('riskPct').textContent = t.bridge ? '0 % (Bro)' : `${pct} %${p.shield ? ' (skjoldet tager det)' : ''}`;
     $('riskBar').style.width = pct + '%';
     $('riskBar').style.background = `hsl(${Math.round(130 - 130 * Math.min(1, r * 1.3))} 65% 45%)`;
   }
 
-  // Vælt: vælg mål
-  $('vaeltBox').hidden = !t.vaelt;
-  if(t.vaelt){
-    $('vaeltOpts').innerHTML = S.targets(game).map(i => {
-      const q = game.players[i], topS = q.ladder[q.ladder.length - 1];
-      const what = q.shield ? '🛡 skjoldet tager det' : `mister ${topS.v} (${S.ladderScore(q)} → ${S.scoreOf(q.ladder.slice(0, -1))})`;
-      return `<button class="btn" type="button" data-hit="${i}" ${mine ? '' : 'disabled'}><span>${esc(q.name)} · ${S.ladderText(q.ladder)}</span><span class="muted">${what}</span></button>`;
-    }).join('');
+  $('bridgeTag').hidden = !t.bridge || !!t.fell;
+  // Angrebskort: vælg en modspiller (eller smid kortet)
+  $('actBox').hidden = !t.act;
+  if(t.act){
+    const L = SPECIAL_LOOK[t.act.card], col = {V: '#c2410c', T: '#be185d', B: '#4338ca'}[t.act.card];
+    $('actBox').style.setProperty('--ac', col);
+    $('actTitle').textContent = `${L.icon} ${bang(L.name)} ${t.act.card === 'V' ? 'Hvis stige skal miste sit øverste trin?' : t.act.card === 'T' ? 'Hvem skal trække et kort til?' : 'Hvem vil du bytte stige med?'}`;
+    $('actHelp').textContent = t.act.card === 'T' ? 'Procenten er chancen for, at deres stige styrter.' : t.act.card === 'B' ? `Din stige nu: ${p.ladder.length ? S.ladderText(p.ladder) + ' = ' + S.ladderScore(p) + ' point' : 'ingen trin'}.` : '';
+    $('actHelp').hidden = !$('actHelp').textContent;
+    const opts = S.targets(game).map(i => {
+      const q = game.players[i], sc = S.ladderScore(q);
+      let what;
+      if(q.shield) what = '🛡 skjoldet tager det';
+      else if(t.act.card === 'V'){ const topS = q.ladder[q.ladder.length - 1]; what = `mister ${topS.v} (${sc} → ${S.scoreOf(q.ladder.slice(0, -1))})`; }
+      else if(t.act.card === 'T') what = `${Math.round(S.fallChance(game, i) * 100)} % for styrt · ${sc} point på spil`;
+      else what = `du får ${sc} point, de får ${S.ladderScore(p)}`;
+      if(q.shield && t.act.card === 'T') what = `${Math.round(S.fallChance(game, i) * 100)} % · 🛡 skjoldet redder et styrt`;
+      return `<button class="btn" type="button" data-act="${i}" ${mine ? '' : 'disabled'}><span>${esc(q.name)} · ${S.ladderText(q.ladder)}</span><span class="muted">${what}</span></button>`;
+    });
+    opts.push(`<button class="btn ghost drop" type="button" data-act="-1" ${mine ? '' : 'disabled'}>Smid kortet væk</button>`);
+    $('actOpts').innerHTML = opts.join('');
+  }
+  // Kig: tag kortet eller læg det væk
+  $('peekBox').hidden = t.peek == null;
+  if(t.peek != null){
+    const c = t.peek;
+    let what;
+    if(typeof c !== 'number') what = `${SPECIAL_LOOK[c].name}<small>${SPECIAL_LOOK[c].text}</small>`;
+    else if(t.bridge) what = p.ladder.some(s => s.v === c) ? `${c} – har du allerede<small>Tager du det, smides det (og Broen er brugt)</small>` : `${c} – passer ind med Broen`;
+    else if(S.fits(p, c)) what = `${c} – passer<small>Bliver et nyt trin ${p.ladder.length && c < S.bottom(p) ? 'nederst' : 'øverst'}</small>`;
+    else what = `${c} – passer ikke<small>${p.shield ? 'Skjoldet ville redde stigen' : 'Tager du det, styrter stigen'}</small>`;
+    $('peekRow').innerHTML = cardHtml(c, '') + `<div class="what">${what}</div>`;
+    $('btnPeekTake').disabled = $('btnPeekDrop').disabled = !mine;
   }
 
-  $('actRow').hidden = !!t.vaelt || !!t.fell;
+  $('actRow').hidden = S.pending(game) || !!t.fell;
   renderButtons();
   let note = '';
   if(t.fell) note = iDrive() ? 'Turen går videre om et øjeblik…' : '';
@@ -674,17 +750,29 @@ function renderButtons(){
   $('btnDraw').textContent = p.ladder.length ? 'Træk igen' : 'Træk kort';
 }
 function eventText(e){
-  const c = e.card;
+  const c = e.card, tn = e.target != null && game.players[e.target] ? esc(game.players[e.target].name) : '';
   switch(e.kind){
-    case 'step': return c === 'J' ? `Joker – bliver ${e.v}<small>Passer altid</small>` : `${c} – nyt trin ${e.low ? 'nederst' : 'øverst'}`;
+    case 'step': return c === 'J' ? `Joker – bliver ${e.v}<small>Passer altid</small>` : e.mid ? `${c} – lagt ind med Broen<small>Midt i stigen</small>` : `${c} – nyt trin ${e.low ? 'nederst' : 'øverst'}`;
     case 'fell': return `Styrt!<small>${c} passer ikke${e.lost ? ` – ${e.lost} point tabt` : ''}</small>`;
     case 'saved': return `${c} passede ikke<small>Skjoldet reddede stigen</small>`;
-    case 'shield': return 'Skjold<small>Redder dig én gang – fra et styrt eller et Vælt</small>';
+    case 'shield': return 'Skjold<small>Redder dig én gang – fra et styrt eller et angreb</small>';
     case 'shield-extra': return 'Skjold<small>Du har allerede et – kortet smides</small>';
-    case 'vaelt': return 'Vælt!<small>Vælg hvis stige</small>';
-    case 'vaelt-none': return 'Vælt<small>Ingen stiger at vælte – kortet smides</small>';
-    case 'hit': return `Vælt<small>${esc(game.players[e.target].name)} mistede ${e.v}</small>`;
-    case 'hit-shield': return `Vælt<small>${esc(game.players[e.target].name)}s skjold tog det</small>`;
+    case 'act': return `${bang(SPECIAL_LOOK[c].name)}<small>Vælg en modspiller</small>`;
+    case 'act-none': return `${SPECIAL_LOOK[c].name}<small>Ingen stiger at ramme – kortet smides</small>`;
+    case 'act-drop': return `${SPECIAL_LOOK[c].name}<small>Kortet blev smidt væk</small>`;
+    case 'hit': return `Vælt<small>${tn} mistede ${e.v}</small>`;
+    case 'hit-shield': case 'swap-shield': return `${SPECIAL_LOOK[c].name}<small>${tn}s skjold tog det</small>`;
+    case 'storm': return `Storm!<small>${e.hits.map(h => `${esc(game.players[h.t].name)} ${h.shield ? '🛡' : '−' + h.v}`).join(' · ')}</small>`;
+    case 'storm-none': return 'Storm<small>Ingen stiger at ramme – kortet smides</small>';
+    case 'force-step': return `Et til!<small>${tn} fik et ${e.v} – det passede</small>`;
+    case 'force-fell': return `Et til!<small>${tn} fik et ${e.v} – stigen styrtede (${e.lost} point)</small>`;
+    case 'force-saved': return `Et til!<small>${tn} fik et ${e.v} – skjoldet reddede stigen</small>`;
+    case 'swap': return `Byt<small>Du har nu ${tn}s stige</small>`;
+    case 'peek': return 'Kig<small>Se næste kort – tag det eller læg det væk</small>';
+    case 'peek-empty': return 'Kig<small>Bunken er tom</small>';
+    case 'peek-drop': return `${typeof c === 'number' ? c : SPECIAL_LOOK[c].name} – lagt væk<small>Efter et kig</small>`;
+    case 'bridge': return 'Bro<small>Næste tal kan ikke vælte stigen</small>';
+    case 'bridge-dup': return `${c} – har du allerede<small>Broen reddede stigen; kortet smides</small>`;
     case 'joker-none': return 'Joker<small>Ingen plads på stigen – kortet smides</small>';
     default: return '';
   }
@@ -699,8 +787,12 @@ function renderResult(){
     <span class="rname">${esc(P[i].name)}${P[i].bot ? ' 🤖' : ''}</span><span class="rval">${fmt(P[i].total)}</span></div>`).join('');
 }
 function renderRules(){
-  $('ruleV').textContent = S.SPECIAL.V; $('ruleS').textContent = S.SPECIAL.S; $('ruleJ').textContent = S.SPECIAL.J;
-  $('ruleSpecial').textContent = S.SPECIAL.V + S.SPECIAL.S + S.SPECIAL.J;
+  const row = k => `<div>${cardHtml(k, '')}<span><strong>${SPECIAL_LOOK[k].name}</strong> (${S.SPECIAL[k]}): ${SPECIAL_LOOK[k].text}</span></div>`;
+  if(!$('rulesAttack').innerHTML){
+    $('rulesAttack').innerHTML = Object.keys(SPECIAL_LOOK).filter(k => SPECIAL_LOOK[k].attack).map(row).join('');
+    $('rulesHelp').innerHTML = Object.keys(SPECIAL_LOOK).filter(k => !SPECIAL_LOOK[k].attack).map(row).join('');
+  }
+  $('ruleSpecial').textContent = Object.values(S.SPECIAL).reduce((a, b) => a + b, 0);
   $('ruleLong').textContent = S.LONG; $('ruleBonus').textContent = S.LONG_BONUS;
   $('ruleTarget').textContent = fmt(game ? game.settings.target : +$('setTarget').value || S.DEFAULTS.target);
 }
@@ -784,7 +876,9 @@ $('btnRematch').addEventListener('click', () => {
 $('btnDraw').addEventListener('click', doDraw);
 $('btnStop').addEventListener('click', doStop);
 $('btnSkip').addEventListener('click', onlineSkipTurn);
-$('vaeltOpts').addEventListener('click', e => { const b = e.target.closest('button[data-hit]'); if(b) doHit(+b.dataset.hit); });
+$('actOpts').addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if(b) doAct(+b.dataset.act); });
+$('btnPeekTake').addEventListener('click', () => doPeek(true));
+$('btnPeekDrop').addEventListener('click', () => doPeek(false));
 $('log').addEventListener('click', e => { if(e.target.closest('button.showall')){ logExpanded = !logExpanded; render(); } });
 document.addEventListener('keydown', e => {
   if(!game || e.target.tagName === 'INPUT') return;
@@ -832,6 +926,7 @@ const Sound = {
     o.connect(a).connect(this.bus); o.start(t); o.stop(t + 0.8);
   },
   shield(){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.05; this.tone(988, t, 0.5, 'sine', 0.18); this.tone(1319, t + 0.08, 0.6, 'sine', 0.14); },
+  storm(){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.02; for(let i = 0; i < 6; i++) this.noise(t + i * 0.08, 0.35, 400 + i * 180, 0.7, 0.35); },
   thud(){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.02; this.noise(t, 0.18, 180, 1, 1.2); this.tone(90, t, 0.25, 'sine', 0.35); },
   cash(){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.03; this.tone(880, t, 0.12, 'square', 0.1); this.tone(1320, t + 0.1, 0.2, 'square', 0.1); },
   fanfare(){ const c = this.ensure(); if(!c) return; const t = c.currentTime + 0.05; [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.38], [1047, 0.6]].forEach(([f, d]) => this.tone(f, t + d, 0.35, 'square', 0.12)); },
