@@ -298,7 +298,7 @@ const sound = {
    S.m er matchen (se backgammon.js). S.viewer er den spiller, der vises nederst.
    ui.made er de deltræk, der er lavet i den igangværende tur (kan fortrydes indtil Færdig). */
 let S = null;
-const ui = {made: [], sel: null, seqs: null, busy: false, lift: null, rolled: false, seenLast: 0};
+const ui = {made: [], sel: null, seqs: null, busy: false, auto: false, lift: null, rolled: false, seenLast: 0};
 const prefs = Object.assign({mode: 'cpu', level: 'mellem', len: 1, cube: true, nameW: '', nameB: ''}, LS.get(KEY_PREFS, {}));
 
 function actorOf(m){ const g = m.game; if(!g) return -1; return g.phase === 'double' ? 1 - g.turn : g.turn; }
@@ -551,6 +551,40 @@ function prepareTurn(){
   ui.seqs = g.phase === 'move' ? BG.legalSequences(g.pos, g.turn, g.dice) : null;
   autoSelect();
 }
+// Kun én reel mulighed: trækket spilles af sig selv. Det gælder, når alle lovlige træk ender i samme
+// stilling – og i afbæringen uden kontakt, når præcis én måde bærer flest brikker af (flere af er altid bedre dér).
+function forcedSeq(){
+  const g = S.m.game;
+  const opts = BG.legalPositions(g.pos, g.turn, g.dice);
+  if(!opts.length || !opts[0].seq.length) return null;
+  if(opts.length === 1) return opts[0].seq;
+  if(!BG.isContact(g.pos)){
+    const most = Math.max(...opts.map(o => o.pos.off[g.turn]));
+    const best = opts.filter(o => o.pos.off[g.turn] === most);
+    if(most > g.pos.off[g.turn] && best.length === 1) return best[0].seq;
+  }
+  return null;
+}
+async function maybeForced(){
+  if(ui.busy || ui.auto || !S || !humanActs() || !S.m.game || S.m.game.phase !== 'move' || ui.made.length || !$('overlay').hidden) return;
+  const seq = forcedSeq(); if(!seq) return;
+  const m = S.m, g = m.game, key = BG.keyOf(g.pos) + g.dice.join(',');
+  ui.busy = true; ui.auto = true; ui.sel = null; render();
+  try{
+    await sleep(800);   // så man når at se terningerne
+    if(S.m !== m || BG.keyOf(g.pos) + (g.dice || []).join(',') !== key || g.phase !== 'move'){ return; }
+    for(const x of seq){
+      const before = displayPos();
+      await animateMove(g.turn, x, before, 220);
+      ui.made.push(x);
+      x.hit ? sound.hit() : sound.click();
+      renderBoard();
+      await sleep(90);
+    }
+    await sleep(350);
+  }finally{ ui.busy = false; ui.auto = false; }
+  if(S.m === m && g.phase === 'move' && ui.made.length === fullLen()) doDone(); else render();
+}
 function autoSelect(){
   if(!humanActs() || S.m.game.phase !== 'move') return;
   const src = sources();
@@ -757,6 +791,7 @@ function render(){
   $('btnResign').hidden = m.winner >= 0 || (S.mode === 'online' && !humanActs());
   if(S.mode === 'online') renderOnlineBar();
   checkLast();
+  maybeForced();
 }
 function turnInfo(){
   const m = S.m, g = m.game;
@@ -781,7 +816,9 @@ function turnInfo(){
     const dtxt = g.dice[0] + '–' + g.dice[1];
     const opening = g.moves.length === 0 && g.opening;
     const open = opening ? `<small>Åbningsslag: ${esc(nameOf(0))} ${g.opening[0]}, ${esc(nameOf(1))} ${g.opening[1]} – ${esc(nameOf(g.turn))} begynder</small>` : '';
-    if(humanActs()){
+    if(humanActs() && ui.auto){
+      msg = `${S.mode === 'local' ? esc(nameOf(g.turn)) + ': ' : ''}${dtxt} – kun én mulighed, flyttes af sig selv${open}`;
+    }else if(humanActs()){
       const full = fullLen();
       if(full === 0){ msg = `${S.mode === 'local' ? esc(nameOf(g.turn)) + ' slog' : 'Du slog'} ${dtxt} – ingen lovlige træk${open}`; acts = [{act: 'done', label: 'Videre', kind: 'primary'}]; }
       else{
