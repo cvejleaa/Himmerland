@@ -153,6 +153,10 @@ header.top .btn:hover{background:rgba(255,255,255,.22);color:#fff}
 .risk .bar i{display:block;height:100%;border-radius:4px;transition:width .3s}
 .risk .txt{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin-bottom:3px}
 .risk .txt b{color:var(--ink)}
+.prevmove{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:6px 0 0;padding:6px 10px;border-radius:10px;background:var(--soft, rgba(127,127,127,.08));font-size:.88rem;color:var(--muted)}
+.prevmove .by{font-weight:700;color:var(--ink, inherit)}
+.prevmove .pc.mini{--w:24px}
+.prevmove .txt small{display:inline}
 .drawzone .msg .by{display:block; font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px}
 .actbox{--ac:#c2410c;border:2px solid var(--ac);border-radius:12px;padding:10px;margin:0 0 10px;background:color-mix(in srgb,var(--ac) 8%,transparent)}
 .actbox h3{margin:0 0 6px;font-size:1rem}
@@ -296,6 +300,7 @@ body.online #setup,body.online #btnRematch{display:none!important}
       <span class="tp" id="turnInfo"></span>
     </div>
     <div class="roundsum" id="roundSum" hidden></div>
+    <div class="prevmove" id="prevMove" hidden></div>
     <div class="drawzone" id="drawZone"></div>
     <div class="ladder" id="ladder"></div>
     <div class="scoreline"><span><span class="pts" id="ladderPts">0</span> <span class="lbl">point på stigen</span></span><span class="shieldtag" id="shieldTag" hidden>🛡 Skjold</span><span class="bridgetag" id="bridgeTag" hidden>🌉 Bro: næste tal kan ikke vælte stigen</span></div>
@@ -659,14 +664,23 @@ function renderTurn(ev){
   // Seneste træk i runden – også når det var en andens
   const last = game.last && !fresh && (game.moves > 0 || game.last.who === game.cur) ? game.last : null;
   let dz = '';
-  if(last && (last.card != null || last.kind === 'stop' || last.kind === 'skip')){
+  const shown = last && (last.card != null || last.kind === 'stop' || last.kind === 'skip');
+  let prev = '';
+  if(shown && last.who === game.cur){
+    // Spillerens eget kort (fx et angrebskort, der venter på et mål, eller når man er alene tilbage)
     const flip = ev && ev.seq === last.seq ? 'flip' : '';
-    const by = last.who !== game.cur && game.players[last.who] ? `<span class="by">${esc(game.players[last.who].name)}</span>` : '';
-    dz = (last.card != null ? cardHtml(last.card, 'big ' + flip) : cardHtml(null, 'big')) + `<div class="msg">${by}${eventText(last)}</div>`;
+    dz = (last.card != null ? cardHtml(last.card, 'big ' + flip) : cardHtml(null, 'big')) + `<div class="msg">${eventText(last)}</div>`;
+  }else if(shown){
+    // Den forriges træk vises lille under bunken – det store kort er bunken med bagsiden opad
+    const q = game.players[last.who];
+    prev = `<span class="by">${esc(q ? q.name : '')}</span>` + (last.card != null ? cardHtml(last.card, 'mini') : '') + `<span class="txt">${eventText(last).replace(/<small>/, ' · ').replace(/<\/small>/, '')}</span>`;
+    dz = cardHtml(null, 'big' + (ev && ev.seq === last.seq ? ' flip' : '')) + `<div class="msg">${mine ? 'Tag et kort – eller stop' : `Venter på ${esc(p.name)}`}<small>Bunken – ingen kan se det næste kort</small></div>`;
   }else{
     dz = cardHtml(null, 'big') + `<div class="msg">${mine ? 'Tag det første kort' : `Venter på ${esc(p.name)}`}<small>${p.shield ? 'Du har et skjold med fra sidste runde' : 'I skiftes til at tage ét kort ad gangen'}</small></div>`;
   }
   $('drawZone').innerHTML = dz;
+  $('prevMove').innerHTML = prev;
+  $('prevMove').hidden = !prev;
 
   // Stigen for spilleren med turen
   const lad = $('ladder');
