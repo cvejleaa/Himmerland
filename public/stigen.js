@@ -27,8 +27,8 @@
   const NAMES = {V: 'Vælt', O: 'Storm', T: 'Et til!', B: 'Byt', S: 'Skjold', J: 'Joker', K: 'Kig', G: 'Bro'};
   function cardName(c){ return NAMES[c] || String(c); }
 
-  function newGame(players, settings){
-    return {
+  function newGame(players, settings, rng){
+    const g = {
       // done: ude af runden (stoppet eller styrtet) · crash: styrtede i runden · bridge: Bro venter på næste tal
       players: players.map(p => ({name: p.name, bot: !!p.bot, total: 0, ladder: [], shield: false, done: false, crash: false, bridge: false})),
       settings: Object.assign({}, DEFAULTS, settings || {}),
@@ -36,6 +36,29 @@
       round: 1, starter: 0, cur: 0, phase: 'turn',
       moves: 0, turn: freshTurn(), last: null, lastRound: null, log: [], winner: null, seq: 0
     };
+    dealStart(g, rng || Math.random);
+    return g;
+  }
+  // Startkort: hver spiller får et tal fra bunken, når runden begynder. Handlingskort, der dukker op
+  // undervejs, lægges tilbage i bunken (den blandes ved hvert træk, så de er lige så godt gemt dér).
+  function dealStart(g, rng){
+    if(g.settings.startCard === false) return;
+    const dealt = [];
+    for(let k = 0; k < g.players.length; k++){
+      const i = (g.starter + k) % g.players.length, p = g.players[i];
+      let c = null;
+      for(let tries = 0; tries < 200; tries++){
+        c = drawCard(g, rng);
+        if(c == null || typeof c === 'number') break;
+        g.deck[keyOf(c)] += 1; c = null;
+      }
+      if(c == null) continue;
+      p.ladder = [{v: c}];
+      dealt.push({i, v: c});
+    }
+    if(!dealt.length) return;
+    g.log.unshift({r: g.round, text: 'Startkort: ' + dealt.map(d => `${g.players[d.i].name} ${d.v}`).join(', ')});
+    stamp(g, {card: null, kind: 'deal', cards: dealt.map(d => d.v), to: dealt.map(d => d.i)});
   }
   // Det, der venter i det aktuelle træk: act (angrebskort, der skal have et mål) · peek (kortet, man kigger på)
   function freshTurn(){ return {act: null, peek: null}; }
@@ -92,11 +115,11 @@
     if(!canDraw(g)) return null;
     const card = drawCard(g, rng);
     if(card == null){ const ev = stamp(g, {card: null, kind: 'empty'}); stop(g); return ev; }
-    return settle(g, applyCard(g, card, rng));
+    return settle(g, applyCard(g, card, rng), rng);
   }
   // Når trækket er afgjort (intet kort venter på et valg), går turen videre
-  function settle(g, ev){ if(ev && g.phase === 'turn' && !pending(g)) nextPlayer(g); return ev; }
-  function nextPlayer(g){
+  function settle(g, ev, rng){ if(ev && g.phase === 'turn' && !pending(g)) nextPlayer(g, rng); return ev; }
+  function nextPlayer(g, rng){
     const p = g.players[g.cur];
     if(!p.done && p.ladder.length >= TOP){ p.done = true; g.log.unshift({r: g.round, text: `${p.name} har alle 12 trin – stopper med ${ladderScore(p)}`}); }
     g.moves += 1;
@@ -106,7 +129,7 @@
       const i = (g.cur + k) % n;
       if(!g.players[i].done){ g.cur = i; return; }
     }
-    endRound(g);
+    endRound(g, rng);
   }
   // Stigen styrter for spiller q: alle trin smides, og de er ude af runden
   function crash(g, q){
@@ -188,12 +211,12 @@
 
   // Brug et trukket angrebskort (Vælt, Et til!, Byt) på spiller ti – eller smid det væk (ti = -1)
   //   hit · hit-shield · force-step · force-fell · force-saved · swap · swap-shield · act-drop
-  function act(g, ti, rng){ return settle(g, act1(g, ti, rng)); }
+  function act(g, ti, rng){ return settle(g, act1(g, ti, rng), rng); }
   function act1(g, ti, rng){
     const a = g.phase === 'turn' && g.turn.act;
     if(!a) return null;
     const card = a.card, me = g.players[g.cur].name;
-    if(ti === -1){ g.turn.act = null; discardCard(g, card); return settle(g, stamp(g, {card, kind: 'act-drop'})); }
+    if(ti === -1){ g.turn.act = null; discardCard(g, card); return settle(g, stamp(g, {card, kind: 'act-drop'}), rng); }
     if(!targets(g).includes(ti)) return null;
     const q = g.players[ti];
     g.turn.act = null;
@@ -250,7 +273,7 @@
   function peekTake(g, rng){
     if(g.phase !== 'turn' || g.turn.peek == null) return null;
     const c = g.turn.peek; g.turn.peek = null;
-    return settle(g, applyCard(g, c, rng));
+    return settle(g, applyCard(g, c, rng), rng);
   }
   function peekDrop(g){
     if(g.phase !== 'turn' || g.turn.peek == null) return null;
@@ -259,19 +282,19 @@
   }
 
   // Stop: spilleren med turen beholder sin stige og er ude af runden. Turen går videre.
-  function stop(g){
+  function stop(g, rng){
     if(g.phase !== 'turn' || pending(g)) return false;
     const p = g.players[g.cur];
     if(p.done) return false;
     p.done = true; p.bridge = false;
     if(p.ladder.length) g.log.unshift({r: g.round, text: `${p.name} stoppede med ${ladderScore(p)} (${ladderText(p.ladder)})`});
     stamp(g, {card: null, kind: 'stop', score: ladderScore(p), len: p.ladder.length});
-    nextPlayer(g);
+    nextPlayer(g, rng);
     return true;
   }
-  function endTurn(g){ return stop(g); }
+  function endTurn(g, rng){ return stop(g, rng); }
   // Spring en spiller over (online efter 3 dage): de stopper med den stige, de har
-  function skipTurn(g){
+  function skipTurn(g, rng){
     if(g.phase !== 'turn') return false;
     if(g.turn.act){ discardCard(g, g.turn.act.card); g.turn.act = null; }
     if(g.turn.peek != null){ discardCard(g, g.turn.peek); g.turn.peek = null; }
@@ -279,15 +302,15 @@
     g.log.unshift({r: g.round, text: `${p.name}: turen sprunget over (intet svar i 3 dage)${p.ladder.length ? ' – stopper med ' + ladderScore(p) : ''}`});
     p.done = true; p.bridge = false;
     stamp(g, {card: null, kind: 'skip'});
-    nextPlayer(g);
+    nextPlayer(g, rng);
     return true;
   }
 
-  function endRound(g){
+  function endRound(g, rng){
     const res = g.players.map(p => ({ladder: p.ladder.map(s => s.j ? {v: s.v, j: 1} : {v: s.v}), score: ladderScore(p)}));
     g.players.forEach((p, i) => { p.total += res[i].score; p.ladder.forEach(s => discardStep(g, s)); p.ladder = []; p.done = false; p.crash = false; p.bridge = false; });
     g.moves = 0;
-    g.lastRound = {round: g.round, res};
+    g.lastRound = {round: g.round, res, lastEv: g.last ? JSON.parse(JSON.stringify(g.last)) : null};
     g.log.unshift({r: g.round, text: `Runde ${g.round} slut: ` + g.players.map((p, i) => `${p.name} +${res[i].score}`).join(', ')});
     const max = Math.max(...g.players.map(p => p.total));
     const leaders = g.players.map((p, i) => i).filter(i => g.players[i].total === max);
@@ -295,6 +318,7 @@
     g.round += 1;
     g.starter = (g.starter + 1) % g.players.length;
     g.cur = g.starter;
+    dealStart(g, rng || Math.random);
   }
 
   // Placering pr. spiller (indeks som players) efter total; delt placering ved lige total, vinderen er 1
