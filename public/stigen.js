@@ -1,7 +1,7 @@
 /* Stigen – spilmotor. Ren og uden DOM, så den bruges af siden og af testene i Node.
-   Kortspil for 2–8. I sin tur trækker man kort og bygger en stige: hvert tal skal være højere end
-   trinnet under, ellers styrter stigen, og man får 0 i runden. Man kan stoppe når som helst og få
-   summen af trinnene. Handlingskort, der generer de andre: Vælt (fjern det øverste trin på en andens
+   Kortspil for 2–8. Man skiftes til at tage ét kort ad gangen og bygger hver sin stige: et tal skal være
+   højere end toppen eller lavere end bunden, ellers styrter stigen, og man er ude af runden med 0. Når det
+   er ens tur, kan man i stedet stoppe og beholde summen af trinnene. Runden slutter, når alle er ude. Handlingskort, der generer de andre: Vælt (fjern det øverste trin på en andens
    stige), Storm (alle andre mister deres øverste trin), Et til! (en anden skal trække ét kort mere) og
    Byt (byt stige med en anden). Handlingskort, der hjælper dig selv: Skjold (redder dig én gang),
    Joker (passer altid), Kig (se næste kort og vælg, om du vil have det) og Bro (næste tal kan ikke
@@ -29,15 +29,16 @@
 
   function newGame(players, settings){
     return {
-      players: players.map(p => ({name: p.name, bot: !!p.bot, total: 0, ladder: [], shield: false, done: false})),
+      // done: ude af runden (stoppet eller styrtet) · crash: styrtede i runden · bridge: Bro venter på næste tal
+      players: players.map(p => ({name: p.name, bot: !!p.bot, total: 0, ladder: [], shield: false, done: false, crash: false, bridge: false})),
       settings: Object.assign({}, DEFAULTS, settings || {}),
       deck: fullDeck(), discard: emptyPile(),
       round: 1, starter: 0, cur: 0, phase: 'turn',
-      turn: freshTurn(), last: null, lastRound: null, log: [], winner: null, seq: 0
+      moves: 0, turn: freshTurn(), last: null, lastRound: null, log: [], winner: null, seq: 0
     };
   }
-  // act: et trukket angrebskort, der venter på et mål · peek: kortet, man kigger på · bridge: næste tal kan ikke vælte
-  function freshTurn(){ return {cards: 0, act: null, peek: null, bridge: false, fell: null, topped: false, skip: false}; }
+  // Det, der venter i det aktuelle træk: act (angrebskort, der skal have et mål) · peek (kortet, man kigger på)
+  function freshTurn(){ return {act: null, peek: null}; }
 
   function top(p){ return p.ladder.length ? p.ladder[p.ladder.length - 1].v : 0; }
   function bottom(p){ return p.ladder.length ? p.ladder[0].v : TOP + 1; }
@@ -57,7 +58,7 @@
   // Chancen for at næste kort får stigen til at styrte (specialkort styrter aldrig)
   function fallChance(g, i){
     const p = g.players[i == null ? g.cur : i], pile = pileOf(g), tot = count(pile);
-    if(!tot || !p.ladder.length || (g.turn.bridge && (i == null || i === g.cur))) return 0;
+    if(!tot || !p.ladder.length || p.bridge) return 0;
     let bad = 0; for(let v = 1; v <= TOP; v++) if(!fits(p, v)) bad += pile[v];
     return bad / tot;
   }
@@ -79,18 +80,38 @@
   function discardStep(g, s){ discardCard(g, s.j ? 'J' : s.v); }
 
   function pending(g){ return !!(g.turn.act || g.turn.peek != null); }
-  function canDraw(g){ return g.phase === 'turn' && !pending(g) && !g.turn.fell && !g.turn.topped; }
+  function canDraw(g){ return g.phase === 'turn' && !pending(g) && !g.players[g.cur].done; }
   function canStop(g){ return canDraw(g) && g.players[g.cur].ladder.length > 0; }
-  // Turen er forbi og venter kun på endTurn (styrt eller toppen nået)
-  function turnOver(g){ return g.phase === 'turn' && (!!g.turn.fell || g.turn.topped); }
+  // Bruges ikke længere (et styrt afgøres med det samme), men beholdes for gamle kald
+  function turnOver(){ return false; }
+  // Hvor mange er stadig med i runden
+  function activeCount(g){ return g.players.filter(p => !p.done).length; }
 
   // Træk ét kort. Returnerer hændelsen {card, kind, ...}; g.last sættes, så tilskuere kan se den.
   function draw(g, rng){
     if(!canDraw(g)) return null;
     const card = drawCard(g, rng);
-    if(card == null){ g.turn.topped = true; return stamp(g, {card: null, kind: 'empty'}); }
-    g.turn.cards += 1;
-    return applyCard(g, card, rng);
+    if(card == null){ const ev = stamp(g, {card: null, kind: 'empty'}); stop(g); return ev; }
+    return settle(g, applyCard(g, card, rng));
+  }
+  // Når trækket er afgjort (intet kort venter på et valg), går turen videre
+  function settle(g, ev){ if(ev && g.phase === 'turn' && !pending(g)) nextPlayer(g); return ev; }
+  function nextPlayer(g){
+    const p = g.players[g.cur];
+    if(!p.done && p.ladder.length >= TOP){ p.done = true; g.log.unshift({r: g.round, text: `${p.name} har alle 12 trin – stopper med ${ladderScore(p)}`}); }
+    g.moves += 1;
+    g.turn = freshTurn();
+    const n = g.players.length;
+    for(let k = 1; k <= n; k++){
+      const i = (g.cur + k) % n;
+      if(!g.players[i].done){ g.cur = i; return; }
+    }
+    endRound(g);
+  }
+  // Stigen styrter for spiller q: alle trin smides, og de er ude af runden
+  function crash(g, q){
+    q.ladder.forEach(s => discardStep(g, s));
+    q.ladder = []; q.done = true; q.crash = true; q.bridge = false;
   }
   // Et kort kommer i spil for spilleren med turen (trukket, eller taget efter Kig)
   //   step · fell · saved · shield · shield-extra · joker-none · act (vælg mål) · act-none · storm · storm-none
@@ -102,7 +123,6 @@
       if(!v){ discardCard(g, 'J'); return stamp(g, {card, kind: 'joker-none'}); }
       const low = p.ladder.length > 0 && v < bottom(p);
       placeStep(p, {v, j: 1});
-      if(p.ladder.length === TOP) g.turn.topped = true;
       return stamp(g, {card, kind: 'step', v, low: low ? 1 : 0});
     }
     if(card === 'S'){
@@ -116,7 +136,7 @@
       return stamp(g, {card, kind: 'act', targets: t});
     }
     if(card === 'O') return storm(g);
-    if(card === 'G'){ g.turn.bridge = true; discardCard(g, 'G'); return stamp(g, {card, kind: 'bridge'}); }
+    if(card === 'G'){ p.bridge = true; discardCard(g, 'G'); return stamp(g, {card, kind: 'bridge'}); }
     if(card === 'K'){
       discardCard(g, 'K');
       const nxt = drawCard(g, rng);
@@ -125,18 +145,16 @@
       return stamp(g, {card, kind: 'peek', peek: nxt});
     }
     // Et tal
-    if(g.turn.bridge){
-      g.turn.bridge = false;
+    if(p.bridge){
+      p.bridge = false;
       if(p.ladder.some(s => s.v === card)){ discardCard(g, card); return stamp(g, {card, kind: 'bridge-dup'}); }
       const low = p.ladder.length > 0 && card < bottom(p), mid = p.ladder.length > 0 && !fits(p, card);
       insertStep(p, {v: card});
-      if(p.ladder.length === TOP) g.turn.topped = true;
       return stamp(g, {card, kind: 'step', v: card, low: low ? 1 : 0, mid: mid ? 1 : 0});
     }
     if(fits(p, card)){
       const low = p.ladder.length > 0 && card < bottom(p);
       placeStep(p, {v: card});
-      if(p.ladder.length === TOP) g.turn.topped = true;
       return stamp(g, {card, kind: 'step', v: card, low: low ? 1 : 0});
     }
     discardCard(g, card);
@@ -145,8 +163,10 @@
       g.log.unshift({r: g.round, text: `${p.name}s skjold reddede stigen fra et ${card}-tal`});
       return stamp(g, {card, kind: 'saved'});
     }
-    g.turn.fell = {card, ladder: p.ladder.map(c => c.v), lost: ladderScore(p)};
-    return stamp(g, {card, kind: 'fell', lost: ladderScore(p)});
+    const lost = ladderScore(p), was = p.ladder.map(c => c.v);
+    crash(g, p);
+    g.log.unshift({r: g.round, text: `${p.name}s stige styrtede på et ${card}-tal${was.length ? ` (${was.join('-')})` : ''}`});
+    return stamp(g, {card, kind: 'fell', lost, ladder: was});
   }
   function placeStep(p, s){ if(p.ladder.length && s.v < bottom(p)) p.ladder.unshift(s); else p.ladder.push(s); }
   function insertStep(p, s){ let i = 0; while(i < p.ladder.length && p.ladder[i].v < s.v) i++; p.ladder.splice(i, 0, s); }
@@ -168,11 +188,12 @@
 
   // Brug et trukket angrebskort (Vælt, Et til!, Byt) på spiller ti – eller smid det væk (ti = -1)
   //   hit · hit-shield · force-step · force-fell · force-saved · swap · swap-shield · act-drop
-  function act(g, ti, rng){
+  function act(g, ti, rng){ return settle(g, act1(g, ti, rng)); }
+  function act1(g, ti, rng){
     const a = g.phase === 'turn' && g.turn.act;
     if(!a) return null;
     const card = a.card, me = g.players[g.cur].name;
-    if(ti === -1){ g.turn.act = null; discardCard(g, card); return stamp(g, {card, kind: 'act-drop'}); }
+    if(ti === -1){ g.turn.act = null; discardCard(g, card); return settle(g, stamp(g, {card, kind: 'act-drop'})); }
     if(!targets(g).includes(ti)) return null;
     const q = g.players[ti];
     g.turn.act = null;
@@ -197,7 +218,6 @@
       const p = g.players[g.cur], mine = p.ladder;
       p.ladder = q.ladder; q.ladder = mine;
       g.log.unshift({r: g.round, text: `${me} byttede stige med ${q.name} (${ladderText(p.ladder)} ↔ ${mine.length ? ladderText(mine) : 'ingen'})`});
-      if(p.ladder.length === TOP) g.turn.topped = true;
       return stamp(g, {card, kind: 'swap', target: ti});
     }
     // Et til!: modspilleren trækker, til der kommer et tal (handlingskort undervejs smides)
@@ -220,7 +240,7 @@
       return stamp(g, {card, kind: 'force-saved', target: ti, v: c});
     }
     const lost = ladderScore(q), was = q.ladder.map(s => s.v);
-    q.ladder.forEach(s => discardStep(g, s)); q.ladder = [];
+    crash(g, q);
     g.log.unshift({r: g.round, text: `${me} gav ${q.name} et kort til: ${c} – stigen (${was.join('-')}) styrtede`});
     return stamp(g, {card, kind: 'force-fell', target: ti, v: c, lost, ladder: was});
   }
@@ -230,48 +250,43 @@
   function peekTake(g, rng){
     if(g.phase !== 'turn' || g.turn.peek == null) return null;
     const c = g.turn.peek; g.turn.peek = null;
-    return applyCard(g, c, rng);
+    return settle(g, applyCard(g, c, rng));
   }
   function peekDrop(g){
     if(g.phase !== 'turn' || g.turn.peek == null) return null;
     const c = g.turn.peek; g.turn.peek = null; discardCard(g, c);
-    return stamp(g, {card: c, kind: 'peek-drop'});
+    return settle(g, stamp(g, {card: c, kind: 'peek-drop'}));
   }
 
-  // Afslut turen (stop, styrt eller toppen nået). Går videre til næste spiller eller næste runde.
-  function endTurn(g){
+  // Stop: spilleren med turen beholder sin stige og er ude af runden. Turen går videre.
+  function stop(g){
     if(g.phase !== 'turn' || pending(g)) return false;
     const p = g.players[g.cur];
-    if(g.turn.fell){
-      p.ladder.forEach(s => discardStep(g, s));
-      g.log.unshift({r: g.round, text: `${p.name}s stige styrtede på et ${g.turn.fell.card}-tal${g.turn.fell.ladder.length ? ` (${g.turn.fell.ladder.join('-')})` : ''}`});
-      p.ladder = [];
-    }else if(g.turn.skip){
-      g.log.unshift({r: g.round, text: `${p.name}: turen sprunget over (intet svar i 3 dage)`});
-    }else if(p.ladder.length){
-      g.log.unshift({r: g.round, text: `${p.name} stoppede med ${ladderScore(p)} (${ladderText(p.ladder)})`});
-    }
-    p.done = true;
-    g.turn = freshTurn();
-    const n = g.players.length;
-    for(let k = 1; k <= n; k++){
-      const i = (g.cur + k) % n;
-      if(!g.players[i].done){ g.cur = i; return true; }
-    }
-    endRound(g);
+    if(p.done) return false;
+    p.done = true; p.bridge = false;
+    if(p.ladder.length) g.log.unshift({r: g.round, text: `${p.name} stoppede med ${ladderScore(p)} (${ladderText(p.ladder)})`});
+    stamp(g, {card: null, kind: 'stop', score: ladderScore(p), len: p.ladder.length});
+    nextPlayer(g);
     return true;
   }
-  // Spring en spiller over (online efter 3 dage): stigen, de måtte have, bliver stående
+  function endTurn(g){ return stop(g); }
+  // Spring en spiller over (online efter 3 dage): de stopper med den stige, de har
   function skipTurn(g){
     if(g.phase !== 'turn') return false;
     if(g.turn.act){ discardCard(g, g.turn.act.card); g.turn.act = null; }
     if(g.turn.peek != null){ discardCard(g, g.turn.peek); g.turn.peek = null; }
-    g.turn.skip = true; g.turn.fell = null; return endTurn(g);
+    const p = g.players[g.cur];
+    g.log.unshift({r: g.round, text: `${p.name}: turen sprunget over (intet svar i 3 dage)${p.ladder.length ? ' – stopper med ' + ladderScore(p) : ''}`});
+    p.done = true; p.bridge = false;
+    stamp(g, {card: null, kind: 'skip'});
+    nextPlayer(g);
+    return true;
   }
 
   function endRound(g){
     const res = g.players.map(p => ({ladder: p.ladder.map(s => s.j ? {v: s.v, j: 1} : {v: s.v}), score: ladderScore(p)}));
-    g.players.forEach((p, i) => { p.total += res[i].score; p.ladder.forEach(s => discardStep(g, s)); p.ladder = []; p.done = false; });
+    g.players.forEach((p, i) => { p.total += res[i].score; p.ladder.forEach(s => discardStep(g, s)); p.ladder = []; p.done = false; p.crash = false; p.bridge = false; });
+    g.moves = 0;
     g.lastRound = {round: g.round, res};
     g.log.unshift({r: g.round, text: `Runde ${g.round} slut: ` + g.players.map((p, i) => `${p.name} +${res[i].score}`).join(', ')});
     const max = Math.max(...g.players.map(p => p.total));
@@ -302,7 +317,7 @@
   // Nye trin kan blive væltet af andre senere, og et brugt skjold er værd noget – derfor små rabatter.
   function botWantsDraw(g){
     const p = g.players[g.cur];
-    if(!p.ladder.length || g.turn.bridge) return true;      // med Bro kan næste tal ikke vælte stigen
+    if(!p.ladder.length || p.bridge) return true;      // med Bro kan næste tal ikke vælte stigen
     const pile = pileOf(g), tot = count(pile); if(!tot) return false;
     const now = ladderScore(p);
     let ev = 0;
@@ -345,11 +360,11 @@
   function botTakePeek(g){
     const c = g.turn.peek, p = g.players[g.cur];
     if(typeof c !== 'number') return true;
-    if(g.turn.bridge) return !p.ladder.some(s => s.v === c);
+    if(p.bridge) return !p.ladder.some(s => s.v === c);
     return fits(p, c) || p.shield;
   }
 
-  const api = {TOP, COPIES, SPECIAL, LONG, LONG_BONUS, DEFAULTS, KEYS, fullDeck, count, cardName, newGame, top, ladderScore, scoreOf, ladderText, targets, fallChance, fits, jokerValue, bottom, pileOf, pending, canDraw, canStop, turnOver, draw, act, hit, peekTake, peekDrop, endTurn, ATTACK, NAMES, attackValue, botTakePeek, skipTurn, placements, scoreAfter, botWantsDraw, botTarget};
+  const api = {TOP, COPIES, SPECIAL, LONG, LONG_BONUS, DEFAULTS, KEYS, fullDeck, count, cardName, newGame, top, ladderScore, scoreOf, ladderText, targets, fallChance, fits, jokerValue, bottom, pileOf, pending, canDraw, canStop, turnOver, activeCount, draw, act, hit, peekTake, peekDrop, stop, endTurn, ATTACK, NAMES, attackValue, botTakePeek, skipTurn, placements, scoreAfter, botWantsDraw, botTarget};
   if(typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Stigen = api;
 })(typeof self !== 'undefined' ? self : this);
