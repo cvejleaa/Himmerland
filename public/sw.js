@@ -2,7 +2,7 @@
    Gemmer spilsiderne (og deres manifester og ikoner) på telefonen, så de kan
    åbnes uden net. Alt andet på sitet – golf-scorekortet og dets synk – rører den ikke.
    Strategi: net først (så en ny udgave slår igennem med det samme), ellers cachen. */
-const VERSION = 'v13';
+const VERSION = 'v14';
 const CACHE = 'terninger-' + VERSION;
 const ASSETS = [
   'mexico.html', '10000.html', 'sudoku.html', 'sudoku.js', 'birdie.html', 'birdie.js', 'chip.html', 'chip.js', 'backgammon.html', 'backgammon.js', 'stigen.html', 'stigen.js',

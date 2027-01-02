@@ -146,6 +146,8 @@ header.top .btn:hover{background:rgba(255,255,255,.22);color:#fff}
 .turn-head .tp{font-size:.85rem;color:var(--muted)}
 .scoreline{display:flex;justify-content:center;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0 6px}
 .scoreline .pts{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+.calc{text-align:center;color:var(--muted);font-size:.85rem;margin:-4px 0 8px;font-variant-numeric:tabular-nums}
+.calc b{color:var(--ink)}
 .scoreline .lbl{color:var(--muted);font-size:.85rem}
 .shieldtag{display:inline-block;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--shield) 15%,transparent);color:var(--shield);font-weight:700;font-size:.82rem}
 .risk{margin:0 auto 10px;max-width:420px}
@@ -153,6 +155,15 @@ header.top .btn:hover{background:rgba(255,255,255,.22);color:#fff}
 .risk .bar i{display:block;height:100%;border-radius:4px;transition:width .3s}
 .risk .txt{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin-bottom:3px}
 .risk .txt b{color:var(--ink)}
+.crashbox{margin:8px 0 0;padding:10px 12px;border-radius:12px;border:2px solid #dc2626;background:rgba(220,38,38,.08);text-align:center}
+.crashbox .ct{font-weight:800;color:#b91c1c}
+.crashbox .cr{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;margin:8px 0 4px}
+.crashbox .cr .pc.mini{--w:30px;opacity:.75}
+.crashbox .cr .pc.mini.bad{opacity:1;outline:3px solid #dc2626;outline-offset:1px;transform:rotate(8deg)}
+.crashbox .plus{font-weight:800;color:#b91c1c}
+.crashbox .cs{font-size:.88rem;color:var(--muted)}
+:root[data-theme="dark"] .crashbox .ct, :root[data-theme="dark"] .crashbox .plus{color:#f87171}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .crashbox .ct, :root:not([data-theme="light"]) .crashbox .plus{color:#f87171} }
 .prevmove{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:6px 0 0;padding:6px 10px;border-radius:10px;background:var(--soft, rgba(127,127,127,.08));font-size:.88rem;color:var(--muted)}
 .prevmove .by{font-weight:700;color:var(--ink, inherit)}
 .prevmove .pc.mini{--w:24px}
@@ -300,10 +311,12 @@ body.online #setup,body.online #btnRematch{display:none!important}
       <span class="tp" id="turnInfo"></span>
     </div>
     <div class="roundsum" id="roundSum" hidden></div>
+    <div class="crashbox" id="crashBox" hidden></div>
     <div class="prevmove" id="prevMove" hidden></div>
     <div class="drawzone" id="drawZone"></div>
     <div class="ladder" id="ladder"></div>
     <div class="scoreline"><span><span class="pts" id="ladderPts">0</span> <span class="lbl">point på stigen</span></span><span class="shieldtag" id="shieldTag" hidden>🛡 Skjold</span><span class="bridgetag" id="bridgeTag" hidden>🌉 Bro: næste tal kan ikke vælte stigen</span></div>
+    <div class="calc" id="ladderCalc" hidden></div>
     <div class="risk" id="riskBox" hidden>
       <div class="txt"><span>Risiko for styrt ved næste kort</span><b id="riskPct"></b></div>
       <div class="bar"><i id="riskBar"></i></div>
@@ -349,7 +362,7 @@ body.online #setup,body.online #btnRematch{display:none!important}
   <section class="card">
     <details class="rules" id="rulesBox">
       <summary>Reglerne</summary>
-      <p>Bunken har tallene 1–12 (fem af hver) og <span id="ruleSpecial">25</span> handlingskort. I runden <strong>skiftes I til at tage ét kort</strong>, og hver bygger sin egen stige:</p>
+      <p>Bunken har tallene 1–12 (fem af hver) og <span id="ruleSpecial">25</span> handlingskort. Når runden begynder, får alle et <strong>startkort</strong> (et tal). Derefter <strong>skiftes I til at tage ét kort</strong>, og hver bygger sin egen stige:</p>
       <ul>
         <li><strong>Et tal skal være højere end toppen eller lavere end bunden</strong> af din stige. Så bliver det et nyt trin.</li>
         <li><strong>Ligger tallet imellem</strong> (eller er det lig med toppen eller bunden), <strong>styrter stigen</strong>, og du får 0 i runden.</li>
@@ -438,7 +451,7 @@ async function onlineStart(){
 }
 function onlineBuildState(d){
   const s = d.settings || {};
-  const g = S.newGame(d.spillere.map(p => ({name: p.navn})), {target: +s.target || S.DEFAULTS.target});
+  const g = S.newGame(d.spillere.map(p => ({name: p.navn})), {target: +s.target || S.DEFAULTS.target}, rng);
   g.players.forEach((p, i) => { p.uid = d.spillere[i].uid; });
   return g;
 }
@@ -486,7 +499,7 @@ function renderOnlineBar(){
 function onlineSkipTurn(){
   if(!isOnline() || !ONLINE.doc || !Online.canSkip(ONLINE.doc) || game.phase !== 'turn') return;
   if(!confirm(`Spring ${cur().name}s tur over? En stige, de har stående, bliver stående.`)) return;
-  S.skipTurn(game); commit();
+  S.skipTurn(game, rng); commit();
 }
 
 /* ---------- Handlinger ---------- */
@@ -497,7 +510,7 @@ function doDraw(){
 }
 function doStop(){
   if(!game || !myTurn() || busy() || !S.canStop(game)) return;
-  S.stop(game); commit();
+  S.stop(game, rng); commit();
 }
 function doAct(ti){
   if(!game || !myTurn() || busy() || !game.turn.act) return;
@@ -518,7 +531,7 @@ function maybeBot(){
     if(busy()){ maybeBot(); return; }
     if(game.turn.act){ S.act(game, S.botTarget(game), rng); commit(); return; }
     if(game.turn.peek != null){ if(S.botTakePeek(game)) S.peekTake(game, rng); else S.peekDrop(game); commit(); return; }
-    if(S.canStop(game) && !S.botWantsDraw(game)){ S.stop(game); commit(); return; }
+    if(S.canStop(game) && !S.botWantsDraw(game)){ S.stop(game, rng); commit(); return; }
     S.draw(game, rng); commit();
   }, wait);
 }
@@ -579,9 +592,15 @@ function render(){
   // Ny hændelse siden sidst: lyd og udbrud (også når en anden har trukket)
   const ev = game.last, fresh = ev && ev.seq > shownSeq;
   if(fresh){
-    shownSeq = ev.seq; eventFx(ev);
+    // Sluttede runden med et træk, som denne telefon ikke har set (fx et styrt), så vis det først
+    const le = game.lastRound && game.lastRound.lastEv;
+    const endSeen = ev.kind === 'deal' && le && le.seq > shownSeq ? le : null;
+    shownSeq = ev.seq;
+    if(endSeen) eventFx(endSeen);
+    if(!endSeen || !isCrash(endSeen)) eventFx(ev);
     // Turen er gået videre: giv lidt tid til at se, hvad der skete, før knapperne virker igen
-    busyUntil = Date.now() + (ev.who !== game.cur || game.phase !== 'turn' ? 900 : 480);
+    const crashNow = isCrash(ev) || (endSeen && isCrash(endSeen));
+    busyUntil = Date.now() + (crashNow ? 1500 : ev.who !== game.cur || game.phase !== 'turn' ? 900 : 480);
     if(game.phase === 'turn' && game.moves === 0 && game.round > 1) setTimeout(() => shout(`RUNDE ${game.round}`, 'round', 1300), 700);
   }
 
@@ -595,7 +614,7 @@ function render(){
     if(game.phase === 'turn' && p.bridge) tags.push('🌉');
     if(game.phase === 'over' && i === game.winner) tags.push('vinder');
     const pts = S.ladderScore(p);
-    const minis = p.ladder.length ? p.ladder.map(s => cardHtml(s.j ? 'J' : s.v, 'mini').replace('<span class="cn">★</span>', `<span class="cn">${s.v}</span>`)).join('') + `<span class="st">${pts} point i runden</span>` : (game.phase === 'turn' && p.done ? `<span class="st">${p.crash ? 'stigen styrtede' : 'ingen stige i runden'}</span>` : '');
+    const minis = p.ladder.length ? p.ladder.map(s => cardHtml(s.j ? 'J' : s.v, 'mini').replace('<span class="cn">★</span>', `<span class="cn">${s.v}</span>`)).join('') + `<span class="st">${pts} point i runden${p.ladder.length >= S.LONG ? ` (${pts - S.LONG_BONUS} + ${S.LONG_BONUS})` : ''}</span>` : (game.phase === 'turn' && p.done ? `<span class="st">${p.crash ? 'stigen styrtede' : 'ingen stige i runden'}</span>` : '');
     const w = Math.min(100, Math.round(100 * p.total / T));
     return `<div class="prow ${isCur ? 'current' : ''}">
       <span class="idx">${i + 1}</span>
@@ -622,6 +641,14 @@ function render(){
   if(busy()) setTimeout(renderButtons, busyUntil - Date.now() + 20);
 }
 let partyShown = false;
+// Regnestykket bag point på en stige: trinnene lagt sammen, plus bonus for en lang stige
+function calcText(ladder){
+  if(ladder.length < 2) return '';
+  const sum = S.sumOf ? S.sumOf(ladder) : ladder.reduce((a, s) => a + s.v, 0);
+  const bonus = ladder.length >= S.LONG;
+  return `${ladder.map(s => s.v).join(' + ')} = ${sum}` + (bonus ? ` · <b>+${S.LONG_BONUS}</b> for ${ladder.length} trin` : '');
+}
+function isCrash(e){ return !!e && (e.kind === 'fell' || e.kind === 'force-fell'); }
 
 function eventFx(ev){
   const P = game.players, who = P[ev.who] ? P[ev.who].name : '', tn = ev.target != null && P[ev.target] ? P[ev.target].name : '';
@@ -633,6 +660,7 @@ function eventFx(ev){
       if(ev.len >= S.LONG) shout(`LANG STIGE +${S.LONG_BONUS}`, 'bonus', 1500);
       toast(`${who} stopper med ${ev.score} point`); break;
     case 'skip': break;
+    case 'deal': (ev.cards || []).forEach((c, k) => setTimeout(() => Sound.flip(), 120 * k)); break;
     case 'saved': Sound.flip(); Sound.shield(); shout('🛡 SKJOLDET REDDEDE', 'shield', 1500); break;
     case 'shield': case 'bridge': Sound.flip(); Sound.shield(); break;
     case 'act':
@@ -676,11 +704,26 @@ function renderTurn(ev){
     prev = `<span class="by">${esc(q ? q.name : '')}</span>` + (last.card != null ? cardHtml(last.card, 'mini') : '') + `<span class="txt">${eventText(last).replace(/<small>/, ' · ').replace(/<\/small>/, '')}</span>`;
     dz = cardHtml(null, 'big' + (ev && ev.seq === last.seq ? ' flip' : '')) + `<div class="msg">${mine ? 'Tag et kort – eller stop' : `Venter på ${esc(p.name)}`}<small>Bunken – ingen kan se det næste kort</small></div>`;
   }else{
-    dz = cardHtml(null, 'big') + `<div class="msg">${mine ? 'Tag det første kort' : `Venter på ${esc(p.name)}`}<small>${p.shield ? 'Du har et skjold med fra sidste runde' : 'I skiftes til at tage ét kort ad gangen'}</small></div>`;
+    const startTxt = game.moves === 0 && p.ladder.length ? `Alle har fået et startkort${p.shield ? ' · du har et skjold med fra sidste runde' : ''}` : p.shield ? 'Du har et skjold med fra sidste runde' : 'I skiftes til at tage ét kort ad gangen';
+    dz = cardHtml(null, 'big') + `<div class="msg">${mine ? (p.ladder.length ? 'Tag et kort – eller stop' : 'Tag det første kort') : `Venter på ${esc(p.name)}`}<small>${startTxt}</small></div>`;
+  }
+  // Et styrt bliver stående, til der sker noget nyt – også når det sluttede runden
+  const crashEv = isCrash(game.last) ? game.last : (game.moves === 0 && game.lastRound && isCrash(game.lastRound.lastEv) ? game.lastRound.lastEv : null);
+  $('crashBox').hidden = !crashEv;
+  if(crashEv){
+    const P = game.players, victim = crashEv.kind === 'fell' ? crashEv.who : crashEv.target, vn = P[victim] ? esc(P[victim].name) : '';
+    const by = crashEv.kind === 'force-fell' && P[crashEv.who] ? ` (Et til! fra ${esc(P[crashEv.who].name)})` : '';
+    const card = crashEv.kind === 'fell' ? crashEv.card : crashEv.v;
+    const steps = (crashEv.ladder || []).map(v => cardHtml(v, 'mini')).join('');
+    $('crashBox').innerHTML = `<div class="ct">💥 ${vn}s stige styrtede${by}</div>
+      <div class="cr">${steps || '<span class="muted">ingen trin</span>'}<span class="plus">+</span>${cardHtml(card, 'mini bad')}</div>
+      <div class="cs">${card} passer ikke${crashEv.ladder && crashEv.ladder.length ? ` til ${crashEv.ladder.join('-')}` : ''}${crashEv.lost ? ` · ${crashEv.lost} point tabt` : ''}</div>`;
+    prev = '';
   }
   $('drawZone').innerHTML = dz;
   $('prevMove').innerHTML = prev;
   $('prevMove').hidden = !prev;
+
 
   // Stigen for spilleren med turen
   const lad = $('ladder');
@@ -692,6 +735,8 @@ function renderTurn(ev){
     lad.innerHTML = '<span class="empty">Ingen trin endnu</span>';
   }
   $('ladderPts').textContent = S.ladderScore(p);
+  $('ladderCalc').innerHTML = calcText(p.ladder);
+  $('ladderCalc').hidden = p.ladder.length < 2;
   $('shieldTag').hidden = !p.shield;
 
   // Risiko
@@ -855,7 +900,7 @@ function readTarget(){ const v = parseInt($('setTarget').value, 10); return Numb
 function startNew(players, target, starter){
   stopParty(); partyShown = false;
   clearTimeout(botTimer); botTimer = null;
-  game = S.newGame(players, {target});
+  game = S.newGame(players, {target}, rng);
   if(starter != null){ game.starter = game.cur = starter; }
   shownSeq = 0; logExpanded = false;
   commit();
